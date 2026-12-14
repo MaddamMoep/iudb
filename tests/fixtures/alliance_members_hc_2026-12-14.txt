@@ -1,0 +1,197 @@
+IceUniverse Pinguin-Logo
+◈ KOMMANDOZENTRALE
+
+🚪 Logout
+
+♙
+Mein Profil
+SpielerM · Profil bearbeiten
+KOMMANDO
+AKTIVER PLANET
+
+[3:42:3] Homeworld
+1 eigene Planeten
+
+◈
+Heimatwelt
+Homeworld
+
+▦
+Gebäude
+Planeten ausbauen
+
+▥
+Wirtschaft
+Produktion & Verbrauch
+
+⌬
+Forschung
+Technologien entwickeln
+
+♛
+Herrscherinfo
+Staatsform & Genetik
+
+△
+Werft
+Schiffe konstruieren
+
+✦
+Flotte
+Einheiten verwalten
+UNIVERSUM
+
+◎
+Galaxie
+Universum erkunden
+
+🏆
+Rangliste
+Gesamt · Gebäude · Forschung
+
+◇
+Allianzen
+Diplomatie & Gemeinschaft
+
+✧
+IU News
+Ereignisse im Universum
+
+✉
+Nachrichten
+Kommunikation
+☷
+Forum
+IceUniverse Community
+Discord
+Chat & Community
+
+📖
+Starthilfe
+Mission Eiszeit · 10 Kapitel
+PLANETENSTATUS
+⛓️ Eisen(+450/h)
+33508
+🔩 Stahl(+200/h)
+17917
+🧪 Chemie(+155/h)
+19891
+🔷 VV4A(0/h)
+1
+👥 Bevölkerung(0/h)
+2750
+Frei: 295 / Gesamt: 2750 / Maximal: 2750
+😊 Zufriedenheit(0,00/h)
+95,21 %
+🧊 Eis98,85% Eisdichte(+18,2/h)
+2485
+💧 Wasser(0/h)
+2112
+⚡ Energie(+240/h)
+44162
+💰 Credits(−3,5/h)
+34105
+🔬 Forschungspunkte
+487,31 FP/h
+🧪 Kolonie auf felsigen Planeten
+27.520,5 / 32.000 FP
+LAGER
+🧪 Chemie 20.000
+🧊💧 Eis/Wasser 5.000
+⚡ Energie 45.000
+BUNKER
+⛓️ Eisen 500
+🔩 Stahl 250
+🔷 VV4A 0
+🧪 Chemie 500
+🧊💧 Eis/Wasser 500
+⚡ Energie 500
+👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+ICEUNIVERSE · DIPLOMATIE
+Allianzen
+Gemeinsam stärker im Universum.
+
+↻ Aktualisieren
+Übersicht
+Nachrichten
+Diplomatie
+Allianzkasse
+Verwaltung
+Verzeichnis
+MEINE ALLIANZ
+[TAG] Testallianz
+Noch keine Beschreibung vorhanden.
+
+Mitglieder (14)
+SpielerA
+HP
+Interne Bemerkung
+Keine Bemerkung
+Bemerkung bearbeiten
+SpielerB
+HC
+Interne Bemerkung
+Keine Bemerkung
+Bemerkung bearbeiten
+SpielerC
+HC
+Interne Bemerkung
+Keine Bemerkung
+Bemerkung bearbeiten
+SpielerD
+HC
+Interne Bemerkung
+Keine Bemerkung
+Bemerkung bearbeiten
+SpielerE
+Mitglied
+Interne Bemerkung
+Keine Bemerkung
+Bemerkung bearbeiten
+SpielerF
+Mitglied
+Interne Bemerkung
+Keine Bemerkung
+Bemerkung bearbeiten
+SpielerG
+HC
+Interne Bemerkung
+Keine Bemerkung
+Bemerkung bearbeiten
+SpielerH
+HC
+Interne Bemerkung
+Keine Bemerkung
+Bemerkung bearbeiten
+SpielerI
+Mitglied
+Interne Bemerkung
+Keine Bemerkung
+Bemerkung bearbeiten
+SpielerJ
+Mitglied
+Interne Bemerkung
+Keine Bemerkung
+Bemerkung bearbeiten
+SpielerK
+HC
+Interne Bemerkung
+Keine Bemerkung
+Bemerkung bearbeiten
+SpielerL
+Mitglied
+Interne Bemerkung
+Keine Bemerkung
+Bemerkung bearbeiten
+SpielerM
+HC
+Interne Bemerkung
+Keine Bemerkung
+Bemerkung bearbeiten
+SpielerN
+Mitglied
+Interne Bemerkung
+Keine Bemerkung
+Bemerkung bearbeiten

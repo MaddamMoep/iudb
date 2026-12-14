@@ -15,6 +15,7 @@ from .helpers import fixture_text
 
 pytestmark = pytest.mark.django_db
 PAGE = "alliance_members_2026-12-09.txt"
+PAGE_HC = "alliance_members_hc_2026-12-14.txt"  # leadership view with internal remarks
 
 
 def test_parser_reads_all_members_and_ranks():
@@ -37,6 +38,61 @@ def test_parser_warns_on_truncated_copy():
     (record,) = detect(text).parse(text).records
     assert len(record.data["members"]) == 13 and not record.data["complete"]
     assert any("unvollständig" in w for w in record.warnings)
+
+
+def test_parser_skips_remarks_in_leadership_view():
+    """HP/HC see an "Interne Bemerkung" block per member; it must not shift the list."""
+    text = fixture_text(PAGE_HC)
+    parser = detect(text)
+    assert parser.key == "alliance_members"
+    (record,) = parser.parse(text).records
+    data = record.data
+    assert (data["tag"], data["name"]) == ("TAG", "Testallianz")
+    assert [m["name"] for m in data["members"]] == [f"Spieler{c}" for c in "ABCDEFGHIJKLMN"]
+    assert data["complete"] and not record.warnings
+    ranks = {m["name"]: m["rank"] for m in data["members"]}
+    assert ranks["SpielerA"] == "hp"
+    assert {n for n, r in ranks.items() if r == "hc"} == {f"Spieler{c}" for c in "BCDGHKM"}
+    assert all("remark" not in m for m in data["members"])
+
+
+def test_parser_skips_multiline_remark():
+    text = fixture_text(PAGE_HC).replace(
+        "SpielerB\nHC\nInterne Bemerkung\nKeine Bemerkung",
+        "SpielerB\nHC\nInterne Bemerkung\nZeile eins\nZeile zwei",
+    )
+    assert "Zeile zwei" in text
+    (record,) = detect(text).parse(text).records
+    assert [m["name"] for m in record.data["members"]][:3] == ["SpielerA", "SpielerB", "SpielerC"]
+    assert "Zeile eins" not in str(record.data)
+
+
+def test_unknown_ranks_never_strip_ranks(admin_user, make_user):
+    """A misread list (unknown rank labels) must not remove ranks of members missing in it."""
+    hc = make_user("SpielerB")
+    hc.game_rank = "hc"
+    hc.save()
+    text = fixture_text(PAGE).replace("SpielerB\nHC", "SpielerX\nGeneral")
+    (record,) = detect(text).parse(text).records
+    assert not record.data["complete"]
+    submit(text, admin_user)
+    hc.refresh_from_db()
+    assert hc.game_rank == "hc"
+
+
+def test_hc_paste_keeps_ranks(make_user):
+    hc = make_user("SpielerM")
+    hc.game_rank = "hc"
+    hc.save()
+    hp, other_hc, member = make_user("SpielerA"), make_user("SpielerB"), make_user("SpielerE")
+    for user, rank in ((hp, "hp"), (other_hc, "hc"), (member, "member")):
+        user.game_rank = rank
+        user.save()
+    result = submit(fixture_text(PAGE_HC), hc)
+    assert result.paste.result[0]["status"] == "unchanged"
+    for user, rank in ((hc, "hc"), (hp, "hp"), (other_hc, "hc"), (member, "member")):
+        user.refresh_from_db()
+        assert user.game_rank == rank
 
 
 def test_admin_paste_syncs_ranks(admin_user, make_user):

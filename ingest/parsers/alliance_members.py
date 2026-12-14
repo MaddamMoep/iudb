@@ -18,6 +18,18 @@ Layout (as of 2026-12-09)::
 Each member is a name line followed by a rank line. The count in "Mitglieder (n)" bounds the
 list, so the game navigation copied around it is ignored. Unknown ranks are kept verbatim
 with a warning.
+
+HP and HC see an internal remark block after each rank (as of 2026-12-14)::
+
+    SpielerB
+    HC
+    Interne Bemerkung
+    Keine Bemerkung
+    Bemerkung bearbeiten
+
+The block is skipped. Its text is not stored: the remarks are meant for leadership only.
+A list with unknown ranks is never marked complete, so a misread copy cannot strip ranks
+from everyone missing in it.
 """
 
 from __future__ import annotations
@@ -31,13 +43,16 @@ HEADING_RE = re.compile(r"^MEINE ALLIANZ$", re.IGNORECASE)
 ALLIANCE_RE = re.compile(r"^\[(?P<tag>[^\]]{1,20})\]\s*(?P<name>.+)$")
 MEMBERS_RE = re.compile(r"^Mitglieder\s*\((?P<count>\d+)\)$", re.IGNORECASE)
 RANKS = {"hp": "hp", "hc": "hc", "mitglied": "member"}
+REMARK_START = "interne bemerkung"
+REMARK_END = "bemerkung bearbeiten"
+REMARK_MAX_LINES = 30
 
 
 @register
 class AllianceMembersParser(Parser):
     key = "alliance_members"
     label = "Allianz-Mitgliederliste"
-    version = 1
+    version = 2
 
     def recognize(self, text: str) -> float:
         if re.search(r"^\s*MEINE ALLIANZ\s*$", text, re.MULTILINE | re.IGNORECASE) and re.search(
@@ -65,16 +80,19 @@ class AllianceMembersParser(Parser):
 
         members = []
         warnings = []
+        unknown_ranks = False
         index = start
         while index < len(lines) and len(members) < count:
             player = lines[index]
             rank_text = lines[index + 1] if index + 1 < len(lines) else ""
             rank = RANKS.get(rank_text.lower())
-            if rank is None and rank_text and len(rank_text) <= 20 and " " not in rank_text:
-                # unknown rank label (e.g. renamed by the game): keep it, but do not map it
-                warnings.append(f"Unbekannter Rang „{rank_text}“ bei {player}.")
+            if rank is None:
+                unknown_ranks = True
+                if rank_text and len(rank_text) <= 20 and " " not in rank_text:
+                    # unknown rank label (e.g. renamed by the game): keep it, but do not map it
+                    warnings.append(f"Unbekannter Rang „{rank_text}“ bei {player}.")
             members.append({"name": player, "rank": rank or "", "rank_label": rank_text})
-            index += 2
+            index = _skip_remark(lines, index + 2)
 
         if len(members) != count:
             warnings.append(f"{len(members)} von {count} Mitgliedern gefunden; die Kopie ist wohl unvollständig.")
@@ -83,8 +101,23 @@ class AllianceMembersParser(Parser):
                 ParsedRecord(
                     kind="alliance_members",
                     label=f"Mitgliederliste {('[' + tag + '] ') if tag else ''}{name}".strip(),
-                    data={"tag": tag, "name": name, "members": members, "complete": len(members) == count},
+                    data={
+                        "tag": tag,
+                        "name": name,
+                        "members": members,
+                        "complete": len(members) == count and not unknown_ranks,
+                    },
                     warnings=warnings,
                 )
             )
         return result
+
+
+def _skip_remark(lines: list[str], index: int) -> int:
+    """Return the index after an "Interne Bemerkung" block starting at ``index`` (if there is one)."""
+    if index >= len(lines) or lines[index].lower() != REMARK_START:
+        return index
+    for end in range(index + 1, min(len(lines), index + 1 + REMARK_MAX_LINES)):
+        if lines[end].lower() == REMARK_END:
+            return end + 1
+    return index + 1  # no end marker: skip only the heading

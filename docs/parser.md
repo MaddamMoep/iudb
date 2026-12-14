@@ -26,7 +26,7 @@ A parser recognizes a specific game page in pasted text and turns it into record
 | `research_info` | `ingest/parsers/research_info.py` | Forschung → click on a technology (dialog with "· EVO n"), including prototypes | verified with real copies from 2026-12-09; status lines ("Forschung abgeschlossen") and "Keine Angaben hinterlegt." are not read as names (v2) |
 | `research_overview` | `ingest/parsers/research_overview.py` | research overview (cards "category / EVO n / name / status") | verified with a real copy from 2026-12-09 |
 | `building_info` | `ingest/parsers/building_info.py` | buildings page: full list and/or expanded entries | verified with real copies from 2026-12-09 |
-| `alliance_members` | `ingest/parsers/alliance_members.py` | Allianzen → Übersicht ("MEINE ALLIANZ", "Mitglieder (n)" with name/rank pairs) | verified with a real copy from 2026-12-09 |
+| `alliance_members` | `ingest/parsers/alliance_members.py` | Allianzen → Übersicht ("MEINE ALLIANZ", "Mitglieder (n)" with name/rank pairs; the HP/HC view adds an "Interne Bemerkung" block per member, which is skipped) | verified with real copies from 2026-12-09 (member view) and 2026-12-14 (HC view) |
 | `galaxy_map` | `ingest/parsers/galaxy.py` | Galaxie → one galaxy ("Galaxiekarte", "Galaxie n", lines "g-s" with status) | verified with a real copy from 2026-12-09 |
 | `galaxy_system` | `ingest/parsers/galaxy.py` | Galaxie → one solar system ("Sonnensystem g-s", planet table or "✦ Sternentor") | verified with real copies from 2026-12-09; ship count and "(HC)" rank cells from 2026-12-10 |
 | `highscore` | `ingest/parsers/highscore.py` | Rangliste, players or alliances (tab-separated table starting with "Rang") | verified with real copies from 2026-12-09 |
