@@ -19,6 +19,7 @@
   </fieldset>
   <div class="planner-options">
     <label><input type="checkbox" name="alles" value="1" {% if request.GET.alles %}checked{% endif %}> Vorhandenes ignorieren (kompletter Weg)</label>
+    {% if government %}<label><input type="checkbox" name="neutral" value="1" {% if request.GET.neutral %}checked{% endif %}> Neutral rechnen (ohne deine Boni/Mali)</label>{% endif %}
     <label>FP pro Stunde <input type="text" name="fph" inputmode="decimal" value="{% if rate %}{{ rate|de_number:1 }}{% endif %}" placeholder="z. B. 487,3"></label>
   </div>
   <small class="muted">{% if rate_known %}Vorbelegt mit deinen {{ rate_known|de_number:1 }} FP/h aus der Planetenleiste (zuletzt eingefügte Spielseite).{% else %}Trag deine Forschungspunkte pro Stunde ein, dann zeigt der Planer die Dauer. Sie werden auch aus der Planetenleiste übernommen, wenn du eine Spielseite einfügst.{% endif %}</small>
@@ -42,6 +43,10 @@
     <div class="fact"><small>fertig etwa</small><strong>{{ duration.finish|date:"d.m. H:i" }}</strong></div>{% endif %}
     {% for name, amount in plan.totals.items %}<div class="fact"><small>{{ name }}</small><strong>{{ amount|de_number }}</strong></div>{% endfor %}
   </div>
+  {% if plan.personal %}<p class="muted"><small>Gebäudekosten mit den Boni/Mali deiner <a href="{% url 'governments' %}">Staatsform</a> {{ government.name }} (laut {{ government.source }} vom {{ government.observed_at|date:"d.m.Y" }}). Neutral: {% for name, amount in plan.base_totals.items %}{{ name }} {{ amount|de_number }}{% if not forloop.last %} · {% endif %}{% endfor %}.</small></p>
+  {% elif request.GET.neutral %}<p class="muted"><small>Neutrale Kosten ohne Boni/Mali.</small></p>
+  {% elif government and not government_known %}<p class="muted"><small>Neutrale Kosten: Für die Staatsform {{ government.name }} sind die Gebäudefaktoren noch unbekannt. Sie kommen aus dem Gebäude-JSON eines Mitglieds mit dieser Staatsform.</small></p>
+  {% elif not government and user.is_authenticated %}<p class="muted"><small>Neutrale Kosten. Füge deine Herrscherinfo (Staatsform) oder dein Gebäude-JSON ein, dann rechnet der Planer mit deinen Boni/Mali.</small></p>{% endif %}
   {% if duration %}<p class="muted"><small>Dauer = Forschungspunkte ÷ {{ rate|de_number:1 }} FP/h, ohne Bauzeiten von Gebäuden und ohne Wartezeiten.</small></p>{% endif %}
   {% if plan.unknown_cost %}<p class="muted"><small>Ohne bekannte Kosten (Infoseite fehlt): {% for s in plan.unknown_cost %}<a href="{{ s.get_absolute_url }}">{{ s.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</small></p>{% endif %}
 
@@ -55,7 +60,7 @@
       {% if step.fp or step.plan_costs %}
       <ul class="chips">
         {% if step.fp %}<li><span class="chip small kind-research">FP <span class="amount">{{ step.fp|de_number }}</span></span></li>{% endif %}
-        {% for c in step.plan_costs %}<li><span class="chip small">{{ c.resource.name }} <span class="amount">{{ c.amount|de_number }}</span></span></li>{% endfor %}
+        {% for c in step.plan_costs %}<li><span class="chip small"{% if c.amount != c.base %} title="neutral {{ c.base|de_number }}"{% endif %}>{{ c.resource.name }} <span class="amount">{{ c.amount|de_number }}</span></span></li>{% endfor %}
       </ul>
       {% endif %}
     </li>

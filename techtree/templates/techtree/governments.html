@@ -1,0 +1,26 @@
+{% extends "core/base.html" %}
+{% block title %}Staatsformen · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Staatsformen</h2>
+  <nav><a href="{% url 'tech_list' %}">Techtree</a><a href="{% url 'planner' %}">Pfadplaner</a></nav>
+</div>
+<p class="muted"><small>{% if mine %}Deine Staatsform: <strong>{{ mine.name }}</strong> (laut {{ mine.source }} vom {{ mine.observed_at|date:"d.m.Y" }}).{% else %}Deine Staatsform ist noch unbekannt.{% endif %}
+Im Spiel Herrscherinfo → Staatsform kopieren und <a href="{% url 'paste_new' %}">einfügen</a>. Der Techtree speichert neutrale Kosten; Detailseite und Pfadplaner rechnen deine Staatsform ein. Welche Gebäude sie wie stark verbilligt, lernt iudb aus dem Gebäude-JSON eines Mitglieds mit dieser Staatsform.</small></p>
+{% for row in rows %}
+<article>
+  <header>
+    <strong>{% if row.government %}{{ row.government.name }}{% else %}{{ row.key }}{% endif %}</strong>
+    {% if row.government.summary %}<br><small class="muted">{{ row.government.summary }}</small>{% endif %}
+  </header>
+  {% if row.government.effects %}<ul>{% for effect in row.government.effects %}<li>{{ effect }}</li>{% endfor %}</ul>{% endif %}
+  {% if row.factors %}
+  <p><small>Gebäudefaktoren aus dem Gebäude-JSON:
+    {% for f in row.factors %}<a href="{{ f.item.get_absolute_url }}">{{ f.item.name }}</a> (Kosten ×{{ f.cost|floatformat:"-2" }}, Zeit ×{{ f.time|floatformat:"-2" }}){% if not forloop.last %}, {% endif %}{% endfor %}</small></p>
+  {% endif %}
+  <footer><small>Mitglieder: {% for user, observed_at, source in row.members %}<span title="laut {{ source }} vom {{ observed_at|date:'d.m.Y' }}">{{ user.username }}</span>{% if not forloop.last %}, {% endif %}{% empty %}keine bekannt{% endfor %}</small></footer>
+</article>
+{% empty %}
+<article class="muted">Noch keine Staatsformen bekannt. Im Spiel Herrscherinfo → Staatsform kopieren und <a href="{% url 'paste_new' %}">hier einfügen</a>.</article>
+{% endfor %}
+{% endblock %}

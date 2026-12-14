@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Cost, Requirement, Resource, TechItem, TechItemRevision
+from .models import Cost, CostFactor, Government, MemberGovernment, Requirement, Resource, TechItem, TechItemRevision
 
 
 class CostInline(admin.TabularInline):
@@ -34,3 +34,23 @@ class ResourceAdmin(admin.ModelAdmin):
 class TechItemRevisionAdmin(admin.ModelAdmin):
     list_display = ["item", "created_at", "paste"]
     raw_id_fields = ["item", "paste"]
+
+
+@admin.register(CostFactor)
+class CostFactorAdmin(admin.ModelAdmin):
+    list_display = ["user", "item", "government", "cost", "time", "observed_at"]
+    list_filter = ["government"]
+    search_fields = ["user__username", "item__name"]
+    raw_id_fields = ["item", "paste"]
+
+
+@admin.register(Government)
+class GovernmentAdmin(admin.ModelAdmin):
+    list_display = ["name", "key", "updated_at"]
+
+
+@admin.register(MemberGovernment)
+class MemberGovernmentAdmin(admin.ModelAdmin):
+    list_display = ["user", "government", "observed_at"]
+    list_filter = ["government"]
+    raw_id_fields = ["paste"]

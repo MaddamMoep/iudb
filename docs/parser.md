@@ -34,6 +34,7 @@ A parser recognizes a specific game page in pasted text and turns it into record
 | `planet_status` | `ingest/parsers/planet_status.py` | sidebar "PLANETENSTATUS" of almost every page (active planet, stock and production per hour, storage, bunker) | verified with real copies from 2026-12-09 and 2026-12-10; added to every paste |
 | `transport_report` | `ingest/parsers/transport_report.py` | message "Transportbericht: 3-42-3" (opened) with sender, receiver, coordinates and cargo | verified with a real report from 2026-12-09 |
 | `alliance_treasury` | `ingest/parsers/alliance_treasury.py` | Allianzen → Allianzkasse ("Aktueller Kassenstand", tax settings, own tax statement, "Transaktionshistorie") | verified with a real copy from 2026-12-14; the tax history ("Meine Steuerhistorie") had no entries yet, so entries are only kept as text |
+| `government` | `ingest/parsers/government.py` | Herrscherinfo → Staatsform ("Gewählte Staatsform: …", cards with effects) | verified with a real copy from 2026-12-14; the "Genetik" tab is not parsed |
 | `api_research` | `ingest/parsers/api_json.py` | JSON of the game API `/research` (object with a `research` list) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_buildings` | `ingest/parsers/api_json.py` | JSON of the game API `/buildings?planetId=…` (object with a `buildings` list) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_ranking` | `ingest/parsers/api_json.py` | JSON of the game API `/ranking/overview` (`playerRankings`, `allianceRankings`) | **unofficial**, verified with a real response from 2026-12-10 |
@@ -53,10 +54,13 @@ What to copy (in-game menu names are German):
   already own. **Requirements and base costs** only appear in the expanded entry: click the
   building and copy again. A later list copy does not delete that information.
 
-Notes on building costs from the list: they apply to the next unit or the next level. For level
-buildings from level 1 on they are ignored. For buildings you already own they count as
-"observed" (some, e.g. labs, get more expensive with every unit) and never overwrite costs that
-are already known.
+Notes on building costs from the list: they are the submitter's own costs for the next unit or
+the next level, with personal bonuses and penalties (e.g. government: Demokratie makes research
+buildings 15 % cheaper and 10 % faster) and the increase per unit built (labs). For level
+buildings from level 1 on they are ignored. Otherwise they only count as "observed" (since
+parser version 3 also for buildings not owned yet) and never overwrite costs that are already
+known. The tech tree stores neutral values: "Grundkosten" and "Grundbauzeit" from the expanded
+entry, or the base values of the building JSON.
 
 - **Alliance members:** Allianzen → Übersicht → copy. Applies the in-game ranks (HP/HC/Mitglied)
   to matching iudb accounts. Only pastes by an admin, HP or HC are applied; HP/HC can only set
@@ -73,6 +77,13 @@ are already known.
   equal deposits in the same minute stay apart through the balance after each. Amounts are read
   exactly (up to six decimals). The parser checks that the balances form a gap-free chain and
   warns otherwise.
+- **Government:** Herrscherinfo → Staatsform → copy. Stores the game's governments with their
+  effects (`techtree.Government`) and the submitter's chosen one (`techtree.MemberGovernment`,
+  only replaced by a newer paste; the ruler's name is dropped). A member's current government
+  is the newer of this page and their building JSON (`governmentType`). Which buildings a
+  government changes, and by how much, is learned from the building JSON of any member with that
+  government; the detail page and the path planner apply it ("Für dich"). The page
+  `/techtree/staatsformen/` lists governments, learned factors and members.
 - **Resources and production:** nothing extra to do; every copied page carries the sidebar of
   the planet that was active while copying. To update a colony, switch to it in the game and
   copy any page.
@@ -119,12 +130,19 @@ once, each a UTF-8 JSON object within `IUDB_MAX_PASTE_CHARS`). Every file become
 - **`/research`:** all research with category, EVO, FP and resource costs, effects,
   requirements and unlocks. `status: completed` marks the research as owned for the submitter.
   `firstResearcher` (other players) is dropped.
-- **`/buildings?planetId=…`:** all buildings with base costs (`costs`, falling back to
-  `costDetails.baseCosts` and `kosten`), build time, workers, points, build limit, production
+- **`/buildings?planetId=…`:** all buildings with neutral base costs and build time
+  (`costDetails.baseCosts` and `baseBuildTimeHours`, falling back to `kosten` and `dauer`;
+  `costs` and `buildTimeHours` are the submitter's effective values and are used only as
+  "observed" costs when nothing else is there), workers, points, build limit, production
   and upkeep, level table (`levels`, increase per level), requirements and unlocks. Requirements
   the tech tree cannot model (`gebaeude_gruppe`, `weitere_komplexe_voraussetzungen`) and the
-  developers' source notes are stored as notes. `effectiveCosts` and other planet values are
-  ignored; `globalCount` > 0 marks the building as owned for the submitter, and since parser
+  developers' source notes are stored as notes. Since parser version 3 the submitter's
+  government factors (`governmentType`, `governmentCostFactor`, `governmentTimeFactor`) are
+  stored per building as personal cost factors (`techtree.CostFactor`, only replaced by a newer
+  paste); the detail page and the path planner apply them for members with that government (see
+  "Government" above). Planet features
+  (`featureCostFactor`) and the increase per unit (`countAdjustedCosts`) are not applied.
+  `effectiveCosts` and other planet values are ignored; `globalCount` > 0 marks the building as owned for the submitter, and since parser
   version 2 the count itself is stored (`OwnedTech.count`, all planets together; a count is
   only replaced by one from a newer paste). The response does not name the planet, so buildings
   cannot be assigned to a planet. The API has no building categories; those from the pasted

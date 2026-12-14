@@ -9,7 +9,8 @@ never handles session cookies.
 The API is **unofficial and undocumented** (as of 2026-12-10); whether its use is allowed is
 not confirmed. Fields may change at any time, so the parsers are tolerant: unknown fields are
 ignored, missing fields are allowed. Only the static catalogue values are kept; values that
-depend on the player or planet are used at most for the submitter's own "owned" marks.
+depend on the player or planet are used at most for the submitter's own "owned" marks and
+personal cost factors (government).
 Data about other players (``firstResearcher``) is dropped.
 
 Tech items reference each other by game id (``kolonie_felsige_planeten``), not by name. Ids
@@ -383,18 +384,41 @@ def _building_count(entry: dict) -> int | None:
     return None if count is None else max(int(count), 0)
 
 
+def _cost_factor(cost_details: dict) -> dict | None:
+    """The submitter's personal cost and time factor for this building, from the government.
+
+    Planet features ("featureCostFactor") are left out: the building JSON is loaded per planet
+    and does not name it. The increase with the number built is left out as well.
+    """
+    cost = _number(cost_details.get("governmentCostFactor"))
+    time = _number(cost_details.get("governmentTimeFactor"))
+    if cost is None and time is None:
+        return None
+    government = cost_details.get("governmentType")
+    return {
+        "government": government.strip() if isinstance(government, str) else "",
+        "cost": cost if cost and cost > 0 else 1,
+        "time": time if time and time > 0 else 1,
+    }
+
+
 def _building_record(entry: dict, building_names: dict[str, str]) -> ParsedRecord:
     game_id, name = entry["id"], entry["name"]
     requires_groups = entry.get("voraussetzungen") if isinstance(entry.get("voraussetzungen"), dict) else {}
     cost_details = entry.get("costDetails") if isinstance(entry.get("costDetails"), dict) else {}
 
-    # static catalogue costs only; "effectiveCosts" depend on government, planet and count
-    costs = _normalized_costs(entry.get("costs")) or _normalized_costs(cost_details.get("baseCosts"))
-    if not costs:
-        costs = _german_costs(entry.get("kosten"))
-    hours = entry.get("buildTimeHours")
+    # Neutral catalogue values only. "costs" and "buildTimeHours" are the submitter's own values
+    # ("effectiveCosts": government, planet features, number built); they are used only when
+    # nothing neutral is in the entry, and then count as observed.
+    costs = _normalized_costs(cost_details.get("baseCosts")) or _german_costs(entry.get("kosten"))
+    costs_tentative = False
+    if not costs and not cost_details and _normalized_costs(entry.get("costs")):
+        costs, costs_tentative = _normalized_costs(entry.get("costs")), True
+    hours = cost_details.get("baseBuildTimeHours")
     if _number(hours) is None:
         hours = _hms_hours(entry.get("dauer"))
+    if _number(hours) is None and not costs_tentative and not cost_details:
+        hours = entry.get("buildTimeHours")
 
     attributes: dict = {}
     workers = _number(entry.get("populationRequired"))
@@ -441,8 +465,9 @@ def _building_record(entry: dict, building_names: dict[str, str]) -> ParsedRecor
         "description": entry.get("beschreibung") if isinstance(entry.get("beschreibung"), str) else "",
         "fp": None,
         "costs": costs,
-        "costs_tentative": False,
+        "costs_tentative": costs_tentative,
         "duration": _duration(hours),
+        "cost_factor": _cost_factor(cost_details),
         "requires": requires,
         "requires_known": True,
         "enables": _enables(entry.get("ermoeglicht"), {"building": building_names}, game_id),
@@ -459,7 +484,7 @@ def _building_record(entry: dict, building_names: dict[str, str]) -> ParsedRecor
 class ApiBuildingsParser(Parser):
     key = "api_buildings"
     label = "Gebäude (JSON aus der Spiel-API, inoffiziell)"
-    version = 2  # 2: owned_count from globalCount
+    version = 3  # 2: owned_count from globalCount; 3: neutral base costs, personal cost factors
 
     def recognize(self, text: str) -> float:
         data = load(text)

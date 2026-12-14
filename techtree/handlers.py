@@ -1,9 +1,20 @@
 from django.db.models import Q
+from django.urls import reverse
 from django.utils import timezone
 
 from ingest.handlers import Outcome, handles
 
-from .models import Cost, OwnedTech, Requirement, Resource, TechItem, TechItemRevision
+from .models import (
+    Cost,
+    CostFactor,
+    Government,
+    MemberGovernment,
+    OwnedTech,
+    Requirement,
+    Resource,
+    TechItem,
+    TechItemRevision,
+)
 
 
 def _sync_owned(user, item, owned: bool | None, paste, count: int | None = None) -> None:
@@ -26,6 +37,28 @@ def _sync_owned(user, item, owned: bool | None, paste, count: int | None = None)
         if (mark.count, mark.counted_at) != (count, paste.submitted_at):
             mark.count, mark.counted_at = count, paste.submitted_at
             mark.save(update_fields=["count", "counted_at", "updated_at"])
+
+
+def _sync_cost_factor(user, item, factor: dict | None, paste) -> None:
+    """Store the submitting member's personal cost factor; an older paste does not replace a newer one."""
+    if user is None or not factor:
+        return
+    row = CostFactor.objects.filter(user=user, item=item).first()
+    if row is not None and row.observed_at > paste.submitted_at:
+        return
+    values = {
+        "government": (factor.get("government") or "")[:50],
+        "cost": float(factor.get("cost") or 1),
+        "time": float(factor.get("time") or 1),
+        "observed_at": paste.submitted_at,
+        "paste": paste,
+    }
+    if row is None:
+        CostFactor.objects.create(user=user, item=item, **values)
+    elif any(getattr(row, key) != value for key, value in values.items()):
+        for key, value in values.items():
+            setattr(row, key, value)
+        row.save()
 
 
 def _delete_orphan_placeholders(ids: set[int]) -> None:
@@ -103,6 +136,10 @@ def _merge_placeholder(source: TechItem, target: TechItem) -> None:
     for mark in OwnedTech.objects.filter(item=source):
         OwnedTech.objects.get_or_create(user=mark.user, item=target)
         mark.delete()
+    for row in CostFactor.objects.filter(item=source):
+        if not CostFactor.objects.filter(user=row.user, item=target).exists():
+            row.item = target
+            row.save(update_fields=["item"])
     source.delete()
 
 
@@ -172,6 +209,7 @@ def save_tech_item(record, paste):
             Cost.objects.update_or_create(item=item, resource=resource, defaults={"amount": amount})
 
     _sync_owned(paste.submitted_by, item, data.get("owned"), paste, data.get("owned_count"))
+    _sync_cost_factor(paste.submitted_by, item, data.get("cost_factor"), paste)
 
     _replace_statements(item, data)
 
@@ -218,3 +256,39 @@ def save_research_overview(record, paste):
     if categorized:
         message += f", {categorized} ergänzt"
     return Outcome("updated" if created or categorized or done else "unchanged", message, "/techtree/")
+
+
+@handles("government")
+def save_government(record, paste):
+    """Government catalogue (same for everyone) and the submitter's own choice."""
+    data = record.data
+    url = reverse("governments")
+    for entry in data.get("governments") or []:
+        government = Government.objects.filter(key=entry["key"]).first()
+        if government is not None and government.updated_at and government.updated_at > paste.submitted_at:
+            continue  # an older page must not undo newer effects (game patch)
+        values = {
+            "name": entry["name"][:100],
+            "summary": (entry.get("summary") or "")[:200],
+            "effects": entry.get("effects") or [],
+            "updated_at": paste.submitted_at,
+        }
+        if government is None:
+            Government.objects.create(key=entry["key"][:50], **values)
+        elif any(getattr(government, key) != value for key, value in values.items()):
+            Government.objects.filter(pk=government.pk).update(**values)
+
+    user = paste.submitted_by
+    chosen = Government.objects.filter(key=data.get("chosen")).first()
+    if user is None or chosen is None:
+        return Outcome("skipped", "Gewählte Staatsform nicht zuzuordnen.", url)
+    mark = MemberGovernment.objects.filter(user=user).first()
+    if mark is not None and mark.observed_at > paste.submitted_at:
+        return Outcome("unchanged", "Neuere Angabe zur Staatsform vorhanden.", url)
+    if mark is None:
+        MemberGovernment.objects.create(user=user, government=chosen, observed_at=paste.submitted_at, paste=paste)
+        return Outcome("created", f"Staatsform {chosen.name}", url)
+    changed = mark.government_id != chosen.pk
+    mark.government, mark.observed_at, mark.paste = chosen, paste.submitted_at, paste
+    mark.save()
+    return Outcome("updated" if changed else "unchanged", f"Staatsform {chosen.name}", url)

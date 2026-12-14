@@ -220,3 +220,66 @@ class OwnedTech(models.Model):
 
     def __str__(self):
         return f"{self.user}: {self.item}"
+
+
+class CostFactor(models.Model):
+    """A member's personal factor on the neutral costs and build time of an item.
+
+    The tech tree stores neutral values only; bonuses and penalties differ between players
+    (government, later maybe other sources). They come from the member's own building JSON
+    (``costDetails``) and are applied when the member looks at costs or plans a path.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="cost_factors")
+    item = models.ForeignKey(TechItem, on_delete=models.CASCADE, related_name="+")
+    government = models.CharField("Regierungsform", max_length=50, blank=True)
+    cost = models.FloatField("Kostenfaktor", default=1)
+    time = models.FloatField("Zeitfaktor", default=1)
+    observed_at = models.DateTimeField("Stand")
+    paste = models.ForeignKey("ingest.Paste", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        verbose_name = "Kostenfaktor"
+        verbose_name_plural = "Kostenfaktoren"
+        constraints = [models.UniqueConstraint(fields=["user", "item"], name="costfactor_unique")]
+
+    def __str__(self):
+        return f"{self.user}: {self.item} ×{self.cost:g}/×{self.time:g}"
+
+    @property
+    def is_neutral(self) -> bool:
+        return self.cost == 1 and self.time == 1
+
+
+class Government(models.Model):
+    """A government ("Staatsform") of the game with its effects, from the ruler info page."""
+
+    key = models.CharField("Schlüssel", max_length=50, unique=True, help_text="wie in der Spiel-API, z. B. demokratie")
+    name = models.CharField("Name", max_length=100)
+    summary = models.CharField("Kurzbeschreibung", max_length=200, blank=True)
+    effects = models.JSONField("Wirkung", default=list, blank=True)
+    updated_at = models.DateTimeField("Stand", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Staatsform"
+        verbose_name_plural = "Staatsformen"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class MemberGovernment(models.Model):
+    """The government a member has chosen, as stated by their ruler info page."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="government")
+    government = models.ForeignKey(Government, on_delete=models.PROTECT, related_name="members")
+    observed_at = models.DateTimeField("Stand")
+    paste = models.ForeignKey("ingest.Paste", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        verbose_name = "Staatsform eines Mitglieds"
+        verbose_name_plural = "Staatsformen der Mitglieder"
+
+    def __str__(self):
+        return f"{self.user}: {self.government}"

@@ -20,7 +20,7 @@ from ingest.parsers.base import detect
 from ingest.parsers.geo_report import GeoReportParser
 from ingest.services import process, submit
 from scans.models import GeoScan, Planet
-from techtree.models import OwnedTech, Requirement, TechItem
+from techtree.models import CostFactor, OwnedTech, Requirement, TechItem
 from tests.helpers import fixture_text
 from universe.models import Alliance, Galaxy, Occupation, Player, PlayerScore, SolarSystem
 
@@ -111,6 +111,14 @@ def test_buildings_json_parse():
         "chemische elemente": 2298,
         "+ bevoelkerungs bunkerkapazitaet": 1000,
     }
+    assert mine["cost_factor"] == {"government": "demokratie", "cost": 1, "time": 1}
+    # neutral base values, not the submitter's (government bonus, number built)
+    lab = by_name["grosses Forschungslabor"]
+    assert lab["costs"]["Eisen"] == 3000 and lab["costs"]["Stahl"] == 1250  # effective: 2.550 / 1.063
+    assert lab["duration"] == "6 Std."  # effective: 5.4
+    assert lab["costs_tentative"] is False
+    assert lab["cost_factor"] == {"government": "demokratie", "cost": 0.85, "time": 0.9}
+    assert by_name["Solarplatten"]["costs"]["Eisen"] == 100  # 200 after 10 built
     assert by_name["Hilfskiste Eisen"]["duration"] == "5 Minuten"
     assert by_name["Hilfskiste Eisen"]["attributes"]["free"] is True
     assert by_name["Abbaugerät Eisen"]["attributes"]["notes"][0].startswith("+1659.37 Eisenförd")
@@ -349,3 +357,48 @@ def test_upload_rejects_non_json(member_client):
 def test_paste_needs_text_or_file(member_client):
     response = member_client.post(reverse("paste_new"), {"text": "  "})
     assert "Bitte Text einfügen oder eine JSON-Datei auswählen." in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_personal_cost_factors(member, member_client, admin_user):
+    from datetime import timedelta
+
+    paste = submit(fixture_text(BUILDINGS), member).paste
+    lab = TechItem.objects.get(name="grosses Forschungslabor")
+    assert {c.resource.key: c.amount for c in lab.costs.all()}["eisen"] == 3000
+    assert lab.duration == "6 Std."
+    factor = CostFactor.objects.get(user=member, item=lab)
+    assert (factor.government, factor.cost, factor.time) == ("demokratie", 0.85, 0.9)
+    assert CostFactor.objects.filter(user=member).count() == 144
+
+    # detail page: neutral values for everyone, the member's own values in addition
+    body = member_client.get(lab.get_absolute_url()).content.decode()
+    assert "Für dich" in body and "2.550" in body and "1.063" in body and "5 Std. 24 Min." in body
+    assert "Demokratie" in body and "-15 %" in body
+    mine = TechItem.objects.get(name="kleine Eisenmine")
+    assert "Für dich" not in member_client.get(mine.get_absolute_url()).content.decode()
+
+    # planner: totals with the factor, neutral totals as note; "neutral" switches it off
+    url = reverse("planner") + f"?ziel={lab.slug}&alles=1"
+    body = member_client.get(url).content.decode()
+    assert "2.550" in body and "Neutral:" in body
+    body = member_client.get(url + "&neutral=1").content.decode()
+    assert "Neutrale Kosten ohne Boni/Mali" in body and ">2.550<" not in body
+
+    # another member without factors sees neutral values only
+    admin_body = _client_for(admin_user).get(lab.get_absolute_url()).content.decode()
+    assert "Für dich" not in admin_body
+
+    # an older paste processed again does not replace newer factors
+    CostFactor.objects.filter(pk=factor.pk).update(cost=1, time=1, observed_at=paste.submitted_at + timedelta(hours=1))
+    process(paste)
+    factor.refresh_from_db()
+    assert factor.cost == 1
+
+
+def _client_for(user):
+    from django.test import Client
+
+    client = Client()
+    client.force_login(user)
+    return client

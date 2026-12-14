@@ -50,9 +50,13 @@ def test_building_page_all_entries():
     assert by_name["Hilfskiste Eisen"].data["attributes"]["free"] is True
     # level building from level 1 on: list costs only apply to the next level
     assert by_name["Energielager"].data["costs"] == {}
-    # lab gets more expensive with every unit: costs only "observed"
-    assert by_name["kleines Forschungslabor"].data["costs_tentative"] is True
-    assert by_name["Kraftwerk (Solar)"].data["costs_tentative"] is False
+    # list costs are the submitter's own (government bonus, more expensive with every lab):
+    # only "observed", also for buildings not owned yet
+    lab = by_name["kleines Forschungslabor"]
+    assert lab.data["costs_tentative"] is True
+    assert lab.data["costs"]["Eisen"] == 850  # 1.000 × 0.85 (Demokratie)
+    assert "Boni/Mali" in lab.warnings[0]
+    assert by_name["Kraftwerk (Solar)"].data["costs_tentative"] is True
     # expanded detail in the middle of the list
     werft = by_name["kleine planetare Werft"].data
     assert werft["requires_known"] is True

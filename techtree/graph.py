@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 
-from .models import Cost, Requirement, TechItem
+from .costs import apply_factor
+from .models import Cost, CostFactor, Requirement, Resource, TechItem
 
 
 def _edges():
@@ -93,16 +94,27 @@ def topological(ids: set[int]) -> tuple[list[int], bool]:
 
 
 @dataclass
+class PlanCost:
+    resource: Resource
+    amount: int  # with the member's factor
+    base: int  # neutral
+
+
+@dataclass
 class Plan:
     target: TechItem
     steps: list[TechItem] = field(default_factory=list)
     total_fp: int = 0
-    totals: dict[str, int] = field(default_factory=dict)  # resource name -> total
+    totals: dict[str, int] = field(default_factory=dict)  # resource name -> total with factors
+    base_totals: dict[str, int] = field(default_factory=dict)  # resource name -> neutral total
+    personal: bool = False  # a factor of the member changed at least one step
     unknown_cost: list[TechItem] = field(default_factory=list)
     cycle: bool = False
 
 
-def plan_for(target: TechItem, owned_ids: set[int]) -> Plan:
+def plan_for(target: TechItem, owned_ids: set[int], factors: dict[int, CostFactor] | None = None) -> Plan:
+    """Steps to ``target``. ``factors`` (item id -> factor) turn neutral costs into the member's own."""
+    factors = factors or {}
     needed = ancestors(target, skip=owned_ids) - owned_ids
     if target.pk not in owned_ids:
         needed.add(target.pk)
@@ -114,15 +126,21 @@ def plan_for(target: TechItem, owned_ids: set[int]) -> Plan:
     costs = defaultdict(list)
     for cost in Cost.objects.filter(item_id__in=needed).select_related("resource").order_by("resource__order"):
         costs[cost.item_id].append(cost)
-    totals: dict[str, int] = {}
     for step in plan.steps:
-        step.plan_costs = costs.get(step.pk, [])
+        factor = factors.get(step.pk)
+        step.plan_factor = factor
+        step.plan_costs = [
+            PlanCost(c.resource, apply_factor(c.amount, factor.cost) if factor else c.amount, c.amount)
+            for c in costs.get(step.pk, [])
+        ]
         plan.total_fp += step.fp or 0
         for cost in step.plan_costs:
-            totals[cost.resource.name] = totals.get(cost.resource.name, 0) + cost.amount
+            name = cost.resource.name
+            plan.totals[name] = plan.totals.get(name, 0) + cost.amount
+            plan.base_totals[name] = plan.base_totals.get(name, 0) + cost.base
+            plan.personal = plan.personal or cost.amount != cost.base
         if step.is_placeholder or (step.fp is None and not step.plan_costs):
             plan.unknown_cost.append(step)
-    plan.totals = totals
     return plan
 
 

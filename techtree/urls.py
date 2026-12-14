@@ -9,6 +9,7 @@ urlpatterns = [
     path("planer/", views.planner, name="planner"),
     path("aenderungen/", views.tech_changes, name="tech_changes"),
     path("mitglieder/", views.member_buildings, name="member_buildings"),
+    path("staatsformen/", views.governments, name="governments"),
     path("<slug:slug>/", views.tech_detail, name="tech_detail"),
     path("<slug:slug>/vorhanden/", views.toggle_owned, name="tech_toggle_owned"),
 ]

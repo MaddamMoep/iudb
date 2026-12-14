@@ -12,8 +12,9 @@ from django.views.decorators.http import require_POST
 
 from accounts.permissions import submit_required
 
+from .costs import apply_factor, duration_hours, government_factors, government_known, member_government
 from .graph import ancestors, buildable_ids, graph_json, plan_for
-from .models import Cost, OwnedTech, Requirement, TechItem, TechItemRevision
+from .models import Cost, CostFactor, Government, MemberGovernment, OwnedTech, Requirement, TechItem, TechItemRevision
 
 KIND_ORDER = {value: index for index, value in enumerate(TechItem.Kind.values)}
 
@@ -134,12 +135,14 @@ def tech_detail(request, slug):
     unlocks = list({r.item_id: r for r in unlocks}.values())
     owned = owned_ids(request.user)
     buildable = buildable_ids(owned)
+    costs = list(item.costs.select_related("resource"))
     return render(
         request,
         "techtree/tech_detail.html",
         {
             "item": item,
-            "costs": item.costs.select_related("resource"),
+            "costs": costs,
+            "personal": personal_costs(item, costs, request.user),
             "requirements": requirements,
             "unlocks": unlocks,
             "ancestor_count": len(ancestors(item)),
@@ -151,6 +154,24 @@ def tech_detail(request, slug):
             "missing_count": sum(r.requires_id not in owned for r in requirements),
         },
     )
+
+
+def personal_costs(item, costs, user) -> dict | None:
+    """The member's own costs and build time for ``item``, if their government changes them."""
+    government = member_government(user)
+    if government is None:
+        return None
+    factor = government_factors(government.key, [item.pk]).get(item.pk)
+    if factor is None:
+        return None
+    hours = duration_hours(item.duration)
+    return {
+        "government": government,
+        "costs": [(cost.resource.name, apply_factor(cost.amount, factor.cost)) for cost in costs],
+        "hours": hours * factor.time if hours else None,
+        "cost_percent": round((factor.cost - 1) * 100),
+        "time_percent": round((factor.time - 1) * 100),
+    }
 
 
 @submit_required
@@ -211,22 +232,62 @@ def planner(request):
         owned = owned_ids(request.user)
         if request.GET.get("alles"):
             owned = set()
-        plan = plan_for(target, owned)
+        government = member_government(request.user)
+        factors = government_factors(government.key) if government and not request.GET.get("neutral") else {}
+        plan = plan_for(target, owned, factors)
     rate_known = None
     if request.user.is_authenticated:
         from economy.models import PlanetStatus  # optional source; only read here
 
         rate_known = PlanetStatus.research_rate(request.user)
     rate = _rate_param(request.GET.get("fph", "")) or rate_known
+    government = member_government(request.user)
     context = {
         "target_groups": group_items(targets, set()),
         "target": target,
         "plan": plan,
         "rate": rate,
         "rate_known": rate_known,
+        "government": government,
+        "government_known": government_known(government.key) if government else False,
         "duration": research_duration(plan.total_fp, rate) if plan else None,
     }
     return render(request, "techtree/planner.html", context)
+
+
+def governments(request):
+    """Governments of the game with their effects, and which members have chosen which."""
+    members: dict[str, list] = {}
+    marks = MemberGovernment.objects.filter(user__is_active=True).select_related("user", "government")
+    seen = set()
+    for mark in marks:
+        members.setdefault(mark.government.key, []).append((mark.user, mark.observed_at, "Herrscherinfo"))
+        seen.add(mark.user_id)
+    # members known only from their building JSON (newest row per member)
+    newest = {}
+    for row in CostFactor.objects.filter(user__is_active=True).exclude(government="").select_related("user"):
+        if row.user_id not in seen and (row.user_id not in newest or row.observed_at > newest[row.user_id].observed_at):
+            newest[row.user_id] = row
+    for row in newest.values():
+        members.setdefault(row.government, []).append((row.user, row.observed_at, "Gebäude-JSON"))
+    catalogue = list(Government.objects.all())
+    known = {g.key for g in catalogue}
+    rows = [
+        {"government": g, "members": sorted(members.get(g.key, []), key=lambda m: m[0].username.lower())}
+        for g in catalogue
+    ]
+    rows += [
+        {"government": None, "key": key, "members": sorted(entries, key=lambda m: m[0].username.lower())}
+        for key, entries in sorted(members.items())
+        if key not in known
+    ]
+    learned = {
+        key: sorted(government_factors(key).values(), key=lambda f: f.item.name.lower())
+        for key in {r["government"].key if r["government"] else r["key"] for r in rows}
+    }
+    for row in rows:
+        row["factors"] = learned[row["government"].key if row["government"] else row["key"]]
+    return render(request, "techtree/governments.html", {"rows": rows, "mine": member_government(request.user)})
 
 
 def member_buildings(request):

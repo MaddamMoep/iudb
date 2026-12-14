@@ -241,6 +241,41 @@ IceUniverse gets rounds.
 
 ## Done
 
+### Neutral costs and personal bonuses in the tech tree
+
+- **Status:** done (2026-12-14)
+- **Source:** user, 2026-12-14
+- **Area:** `ingest/parsers/api_json.py` (version 3), `ingest/parsers/building_info.py`
+  (version 3), `ingest/parsers/government.py`, `techtree` (`CostFactor`, `Government`,
+  `MemberGovernment`, detail page, path planner, `/techtree/staatsformen/`)
+
+Building costs and build times in the game contain the player's bonuses and penalties. The tech
+tree stores neutral values only: the building JSON's `baseCosts`/`baseBuildTimeHours` (before,
+`costs` was read first, which are the effective values: research buildings were stored 15 %
+too cheap for Demokratie), "Grundkosten"/"Grundbauzeit" from the expanded text entry; list costs
+are always only "observed". Each member's government factors per building come from their own
+building JSON (`CostFactor`). The ruler info page ("Herrscherinfo → Staatsform") adds the
+governments with their effects and each member's choice; a member's current government is the
+newer of that page and their building JSON. Factors per government are learned from the building
+JSON of any member with that government, so the ruler info alone is enough for a member. The
+detail page shows "Für dich" and the planner calculates with them (switch "Neutral rechnen").
+Research FP are not affected (`/research` matches the catalogue).
+
+After deployment run `manage.py reparse --outdated` so stored building JSON pastes correct the
+costs and fill the factors. Costs that were taken from a list copy of a building not owned at
+the time stay as they are until an expanded entry or a building JSON is pasted.
+
+Open:
+
+- Other sources of bonuses (planet features `featureCostFactor`, research, alliance) are not
+  applied; planet features would need the planet, which the building JSON does not name.
+- The increase per unit built (`countAdjustedCosts`, e.g. Solarplatten) is not modelled.
+- Building factors are known only for governments whose members pasted a building JSON (so far
+  Demokratie). Effects other than building costs and times (production, ship building, trade
+  storage, satisfaction, taxes) are shown as text but not applied. Ship costs are not in the
+  tech tree yet.
+- The ruler info's "Genetik" tab is not parsed yet.
+
 ### Alliance treasury
 
 - **Status:** done (2026-12-14)

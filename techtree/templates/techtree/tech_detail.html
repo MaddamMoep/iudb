@@ -34,7 +34,15 @@
   {% if item.attributes.max_level %}<div class="fact"><small>Max. Stufe</small><strong>{{ item.attributes.max_level }}</strong></div>{% endif %}
   {% if item.attributes.points is not None %}<div class="fact"><small>Punkte</small><strong>{{ item.attributes.points|de_number }}</strong></div>{% endif %}
 </div>
-{% if item.attributes.costs_observed %}<p class="muted"><small>Kosten aus der Gebäudeliste beobachtet; sie können mit der Anzahl steigen. Für die Grundkosten das Gebäude im Spiel aufklappen und einfügen.</small></p>{% endif %}
+{% if costs or item.duration %}<p class="muted"><small>{% if item.attributes.costs_observed %}Kosten und Dauer aus der Gebäudeliste beobachtet: Sie enthalten die Boni/Mali des Einfügenden und können mit der Anzahl steigen. Für die neutralen Grundkosten das Gebäude im Spiel aufklappen und einfügen.{% else %}Neutrale Grundwerte ohne Boni/Mali.{% endif %}</small></p>{% endif %}
+{% if personal %}
+<h3>Für dich</h3>
+<div class="facts">
+  {% for name, amount in personal.costs %}<div class="fact"><small>{{ name }}</small><strong>{{ amount|de_number }}</strong></div>{% endfor %}
+  {% if personal.hours %}<div class="fact"><small>Dauer</small><strong>{{ personal.hours|hours_text }}</strong></div>{% endif %}
+</div>
+<p class="muted"><small><a href="{% url 'governments' %}">Staatsform</a> {{ personal.government.name }}: Kosten {% if personal.cost_percent > 0 %}+{% endif %}{{ personal.cost_percent }} %, Bauzeit {% if personal.time_percent > 0 %}+{% endif %}{{ personal.time_percent }} % (Staatsform laut {{ personal.government.source }} vom {{ personal.government.observed_at|date:"d.m.Y" }}). Ohne Planeteigenschaften und ohne Aufschlag für weitere Einheiten.</small></p>
+{% endif %}
 
 {% if item.description %}<blockquote>{{ item.description|linebreaksbr }}</blockquote>{% endif %}
 

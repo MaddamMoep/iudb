@@ -138,16 +138,16 @@ def _parse_building(name: str, category: str, lines: list[str]) -> ParsedRecord:
     if levels:
         attributes["levels"] = levels
 
-    # Base costs (only in the expanded detail) are unambiguous. "Kosten" in the list apply to
-    # the next unit or the next level: useless for level buildings from level 1 on; for count
-    # buildings only reliable while none is owned (some, e.g. labs, get more expensive with
-    # every unit). Otherwise they count as "observed" (costs_tentative).
+    # Base costs and base duration (only in the expanded detail) are neutral. "Kosten" and the
+    # time in the list are the submitter's own values for the next unit or level: they contain
+    # bonuses and penalties (e.g. government) and some grow with every unit (labs). Useless for
+    # level buildings from level 1 on; otherwise they only count as "observed" (costs_tentative).
     costs = parse_cost_line(" ".join(sections.get("base_costs", [])))
     duration = " ".join(sections.get("base_duration", [])[:1])
     costs_tentative = False
     if not costs and not current_level:
         costs = parse_cost_line(" ".join(sections.get("costs_now", [])))
-        costs_tentative = bool(owned)
+        costs_tentative = bool(costs)
     if not duration and not current_level:
         duration = strip_symbols(next((line for line in lines if line.startswith("⏱")), ""))
     if not costs and any(v.lower() == "kostenlos" for v in sections.get("costs_now", [])):
@@ -186,7 +186,10 @@ def _parse_building(name: str, category: str, lines: list[str]) -> ParsedRecord:
     elif not costs and not attributes.get("free"):
         warnings.append("Keine Baukosten gefunden.")
     elif costs_tentative:
-        warnings.append("Kosten beobachtet (können mit der Anzahl steigen).")
+        warnings.append(
+            "Kosten aus der Liste beobachtet: Sie enthalten deine Boni/Mali und können mit der Anzahl steigen. "
+            "Für die neutralen Grundkosten den Eintrag aufklappen."
+        )
     return ParsedRecord(kind="tech_item", label=f"Gebäude {name}", data=data, warnings=warnings)
 
 
@@ -194,7 +197,7 @@ def _parse_building(name: str, category: str, lines: list[str]) -> ParsedRecord:
 class BuildingInfoParser(Parser):
     key = "building_info"
     label = "Gebäude (Liste oder aufgeklappt)"
-    version = 2
+    version = 3  # 3: list costs always observed (they contain personal bonuses)
 
     def recognize(self, text: str) -> float:
         starts = len(re.findall(r"^\W*(?:Ausblenden|Einblenden)\s*$", text, re.MULTILINE))
