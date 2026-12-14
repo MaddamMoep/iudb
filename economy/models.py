@@ -1,4 +1,7 @@
-"""Resources and production per member and planet, from the sidebar of pasted game pages."""
+"""Resources and production per member and planet from the sidebar of pasted game pages, and the
+alliance treasury."""
+
+from decimal import Decimal
 
 from django.conf import settings
 from django.db import models
@@ -59,3 +62,74 @@ class PlanetStatus(models.Model):
             .first()
         )
         return newest
+
+
+# Credits in the treasury have up to six decimals.
+MONEY = {"max_digits": 24, "decimal_places": 6}
+
+
+class TreasurySnapshot(models.Model):
+    """The alliance treasury page at the time of a paste: balance, tax settings and the
+    submitter's own tax statement ("Meine Steuerabrechnung")."""
+
+    paste = models.OneToOneField("ingest.Paste", on_delete=models.CASCADE, related_name="+")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="treasury_snapshots",
+        verbose_name="Eingefügt von",
+    )
+    seen_at = models.DateTimeField("Stand", db_index=True)
+    balance = models.DecimalField("Kassenstand", null=True, blank=True, **MONEY)
+    tax_model = models.CharField("Steuermodell", max_length=100, blank=True)
+    tax_rate = models.FloatField("Steuersatz (%)", null=True, blank=True)
+    tax_interval = models.CharField("Intervall", max_length=50, blank=True)
+    period_start = models.DateTimeField("Beginn der Steuerperiode", null=True, blank=True)
+    next_settlement = models.DateTimeField("Nächste Abrechnung", null=True, blank=True)
+    income = models.DecimalField("Bisher erfasstes Einkommen", null=True, blank=True, **MONEY)
+    extra = models.JSONField("Weitere Angaben", default=dict, blank=True)
+
+    class Meta:
+        verbose_name = "Kassenstand"
+        verbose_name_plural = "Kassenstände"
+        ordering = ["-seen_at", "-pk"]
+
+    def __str__(self):
+        return f"Allianzkasse {self.seen_at:%d.%m.%Y %H:%M}"
+
+    @property
+    def expected_tax(self) -> Decimal | None:
+        """Tax on the income recorded so far, if the model is an income tax."""
+        if self.income is None or self.tax_rate is None or "einkommen" not in self.tax_model.lower():
+            return None
+        return self.income * Decimal(str(self.tax_rate)) / 100
+
+
+class TreasuryTransaction(models.Model):
+    """One entry of the treasury's transaction history. Stored once, however often it is pasted."""
+
+    key = models.CharField(max_length=40, unique=True, editable=False)
+    kind = models.CharField("Art", max_length=50)
+    member_name = models.CharField("Mitglied (Spielname)", max_length=100, blank=True)
+    member = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="treasury_transactions",
+        verbose_name="Mitglied",
+    )
+    booked_at = models.DateTimeField("Zeitpunkt", db_index=True)
+    amount = models.DecimalField("Betrag", **MONEY)
+    balance = models.DecimalField("Stand danach", null=True, blank=True, **MONEY)
+    paste = models.ForeignKey("ingest.Paste", on_delete=models.SET_NULL, null=True, related_name="+")
+
+    class Meta:
+        verbose_name = "Kassenbuchung"
+        verbose_name_plural = "Kassenbuchungen"
+        # Entries of the same minute keep the game's order: they are stored oldest first.
+        ordering = ["-booked_at", "-pk"]
+
+    def __str__(self):
+        return f"{self.kind} {self.member_name} {self.amount} ({self.booked_at:%d.%m.%Y %H:%M})"

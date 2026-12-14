@@ -18,6 +18,7 @@ MODULES = [
     "ingest.parsers.api_json",
     "ingest.parsers.planet_status",
     "ingest.parsers.transport_report",
+    "ingest.parsers.alliance_treasury",
 ]
 
 

@@ -1,10 +1,14 @@
 from collections import defaultdict
 
+from django.db.models import Count, Max, Q, Sum
 from django.shortcuts import render
 
 from accounts.permissions import economy_required
 
-from .models import PlanetStatus
+from .models import PlanetStatus, TreasurySnapshot, TreasuryTransaction
+
+# Transactions shown on the treasury page.
+TRANSACTION_LIMIT = 200
 
 # Storage is shown as nearly full from this share on.
 NEARLY_FULL = 0.9
@@ -71,3 +75,32 @@ def overview(request):
         "planet_count": len(statuses),
     }
     return render(request, "economy/overview.html", context)
+
+
+@economy_required
+def treasury(request):
+    latest = TreasurySnapshot.objects.first()
+    members = (
+        TreasuryTransaction.objects.values("member_name")
+        .annotate(
+            deposits=Sum("amount", filter=Q(amount__gt=0)),
+            withdrawals=Sum("amount", filter=Q(amount__lt=0)),
+            total=Sum("amount"),
+            count=Count("pk"),
+            last=Max("booked_at"),
+        )
+        .order_by("-total", "member_name")
+    )
+    # Newest tax statement per member who pasted the page.
+    statements: dict[int, TreasurySnapshot] = {}
+    for snapshot in TreasurySnapshot.objects.filter(user__isnull=False, income__isnull=False).select_related("user"):
+        statements.setdefault(snapshot.user_id, snapshot)
+    context = {
+        "latest": latest,
+        "members": members,
+        "statements": sorted(statements.values(), key=lambda s: s.user.username.lower()),
+        "transactions": TreasuryTransaction.objects.select_related("member")[:TRANSACTION_LIMIT],
+        "transaction_count": TreasuryTransaction.objects.count(),
+        "limit": TRANSACTION_LIMIT,
+    }
+    return render(request, "economy/treasury.html", context)

@@ -33,6 +33,7 @@ A parser recognizes a specific game page in pasted text and turns it into record
 | `diplomacy` | `ingest/parsers/diplomacy.py` | Allianzen → Diplomatie ("Bestehende Beziehungen") | verified with a real copy from 2026-12-09 |
 | `planet_status` | `ingest/parsers/planet_status.py` | sidebar "PLANETENSTATUS" of almost every page (active planet, stock and production per hour, storage, bunker) | verified with real copies from 2026-12-09 and 2026-12-10; added to every paste |
 | `transport_report` | `ingest/parsers/transport_report.py` | message "Transportbericht: 3-42-3" (opened) with sender, receiver, coordinates and cargo | verified with a real report from 2026-12-09 |
+| `alliance_treasury` | `ingest/parsers/alliance_treasury.py` | Allianzen → Allianzkasse ("Aktueller Kassenstand", tax settings, own tax statement, "Transaktionshistorie") | verified with a real copy from 2026-12-14; the tax history ("Meine Steuerhistorie") had no entries yet, so entries are only kept as text |
 | `api_research` | `ingest/parsers/api_json.py` | JSON of the game API `/research` (object with a `research` list) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_buildings` | `ingest/parsers/api_json.py` | JSON of the game API `/buildings?planetId=…` (object with a `buildings` list) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_ranking` | `ingest/parsers/api_json.py` | JSON of the game API `/ranking/overview` (`playerRankings`, `allianceRankings`) | **unofficial**, verified with a real response from 2026-12-10 |
@@ -66,6 +67,12 @@ are already known.
   Stores the transfer once, even if sender and receiver both paste it. If the receiver has
   exactly one open order at the target planet, the delivered resources are booked on it as a
   delivery by the sender (up to the open quantity, once per transport).
+- **Alliance treasury:** Allianzen → Allianzkasse → copy. Stores the balance, the alliance tax
+  (model, rate, interval) and the submitter's own tax statement (period, next settlement, income
+  recorded so far). Each transaction is stored once, however many members paste the page; ten
+  equal deposits in the same minute stay apart through the balance after each. Amounts are read
+  exactly (up to six decimals). The parser checks that the balances form a gap-free chain and
+  warns otherwise.
 - **Resources and production:** nothing extra to do; every copied page carries the sidebar of
   the planet that was active while copying. To update a colony, switch to it in the game and
   copy any page.

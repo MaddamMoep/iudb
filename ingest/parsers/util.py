@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
@@ -103,6 +104,26 @@ def parse_percent(text: str) -> float | None:
     The game shows up to three decimals, so '159,355 %' is 159.355, not 159355.
     """
     return parse_decimal_small(text)
+
+
+MONEY_RE = re.compile(r"([-+\u2212]?)\s*(\d[\d.]*(?:,\d+)?)")
+
+
+def parse_money(text: str) -> Decimal | None:
+    """Exact amounts in German format, e.g. credits: '18.000,00001' -> Decimal('18000.00001').
+
+    The dot is always a thousands separator and the comma the decimal point, so '+0,001' is
+    0.001 and '+1.000' is 1000. A minus sign may be the Unicode '−'.
+    """
+    match = MONEY_RE.search(text or "")
+    if not match:
+        return None
+    sign, digits = match.groups()
+    try:
+        value = Decimal(digits.replace(".", "").replace(",", "."))
+    except InvalidOperation:
+        return None
+    return -value if sign in ("-", "\u2212") else value
 
 
 def parse_bool(text: str) -> bool | None:

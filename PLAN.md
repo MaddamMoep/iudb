@@ -201,15 +201,13 @@ failed survey in IceUniverse.
 
 ### Economy and logistics
 
-- **Status:** blocked (alliance treasury: waiting for a copy of the game's treasury page)
+- **Status:** open (trade ads and incoming deliveries)
 - **Source:** iwdb `m_ress`, `s_production`, `s_resskolo`, `m_bestellung*`, `m_handel_*`,
   `m_lieferung`, `m_kasse`, `m_transferliste`
 - **Area:** `economy`, `logistics`
 
-Done: orders, production and resources, transfers (see Done). Open:
+Done: orders, production and resources, transfers, alliance treasury (see Done). Open:
 
-- **Alliance treasury:** the game has one (user, 2026-12-11). Needs a copy of the treasury page
-  (Ctrl+A, Ctrl+C) to write a parser; then show balance and deposits/withdrawals per member.
 - Trade ads and incoming deliveries *(GitHub)*: incoming deliveries could come from the fleet
   page ("Flotte"), which has no copy yet.
 
@@ -242,6 +240,20 @@ Clear round data (owners, scans, owned marks) while keeping members and settings
 IceUniverse gets rounds.
 
 ## Done
+
+### Alliance treasury
+
+- **Status:** done (2026-12-14)
+- **Source:** iwdb `m_kasse`
+- **Area:** `economy` (`TreasurySnapshot`, `TreasuryTransaction`, `/wirtschaft/kasse/`)
+
+Parser `alliance_treasury` for Allianzen → Allianzkasse (copy from 2026-12-14). Stores balance,
+alliance tax (Einkommenssteuer, rate, interval) and the submitter's own tax statement per paste;
+transactions once each (key over time, kind, member, amount and balance). The page shows the
+balance, totals per member, each member's newest tax statement with the expected tax, and the
+newest 200 transactions. Open: the tax history ("Meine Steuerhistorie") was still empty; entries
+are kept as text with a warning until a copy with settlements exists. Withdrawals and entries
+without a member are parsed but not yet seen in a real copy.
 
 ### Play style in the member list
 

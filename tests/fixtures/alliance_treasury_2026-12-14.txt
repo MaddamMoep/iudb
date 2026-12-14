@@ -1,0 +1,308 @@
+IceUniverse Pinguin-Logo
+◈ KOMMANDOZENTRALE
+
+🚪 Logout
+
+♙
+Mein Profil
+SpielerM · Profil bearbeiten
+KOMMANDO
+AKTIVER PLANET
+
+[3:42:3] Homeworld
+1 eigene Planeten
+
+◈
+Heimatwelt
+Homeworld
+
+▦
+Gebäude
+Planeten ausbauen
+
+▥
+Wirtschaft
+Produktion & Verbrauch
+
+⌬
+Forschung
+Technologien entwickeln
+
+♛
+Herrscherinfo
+Staatsform & Genetik
+
+△
+Werft
+Schiffe konstruieren
+
+✦
+Flotte
+Einheiten verwalten
+UNIVERSUM
+
+◎
+Galaxie
+Universum erkunden
+
+🏆
+Rangliste
+Gesamt · Gebäude · Forschung
+
+◇
+Allianzen
+Diplomatie & Gemeinschaft
+
+✧
+IU News
+Ereignisse im Universum
+
+✉
+Nachrichten
+Kommunikation
+☷
+Forum
+IceUniverse Community
+Discord
+Chat & Community
+
+📖
+Starthilfe
+Mission Eiszeit · 10 Kapitel
+PLANETENSTATUS
+⛓️ Eisen(+470/h)
+33939
+🔩 Stahl(+200/h)
+18096
+🧪 Chemie(+155/h)
+20000
+🔷 VV4A(0/h)
+1
+👥 Bevölkerung(0/h)
+2750
+Frei: 285 / Gesamt: 2750 / Maximal: 2750
+😊 Zufriedenheit(0,00/h)
+95,21 %
+🧊 Eis98,84% Eisdichte(+18,1/h)
+2506
+💧 Wasser(0/h)
+2112
+⚡ Energie(+239/h)
+44387
+💰 Credits(−3,2/h)
+34101
+🔬 Forschungspunkte
+487,31 FP/h
+🧪 Kolonie auf felsigen Planeten
+28.079,6 / 32.000 FP
+LAGER
+🧪 Chemie 20.000
+🧊💧 Eis/Wasser 5.000
+⚡ Energie 45.000
+BUNKER
+⛓️ Eisen 500
+🔩 Stahl 250
+🔷 VV4A 0
+🧪 Chemie 500
+🧊💧 Eis/Wasser 500
+⚡ Energie 500
+👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+ICEUNIVERSE · DIPLOMATIE
+Allianzen
+Gemeinsam stärker im Universum.
+
+↻ Aktualisieren
+Übersicht
+Nachrichten
+Diplomatie
+Allianzkasse
+Verwaltung
+Verzeichnis
+ALLIANZFINANZEN
+Allianzkasse
+Gemeinsame Credits für eure Allianz.
+
+↻ Aktualisieren
+Aktueller Kassenstand
+18.000,00001 Credits
+Credits einzahlen
+Betrag
+z. B. 500
+Einzahlen
+Allianzsteuer
+Aktualisieren
+Steuermodell
+Einkommenssteuer
+Steuersatz
+1 %
+Intervall
+Wöchentlich
+Meine Steuerabrechnung
+Steuermodell
+Einkommenssteuer
+Steuersatz
+1 %
+Intervall
+Wöchentlich
+Beginn der Steuerperiode
+07.12.26, 20:35
+Nächste Abrechnung
+14.12.26, 20:35
+Bisher erfasstes Einkommen
+14.816,925385 Credits
+Meine Steuerhistorie
+Noch keine Steuerabrechnungen vorhanden.
+
+Transaktionshistorie
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,00001
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,000009
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,000008
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,000007
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,000006
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,000005
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,000004
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,000003
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,000002
+Einzahlung
+SpielerA
+11.12.26, 02:00
++0,000001
+Stand: 18.000,000001
+Einzahlung
+SpielerB
+10.12.26, 19:36
++5.000
+Stand: 18.000
+Einzahlung
+SpielerC
+10.12.26, 14:51
++654,3211
+Stand: 13.000
+Einzahlung
+SpielerA
+08.12.26, 20:02
++0,6779
+Stand: 12.345,6789
+Einzahlung
+SpielerA
+08.12.26, 20:01
++0,001
+Stand: 12.345,001
+Einzahlung
+SpielerA
+08.12.26, 20:00
++345
+Stand: 12.345
+Einzahlung
+SpielerB
+08.12.26, 16:57
++1.000
+Stand: 12.000
+Einzahlung
+SpielerD
+07.12.26, 20:35
++1
+Stand: 11.000
+Einzahlung
+SpielerE
+07.12.26, 12:04
++1.000
+Stand: 10.999
+Einzahlung
+SpielerA
+06.12.26, 22:55
++499
+Stand: 9.999
+Einzahlung
+SpielerC
+06.12.26, 13:14
++1.000
+Stand: 9.500
+Einzahlung
+SpielerF
+05.12.26, 19:06
++500
+Stand: 8.500
+Einzahlung
+SpielerG
+05.12.26, 14:41
++200
+Stand: 8.000
+Einzahlung
+SpielerE
+05.12.26, 13:24
++1.000
+Stand: 7.800
+Einzahlung
+SpielerH
+03.12.26, 17:46
++100
+Stand: 6.800
+Einzahlung
+SpielerH
+03.12.26, 17:45
++100
+Stand: 6.700
+Einzahlung
+SpielerF
+02.12.26, 21:04
++200
+Stand: 6.600
+Einzahlung
+SpielerC
+02.12.26, 21:02
++200
+Stand: 6.400
+Einzahlung
+SpielerG
+02.12.26, 17:48
++200
+Stand: 6.200
+Einzahlung
+SpielerD
+24.11.26, 20:05
++5.000
+Stand: 6.000
+Einzahlung
+SpielerD
+22.11.26, 20:23
++1.000
+Stand: 1.000

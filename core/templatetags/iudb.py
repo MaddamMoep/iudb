@@ -1,3 +1,5 @@
+from decimal import Decimal, InvalidOperation
+
 from django import template
 from django.utils import timezone
 
@@ -30,6 +32,21 @@ def de_number(value, decimals=0):
         text = f"{float(value):,.{decimals}f}"
     except (TypeError, ValueError):
         return value
+    return text.replace(",", "\u2009").replace(".", ",").replace("\u2009", ".")
+
+
+@register.filter
+def de_amount(value, max_decimals=6):
+    """Exact amount in German format with only the decimals it needs: 18.000,00001 or 1.000."""
+    if value is None or value == "":
+        return "–"
+    try:
+        number = Decimal(str(value)).quantize(Decimal(1).scaleb(-int(max_decimals)))
+    except (InvalidOperation, TypeError, ValueError):
+        return value
+    text = f"{number:,f}"
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
     return text.replace(",", "\u2009").replace(".", ",").replace("\u2009", ".")
 
 
