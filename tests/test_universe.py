@@ -12,7 +12,7 @@ from ingest.parsers.base import detect
 from ingest.parsers.highscore import HighscoreParser
 from ingest.services import process, submit
 from scans.models import Planet
-from universe.models import Alliance, Occupation, PlanetEvent, Player, PlayerScore, Reservation, SolarSystem
+from universe.models import Alliance, Galaxy, Occupation, PlanetEvent, Player, PlayerScore, Reservation, SolarSystem
 
 from .helpers import fixture_text
 
@@ -22,6 +22,7 @@ MAP = "galaxy_map_2026-12-09.txt"
 SYSTEM = "galaxy_system_2026-12-09.txt"
 TYPES = "galaxy_system_types_2026-12-09.txt"
 OWN = "galaxy_system_own_2026-12-10.txt"
+COMPACT = "galaxy_system_compact_2026-12-11.txt"
 GATE = "galaxy_stargate_2026-12-09.txt"
 PLAYERS = "highscore_players_2026-12-09.txt"
 ALLIANCES = "highscore_alliances_2026-12-09.txt"
@@ -109,6 +110,39 @@ def test_solar_system_parser_ship_count_and_rank():
     assert [p["planet_type"] for p in data["planets"]][8:] == ["Gesteinsplanet", "Eisplanet"]
     assert all(not p["owner"] for p in data["planets"] if p["position"] != 8)
     assert not record.warnings
+
+
+def test_solar_system_parser_compact_cells():
+    """Table copied without line breaks: cells run together, as in some browsers."""
+    key, result = parse(COMPACT)
+    assert key == "galaxy_system"
+    (record,) = result.records
+    data = record.data
+    assert (data["galaxy"], data["system"], data["position_count"]) == (2, 17, 10)
+    assert data["center"] == "Zentralstern"
+    assert len(data["planets"]) == 10
+    assert data["planets"][6] == {
+        "position": 7,
+        "planet_type": "Gesteinsplanet",
+        "object_type": "Heimatplanet",
+        "owner": "SpielerM",
+        "alliance_tag": "TAG",
+        "alliance_rank": "hc",
+        "planet_name": "Homeworld wohnt hier",
+        "points": 1756,
+    }
+    assert [p["planet_type"] for p in data["planets"]][:3] == ["Gesteinsplanet", "Asteroidenfeld", "Eisplanet"]
+    assert data["planets"][9]["planet_type"] == "Gravitative Anomalie"
+    assert all(not p["owner"] for p in data["planets"] if p["position"] != 7)
+    assert not record.warnings
+
+
+def test_solar_system_compact_cells_stores_owner(member):
+    submit(fixture_text(COMPACT), member)
+    occupation = Occupation.objects.get(planet__galaxy=2, planet__system=17, planet__position=7)
+    assert occupation.owner.name == "SpielerM"
+    assert occupation.points == 1756
+    assert Occupation.objects.filter(planet__galaxy=2, planet__system=17, owner__isnull=False).count() == 1
 
 
 def test_solar_system_parser_planet_types_and_stargate():
@@ -348,7 +382,28 @@ def test_overview_and_system_pages(member_client, universe):
     body = response.content.decode()
     assert "SpielerM" in body and "dip-own" in body and "reservieren" in body
     assert member_client.get(reverse("system_detail", args=[3, 102])).status_code == 200
-    assert member_client.get(reverse("system_detail", args=[9, 9])).status_code == 404
+    assert member_client.get(reverse("system_detail", args=[9, 9])).status_code == 200
+
+
+def test_system_page_without_data(member_client):
+    """Stepping to a neighbouring system without data shows an empty page, not a 404."""
+    body = member_client.get(reverse("system_detail", args=[3, 43])).content.decode()
+    assert "noch keine Daten" in body
+    assert reverse("system_detail", args=[3, 42]) in body and reverse("system_detail", args=[3, 44]) in body
+    Galaxy.objects.create(number=3, system_count=43)
+    body = member_client.get(reverse("system_detail", args=[3, 43])).content.decode()
+    assert reverse("system_detail", args=[3, 44]) not in body  # last system: no "next" link
+    assert member_client.get(reverse("system_detail", args=[3, 44])).status_code == 404
+    assert member_client.get(reverse("system_detail", args=[3, 0])).status_code == 404
+
+
+def test_stargate_page_without_hint(member, member_client):
+    """A pasted stargate system has no planet rows, but it is not a system without data."""
+    submit(fixture_text(GATE), member)
+    gate = SolarSystem.objects.get(kind="stargate")
+    body = member_client.get(reverse("system_detail", args=[gate.galaxy, gate.system])).content.decode()
+    assert "Sternentor" in body
+    assert "noch keine Daten" not in body
 
 
 def test_political_map(member_client, universe):

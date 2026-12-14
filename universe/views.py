@@ -243,8 +243,10 @@ def system_detail(request, galaxy, system):
             "occupation__owner__alliance", "latest_geoscan"
         )
     }
-    if solar is None and not planets:
-        raise Http404("Zu diesem System gibt es noch keine Daten.")
+    # a system without data still gets a page, so the ‹ › navigation never runs into a 404
+    known = Galaxy.objects.filter(number=galaxy).values_list("system_count", flat=True).first()
+    if system < 1 or (known and system > known and solar is None and not planets):
+        raise Http404("Dieses System gibt es nicht.")
     reservations = {
         r.planet_id: r for r in Reservation.objects.active().filter(planet__in=planets.values()).select_related("user")
     }
@@ -278,7 +280,7 @@ def system_detail(request, galaxy, system):
         "age": age_bucket(solar.scanned_at, site) if solar else "",
         "reserve_form": ReservationForm(can_choose_user=request.user.can_manage_members),
         "prev": system - 1 if system > 1 else None,
-        "next": system + 1,
+        "next": system + 1 if not known or system < known else None,
     }
     return render(request, "universe/system_detail.html", context)
 

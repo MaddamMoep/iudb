@@ -1,0 +1,49 @@
+Sonnensystem 2-17
+Weiter›
+Zentralstern
+STELLARES SYSTEM
+System 2-17
+
+10 Himmelskörperpositionen
+PlanetPlanetentypObjekttypNameAllianztagPlanetennamePunkteAktionen
+1
+Gesteinsplanet—Unbesetzt———
+Flotte versenden
+Geosondierung
+2
+Asteroidenfeld—Unbesetzt———
+Flotte versenden
+Geosondierung
+3
+Eisplanet—Unbesetzt———
+Flotte versenden
+Geosondierung
+4
+Gesteinsplanet—Unbesetzt———
+Flotte versenden
+Geosondierung
+5
+Gesteinsplanet—Unbesetzt———
+Flotte versenden
+Geosondierung
+6
+Gesteinsplanet—Unbesetzt———
+Flotte versenden
+Geosondierung
+7
+1
+GesteinsplanetHeimatplanet
+SpielerM
+[TAG]
+(HC)Homeworld wohnt hier1.756
+Flotte versenden
+8
+Gesteinsplanet—Unbesetzt———
+Flotte versenden
+Geosondierung
+9
+Gesteinsplanet—Unbesetzt———
+Flotte versenden
+Geosondierung
+10
+Gravitative Anomalie—Unbesetzt——

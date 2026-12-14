@@ -43,6 +43,21 @@ Since 2026-12-10 the position cell may carry the number of own ships stationed t
 number line after the position), and the alliance cell may carry the rank as "(HC)" after the tag.
 Action links ("Flotte versenden", "Geosondierung") follow the cells and are skipped. A stargate
 system shows "✦ Sternentor" instead of the planet table.
+
+Some browsers copy the table cells without line breaks (as of 2026-12-11)::
+
+    PlanetPlanetentypObjekttypNameAllianztagPlanetennamePunkteAktionen
+    7
+    1
+    GesteinsplanetHeimatplanet
+    SpielerM
+    [TAG]
+    (HC)Homeworld1.756
+    Flotte versenden
+    8
+    Gesteinsplanet—Unbesetzt———
+
+``_split_compact`` turns such rows back into one cell per line before they are read.
 """
 
 from __future__ import annotations
@@ -60,6 +75,11 @@ POSITIONS_RE = re.compile(r"^(\d{1,3}) Himmelskörperpositionen$", re.IGNORECASE
 TAG_RE = re.compile(r"^\[([^\]]{1,20})\]$")
 RANK_RE = re.compile(r"^\(([A-Za-z]{1,4})\)$")
 SHIPS_RE = re.compile(r"^\d{1,6}$")
+COMPACT_HEADER_RE = re.compile(r"^Planet\s*Planetentyp.*Aktionen$", re.IGNORECASE)
+CAMEL_RE = re.compile(r"(?<=[a-zäöüß])(?=[A-ZÄÖÜ])")
+LEAD_TAG_RE = re.compile(r"^(\[[^\]]{1,20}\]|\([A-Za-z]{1,4}\))\s*(.+)$")
+TRAILING_POINTS_RE = re.compile(r"^(.*[^\d.,])(\d{1,3}(?:\.\d{3})+|\d{1,3})$")
+ACTIONS = {"flotte versenden", "geosondierung"}
 DASHES = {"—", "–", "-", "‒", ""}
 FREE = "unbesetzt"
 LEGEND = {"eigener planet", "fremder planet", "geosondiert"}
@@ -69,6 +89,61 @@ MAP_STATUS = {"unbekannt": "unknown", "entdeckt": "discovered", "sternentor": "s
 def _strip_symbol(line: str) -> str:
     """'✧ Entdeckt' -> 'Entdeckt'."""
     return re.sub(r"^[^\w\[]+", "", line).strip()
+
+
+def _split_dashes(line: str) -> list[str]:
+    """'Gesteinsplanet—Unbesetzt———' -> ['Gesteinsplanet', '—', 'Unbesetzt', '—', '—', '—']."""
+    return [part.strip() for part in re.split(r"(—)", line) if part.strip()]
+
+
+def _split_compact(lines: list[str]) -> list[str]:
+    """Put each cell of a table copied without line breaks on its own line."""
+    out: list[str] = []
+    expected = 1
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if line.lower() in LEGEND or line != str(expected):
+            out.append(line)
+            index += 1
+            continue
+        out.append(line)
+        index += 1
+        while index < len(lines) and SHIPS_RE.match(lines[index]):
+            out.append(lines[index])  # own ships stationed there
+            index += 1
+        if index >= len(lines):
+            break
+        # planet type and object type: "GesteinsplanetHeimatplanet" or "Eisplanet—Unbesetzt———"
+        first = _split_dashes(lines[index])
+        index += 1
+        cells = CAMEL_RE.split(first[0]) + first[1:] if first else []
+        if len(cells) < 3 or cells[2].lower() != FREE:
+            # occupied: the owner stands alone, then tag, rank, planet name and points run together
+            if len(cells) < 3 and index < len(lines):
+                cells.append(lines[index])
+                index += 1
+            rest: list[str] = []
+            while index < len(lines):
+                line = lines[index]
+                if line.lower() in ACTIONS or line.lower() in LEGEND or line == str(expected + 1):
+                    break
+                rest.extend(_split_dashes(line))
+                index += 1
+            parts: list[str] = []
+            for part in rest:
+                while match := LEAD_TAG_RE.match(part):
+                    parts.append(match.group(1))
+                    part = match.group(2)
+                parts.append(part)
+            if parts and parts[-1] not in DASHES and not re.fullmatch(r"[\d.,]+", parts[-1]):
+                match = TRAILING_POINTS_RE.match(parts[-1])
+                if match:
+                    parts[-1:] = [match.group(1).strip(), match.group(2)]
+            cells += parts
+        out.extend(cells)
+        expected += 1
+    return out
 
 
 def _cell(value: str) -> str:
@@ -146,7 +221,7 @@ class GalaxyMapParser(Parser):
 class SolarSystemParser(Parser):
     key = "galaxy_system"
     label = "Sonnensystem"
-    version = 2
+    version = 3
 
     def recognize(self, text: str) -> float:
         return 0.9 if re.search(r"^\s*Sonnensystem \d{1,2}-\d{1,4}\s*$", text, re.MULTILINE) else 0.0
@@ -166,7 +241,7 @@ class SolarSystemParser(Parser):
 
         rest = lines[head + 1 :]
         # skip the "Weiter ›" navigation; the next line names the central object
-        while rest and rest[0].lower() in {"weiter", "›", "»", ">"}:
+        while rest and rest[0].lower().strip(" ›»>") in {"weiter", ""}:
             rest = rest[1:]
         center = rest[0] if rest else ""
         data = {
@@ -192,6 +267,10 @@ class SolarSystemParser(Parser):
                 data["position_count"] = int(match.group(1))
             if line.lower() == "aktionen":
                 table_start = index + 1
+                break
+            if COMPACT_HEADER_RE.match(line):
+                table_start = index + 1
+                rest = rest[:table_start] + _split_compact(rest[table_start:])
                 break
         if table_start is None:
             warnings.append("Planetentabelle nicht gefunden.")

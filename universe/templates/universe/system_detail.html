@@ -8,7 +8,7 @@
 <p class="sysnav">
   {% if prev %}<a href="{% url 'system_detail' galaxy prev %}">‹ {{ galaxy }}:{{ prev }}</a>{% endif %}
   <a href="{% url 'universe_overview' %}#galaxie-{{ galaxy }}">Galaxie {{ galaxy }}</a>
-  <a href="{% url 'system_detail' galaxy next %}">{{ galaxy }}:{{ next }} ›</a>
+  {% if next %}<a href="{% url 'system_detail' galaxy next %}">{{ galaxy }}:{{ next }} ›</a>{% endif %}
 </p>
 <p>
   {% if solar.kind == 'stargate' %}<span class="badge gate-badge">✦ Sternentor</span>{% elif solar.center %}{{ solar.center }}{% endif %}
@@ -17,7 +17,9 @@
   {% else %} · <span class="muted">noch keine Systemansicht eingefügt</span>{% endif %}
 </p>
 
-{% if rows %}
+{% if not rows %}
+{% if not solar.scanned_at %}<p class="muted">Zu diesem System gibt es noch keine Daten. Füge die Systemansicht aus dem Spiel ein, um es zu erfassen.</p>{% endif %}
+{% else %}
 <div class="overflow-auto">
 <table class="compact striped systable">
   <thead><tr><th class="num">Pos.</th><th>Planetentyp</th><th>Objekt</th><th>Besitzer</th><th>Allianz</th><th>Planetenname</th><th class="num">Punkte</th><th>Geoscan</th><th>Reservierung</th></tr></thead>
