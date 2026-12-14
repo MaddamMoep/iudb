@@ -6,6 +6,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from core.models import SiteSettings
+from core.templatetags.iudb import de_amount
 from universe.models import Reservation
 
 from .models import Planet
@@ -65,9 +66,13 @@ class ScanFilterForm(forms.Form):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
-        if user is None or not user.has_gravity_range:
+        if user is None or not user.is_authenticated:
             self.fields["fits_me"].disabled = True
-            self.fields["fits_me"].widget.attrs["title"] = "Erst im Profil den Gravitationsbereich eintragen."
+        else:
+            low, high = user.gravity_range
+            self.fields["fits_me"].widget.attrs["title"] = (
+                f"Gravitation {de_amount(low, 2)} g bis {de_amount(high, 2)} g (Profil)"
+            )
         types = (
             Planet.objects.exclude(planet_type="")
             .order_by("planet_type")
@@ -104,8 +109,8 @@ class ScanFilterForm(forms.Form):
             since = timezone.now() - timedelta(days=data["max_age"])
             queryset = queryset.filter(latest_geoscan__reported_at__gte=since)
         queryset = self._filter_occupancy(queryset, data["occupancy"])
-        if data["fits_me"] and self.user is not None:
-            queryset = self._filter_gravity(queryset, self.user.gravity_min, self.user.gravity_max)
+        if data["fits_me"] and self.user is not None and self.user.is_authenticated:
+            queryset = self._filter_gravity(queryset, *self.user.gravity_range)
         order = SORTS.get(data.get("sort") or "life", SORTS["life"])
         return queryset.order_by(*order, "galaxy", "system", "position")
 

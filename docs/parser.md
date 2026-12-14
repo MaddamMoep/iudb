@@ -34,7 +34,8 @@ A parser recognizes a specific game page in pasted text and turns it into record
 | `planet_status` | `ingest/parsers/planet_status.py` | sidebar "PLANETENSTATUS" of almost every page (active planet, stock and production per hour, storage, bunker) | verified with real copies from 2026-12-09 and 2026-12-10; added to every paste |
 | `transport_report` | `ingest/parsers/transport_report.py` | message "Transportbericht: 3-42-3" (opened) with sender, receiver, coordinates and cargo | verified with a real report from 2026-12-09 |
 | `alliance_treasury` | `ingest/parsers/alliance_treasury.py` | Allianzen → Allianzkasse ("Aktueller Kassenstand", tax settings, own tax statement, "Transaktionshistorie") | verified with a real copy from 2026-12-14; the tax history ("Meine Steuerhistorie") had no entries yet, so entries are only kept as text |
-| `government` | `ingest/parsers/government.py` | Herrscherinfo → Staatsform ("Gewählte Staatsform: …", cards with effects) | verified with a real copy from 2026-12-14; the "Genetik" tab is not parsed |
+| `government` | `ingest/parsers/government.py` | Herrscherinfo → Staatsform ("Gewählte Staatsform: …", cards with effects) | verified with a real copy from 2026-12-14 |
+| `genetics` | `ingest/parsers/genetics.py` | Herrscherinfo → Genetik ("Zulässige Kolonisationsgravitation: 0,5 g – 2 g", genetic points, trait cards) | verified with a real copy from 2026-12-14 (no trait acquired yet, so how the page marks an acquired trait is unknown) |
 | `fleet_overview` | `ingest/parsers/fleet_overview.py` | Flotte → Einheiten verwalten ("Schiffsbestand: …", "Aktive Flotten", planet blocks with ships) | verified with a real copy from 2026-12-14 (own planet, transporters, two outgoing geo surveys); other missions, return flights and foreign planets not seen yet |
 | `api_research` | `ingest/parsers/api_json.py` | JSON of the game API `/research` (object with a `research` list) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_buildings` | `ingest/parsers/api_json.py` | JSON of the game API `/buildings?planetId=…` (object with a `buildings` list) | **unofficial**, verified with a real response from 2026-12-10 |
@@ -85,6 +86,11 @@ entry, or the base values of the building JSON.
   government changes, and by how much, is learned from the building JSON of any member with that
   government; the detail page and the path planner apply it ("Für dich"). The page
   `/techtree/staatsformen/` lists governments, learned factors and members.
+- **Genetics:** Herrscherinfo → Genetik → copy. The line "Zulässige Kolonisationsgravitation"
+  already includes acquired traits; it becomes the submitter's gravity range in the profile
+  (`User.gravity_min`/`gravity_max`) unless the profile was changed by hand later
+  (`gravity_updated_at`). Empty profile fields mean the game default 0.5 g to 2 g. The trait
+  catalogue is parsed but only kept in the paste for now.
 - **Fleet:** Flotte → Einheiten verwalten → copy, once per planet with ships. Stores the ships
   on the shown planet (`fleet.FleetSnapshot`, replaced only by a newer copy of that planet;
   ships in flight are not counted by the game) and the member's active flights

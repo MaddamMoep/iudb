@@ -1,4 +1,4 @@
-"""Applies the alliance member list from the game to in-game ranks (HP/HC/Mitglied)."""
+"""Applies game pages to members: alliance list to in-game ranks, Genetik to the gravity range."""
 
 from django.urls import reverse
 
@@ -77,3 +77,20 @@ def save_alliance_members(record, paste):
         )
     status = "updated" if changed or removed else "unchanged"
     return Outcome(status, ". ".join(parts) or "Alle Ränge sind aktuell.", url)
+
+
+@handles("genetics")
+def save_genetics(record, paste):
+    """The submitter's colonizable gravity range from the "Genetik" tab."""
+    url = reverse("profile")
+    user = paste.submitted_by
+    low, high = record.data.get("gravity_min"), record.data.get("gravity_max")
+    if user is None or low is None or high is None:
+        return Outcome("skipped", "Gravitationsbereich nicht zuzuordnen.", url)
+    if user.gravity_updated_at and user.gravity_updated_at > paste.submitted_at:
+        return Outcome("unchanged", "Neuere Angabe zur Gravitation im Profil vorhanden.", url)
+    changed = (user.gravity_min, user.gravity_max) != (low, high)
+    user.gravity_min, user.gravity_max, user.gravity_updated_at = low, high, paste.submitted_at
+    user.save(update_fields=["gravity_min", "gravity_max", "gravity_updated_at"])
+    label = record.label.removeprefix("Genetik: ")
+    return Outcome("updated" if changed else "unchanged", f"{label} ins Profil übernommen", url)

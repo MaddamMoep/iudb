@@ -21,7 +21,8 @@ The user interface is in German, like the game. Code, comments and documentation
   life conditions, moon and special properties with a rating tier derived from it
   (configurable, see [docs/rating.md](docs/rating.md)), history per planet, CSV export, saved
   personal filters (one can be the default), a filter on the gravity range a member can
-  colonize (set in the profile), and a highscore of who submitted how many geo
+  colonize (game default 0.5 g to 2 g, taken from the pasted
+  Genetik page or set in the profile), and a highscore of who submitted how many geo
   scans and system views.
 - **Tech tree:** paste research and building pages. They build up the tech tree with costs,
   requirements and unlocks, as a list and as a graph. The **path planner** shows the way to a

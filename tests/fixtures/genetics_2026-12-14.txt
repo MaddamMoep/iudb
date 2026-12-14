@@ -1,0 +1,155 @@
+IceUniverse Pinguin-Logo
+◈ KOMMANDOZENTRALE
+
+🚪 Logout
+
+♙
+Mein Profil
+SpielerM · Profil bearbeiten
+KOMMANDO
+AKTIVER PLANET
+
+[3:42:3] Homeworld
+1 eigene Planeten
+
+◈
+Heimatwelt
+Homeworld
+
+▦
+Gebäude
+Planeten ausbauen
+
+▥
+Wirtschaft
+Produktion & Verbrauch
+
+⌬
+Forschung
+Technologien entwickeln
+
+♛
+Herrscherinfo
+Staatsform & Genetik
+
+△
+Werft
+Schiffe konstruieren
+
+✦
+Flotte
+Einheiten verwalten
+UNIVERSUM
+
+◎
+Galaxie
+Universum erkunden
+
+🏆
+Rangliste
+Gesamt · Gebäude · Forschung
+
+◇
+Allianzen
+Diplomatie & Gemeinschaft
+
+✧
+IU News
+Ereignisse im Universum
+
+✉
+Nachrichten
+Kommunikation
+☷
+Forum
+IceUniverse Community
+Discord
+Chat & Community
+
+📖
+Starthilfe
+Mission Eiszeit · 10 Kapitel
+PLANETENSTATUS
+⛓️ Eisen(+470/h)
+34804
+🔩 Stahl(+200/h)
+18464
+🧪 Chemie(+155/h)
+20000
+🔷 VV4A(0/h)
+1
+👥 Bevölkerung(0/h)
+2750
+Frei: 285 / Gesamt: 2750 / Maximal: 2750
+😊 Zufriedenheit(0,00/h)
+95,21 %
+🧊 Eis98,84% Eisdichte(+18,1/h)
+2539
+💧 Wasser(0/h)
+2112
+⚡ Energie(+239/h)
+44827
+💰 Credits(−3,2/h)
+34095
+🔬 Forschungspunkte
+487,31 FP/h
+🧪 Kolonie auf felsigen Planeten
+28.976,5 / 32.000 FP
+LAGER
+🧪 Chemie 20.000
+🧊💧 Eis/Wasser 5.000
+⚡ Energie 45.000
+BUNKER
+⛓️ Eisen 500
+🔩 Stahl 250
+🔷 VV4A 0
+🧪 Chemie 500
+🧊💧 Eis/Wasser 500
+⚡ Energie 500
+👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+♛
+Herrscherinfo
+Regierung und Entwicklung deines Imperiums
+
+HERRSCHER
+SpielerM
+SPIELRUNDE
+Runde 1
+STAATSFORM
+Demokratie
+Staatsform
+Genetik
+ERHALTEN
+0 GP
+VERBRAUCHT
+0 GP
+VERFÜGBAR
+0 GP
+Zulässige Kolonisationsgravitation: 0,5 g – 2 g
+Genetikpunkte erhältst du durch Forschung. Erworbene genetische Eigenschaften bleiben für die laufende Spielrunde dauerhaft erhalten.
+
+🧬
+Dont jump around
+Senkt die zulässige Mindestgravitation für Kolonisationen auf 0 g.
+
+Kosten: 2 GP
+
+Forschung erforderlich: Genetik
+🧬
+Da bin ich platt
+Erhöht die zulässige Maximalgravitation für Kolonisationen auf 5 g.
+
+Kosten: 7 GP
+
+Forschung erforderlich: Genetik
+🧬
+Ich bin Platt V2.0
+Erhöht die zulässige Maximalgravitation für Kolonisationen auf 12 g.
+
+Kosten: 5 GP
+
+Voraussetzung: Da bin ich platt
+
+Forschung erforderlich: Genetik V2

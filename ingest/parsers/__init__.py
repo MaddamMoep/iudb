@@ -20,6 +20,7 @@ MODULES = [
     "ingest.parsers.transport_report",
     "ingest.parsers.alliance_treasury",
     "ingest.parsers.government",
+    "ingest.parsers.genetics",
     "ingest.parsers.fleet_overview",
 ]
 

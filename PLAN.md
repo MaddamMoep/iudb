@@ -358,11 +358,13 @@ possible through the text copy and its planet sidebar; not done.
 - **Area:** `accounts` (`User.gravity_min`, `gravity_max`), `scans` (filter `fits_me`)
 
 Members enter the gravity range they can colonize in the profile (min and max, each optional,
-decimal comma accepted). The scan list filter "für mich besiedelbar" keeps planets whose latest
-scan has a gravity inside that range; planets with unknown gravity are left out. Without a
-range the checkbox is disabled. It works in saved filters, using the range of whoever loads it.
-Decision (user, 2026-12-13): a plain min/max range entered by hand. Still open: find out what
-limits the range in IceUniverse (research, buildings) and derive it from owned items if possible.
+decimal comma accepted; empty means the game default). The scan list filter "für mich besiedelbar" keeps planets whose latest
+scan has a gravity inside that range; planets with unknown gravity are left out. It works in saved filters, using the range of whoever loads it.
+Decision (user, 2026-12-13): a plain min/max range entered by hand.
+Update 2026-12-14: the game's default for everyone is 0.5 g to 2 g; genetic traits (Herrscherinfo
+→ Genetik, bought with genetic points from research) widen it. Empty profile fields now mean that
+default, so the filter works for everyone. Pasting the Genetik page sets the range from
+"Zulässige Kolonisationsgravitation" unless the profile was edited by hand afterwards.
 
 ### Saved filter presets for the scan list
 

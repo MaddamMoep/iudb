@@ -12,6 +12,11 @@ from core.net import client_ip
 
 audit_log = logging.getLogger("iudb.audit")
 
+# Colonizable gravity every player starts with ("Zulässige Kolonisationsgravitation: 0,5 g – 2 g").
+# Genetic traits widen it; an empty profile field means this game default.
+DEFAULT_GRAVITY_MIN = 0.5
+DEFAULT_GRAVITY_MAX = 2.0
+
 
 class User(AbstractUser):
     """Alliance member. The username is the in-game name."""
@@ -49,19 +54,19 @@ class User(AbstractUser):
         blank=True,
         help_text="Wird in der Mitgliederliste angezeigt.",
     )
-    gravity_min = models.FloatField(
-        "Gravitation ab", null=True, blank=True, help_text="Kleinste Gravitation, die du besiedeln kannst, z. B. 0,8"
-    )
-    gravity_max = models.FloatField(
-        "Gravitation bis", null=True, blank=True, help_text="Größte Gravitation, die du besiedeln kannst, z. B. 1,6"
-    )
+    gravity_min = models.FloatField("Gravitation ab", null=True, blank=True, help_text="Leer: Spielstandard 0,5 g")
+    gravity_max = models.FloatField("Gravitation bis", null=True, blank=True, help_text="Leer: Spielstandard 2 g")
+    gravity_updated_at = models.DateTimeField(null=True, blank=True, editable=False)
     notes = models.TextField("Notizen (nur für Admins)", blank=True)
 
     REQUIRED_FIELDS = []
 
     @property
-    def has_gravity_range(self) -> bool:
-        return self.gravity_min is not None or self.gravity_max is not None
+    def gravity_range(self) -> tuple[float, float]:
+        """Colonizable gravity (min, max); empty fields fall back to the game default."""
+        low = DEFAULT_GRAVITY_MIN if self.gravity_min is None else self.gravity_min
+        high = DEFAULT_GRAVITY_MAX if self.gravity_max is None else self.gravity_max
+        return low, high
 
     class Meta:
         verbose_name = "Mitglied"

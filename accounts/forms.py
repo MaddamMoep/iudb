@@ -1,7 +1,8 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
+from django.utils import timezone
 
-from .models import Invite, User
+from .models import DEFAULT_GRAVITY_MAX, DEFAULT_GRAVITY_MIN, Invite, User
 
 
 class RegisterForm(UserCreationForm):
@@ -27,9 +28,17 @@ class ProfileForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         low, high = cleaned.get("gravity_min"), cleaned.get("gravity_max")
-        if low is not None and high is not None and low > high:
-            self.add_error("gravity_max", "Muss mindestens so groß sein wie „Gravitation ab“.")
+        if "gravity_min" in cleaned and "gravity_max" in cleaned:
+            low = DEFAULT_GRAVITY_MIN if low is None else low
+            high = DEFAULT_GRAVITY_MAX if high is None else high
+            if low > high:
+                self.add_error("gravity_max", "Muss mindestens so groß sein wie „Gravitation ab“.")
         return cleaned
+
+    def save(self, commit=True):
+        if {"gravity_min", "gravity_max"} & set(self.changed_data):
+            self.instance.gravity_updated_at = timezone.now()  # newer than any earlier Genetik page
+        return super().save(commit)
 
 
 class InviteForm(forms.Form):
