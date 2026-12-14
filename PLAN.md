@@ -191,8 +191,9 @@ failed survey in IceUniverse.
   `m_raidview`, `s_scan`, `s_gebaeudescan`
 - **Area:** new app
 
-- Fleet overview of the alliance from the shipyard or fleet pages (`/shipyard` JSON is still
-  open in "Import JSON from the game API").
+- Fleet overview of the alliance: ships per member and planet from the fleet page are done
+  (see "Fleet overview" in Done); warships, the shipyard (`/shipyard` JSON) and foreign fleets
+  are still open.
 - Own and foreign fleet movements *(GitHub)*.
 - Coordinate attacks: list incoming attacks on members, a member takes over the defense and
   releases it again *(GitHub)*.
@@ -209,7 +210,7 @@ failed survey in IceUniverse.
 Done: orders, production and resources, transfers, alliance treasury (see Done). Open:
 
 - Trade ads and incoming deliveries *(GitHub)*: incoming deliveries could come from the fleet
-  page ("Flotte"), which has no copy yet.
+  page ("Flotte"); its parser exists, but no copy with a transport flight and its cargo yet.
 
 ### Calculators
 
@@ -240,6 +241,27 @@ Clear round data (owners, scans, owned marks) while keeping members and settings
 IceUniverse gets rounds.
 
 ## Done
+
+### Fleet overview: ships of the members and scans on their way
+
+- **Status:** done (2026-12-14)
+- **Source:** user, 2026-12-14
+- **Area:** `ingest/parsers/fleet_overview.py`, new app `fleet`, marks in `scans` and `universe`
+
+The fleet page ("Flotte → Einheiten verwalten") gives the ships on one planet and the member's
+active flights. "Schiffe der Mitglieder" (`/flotte/`, linked from the member list) shows ships
+per member (sum over planets, details per planet) and all active flights; hidden from guests
+like economy data. Geo surveys on their way mark the target with 🔭 member and arrival time in
+the system view, the scan list and the planet page until arrival.
+
+Open:
+
+- Only one copy is known: own home planet, transporters, two outgoing geo surveys. Not seen
+  yet: return flights, transports with cargo, attacks, ships stationed at foreign planets, a
+  member with several planets. Whether "Aktive Flotten" lists the flights of all planets or of
+  the shown planet only is unknown; flights are replaced per origin planet.
+- A survey mark stays until the arrival time, even if the flight is recalled; a newer copy of
+  the fleet page removes it.
 
 ### Neutral costs and personal bonuses in the tech tree
 
@@ -443,8 +465,8 @@ Open:
 - Energy and population are assumed not to be transportable and are not offered
   (`NOT_TRANSPORTABLE` in `logistics/models.py`). Check in the game, also for credits.
 - Orders cannot be edited yet; cancel and create a new one.
-- Match deliveries automatically against fleet pastes once the game's fleet pages are known
-  (iwdb `m_lieferung`).
+- Match deliveries automatically against fleet pastes (iwdb `m_lieferung`). The fleet overview
+  is parsed, but a copy with a transport flight (target, cargo) is still missing.
 - No notifications; members have to look at the list.
 
 ### Derive "owned" buildings from owned research

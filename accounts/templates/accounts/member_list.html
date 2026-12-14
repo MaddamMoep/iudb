@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head">
   <h2>Mitglieder</h2>
-  <nav><a href="{% url 'member_planets' %}">Planeten</a><a href="{% url 'member_buildings' %}">Gebäude</a>{% if user.can_manage_members %}<a href="{% url 'invite_list' %}" role="button" class="secondary">Mitglied einladen</a>{% endif %}</nav>
+  <nav><a href="{% url 'member_planets' %}">Planeten</a><a href="{% url 'member_buildings' %}">Gebäude</a>{% if user.can_see_economy %}<a href="{% url 'member_ships' %}">Schiffe</a>{% endif %}{% if user.can_manage_members %}<a href="{% url 'invite_list' %}" role="button" class="secondary">Mitglied einladen</a>{% endif %}</nav>
 </div>
 <div class="overflow-auto">
 <table class="compact">

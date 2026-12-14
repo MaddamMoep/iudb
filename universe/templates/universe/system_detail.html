@@ -33,7 +33,8 @@
       <td>{% if row.owner %}{% include "universe/_alliance.html" with a=row.owner.alliance dip=row.dip %}{% endif %}</td>
       <td>{{ row.occupation.planet_name }}</td>
       <td class="num">{% if row.occupation.points is not None %}{{ row.occupation.points|de_number }}{% endif %}</td>
-      <td>{% if row.scan %}<a href="{{ row.planet.get_absolute_url }}"><span class="badge rating-{{ row.rating.0 }}">{{ row.rating.1 }}</span></a> <small class="{{ row.scan.reported_at|age_class }}">{{ row.scan.reported_at|date:"d.m." }}</small>{% endif %}</td>
+      <td>{% if row.scan %}<a href="{{ row.planet.get_absolute_url }}"><span class="badge rating-{{ row.rating.0 }}">{{ row.rating.1 }}</span></a> <small class="{{ row.scan.reported_at|age_class }}">{{ row.scan.reported_at|date:"d.m." }}</small>{% endif %}
+        {% include "fleet/_survey_badge.html" with surveys=row.surveys %}</td>
       <td>
         {% if row.reservation %}
           <span class="badge reserved-badge" title="{{ row.reservation.note }}">★ {{ row.reservation.user }}</span>

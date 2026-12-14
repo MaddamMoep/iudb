@@ -1,0 +1,65 @@
+{% extends "core/base.html" %}
+{% block title %}Schiffe der Mitglieder · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Schiffe der Mitglieder</h2>
+  <nav><a href="{% url 'member_list' %}">Mitglieder</a><a href="{% url 'member_planets' %}">Planeten der Mitglieder</a><a href="{% url 'member_buildings' %}">Gebäude der Mitglieder</a></nav>
+</div>
+<p class="muted"><small>Zahl = Schiffe auf allen bekannten Planeten des Mitglieds zusammen, aus der eingefügten Flottenübersicht (je Planet die neueste). Schiffe im Flug zählen nicht mit. Im Spiel Flotte → Einheiten verwalten kopieren und <a href="{% url 'paste_new' %}">einfügen</a>, für jeden Planeten mit Schiffen.</small></p>
+{% if rows %}
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Schiff</th>{% for member in members %}<th class="num">{{ member.username }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td>{% if row.item %}<a href="{{ row.item.get_absolute_url }}">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}</td>
+      {% for count in row.counts %}<td class="num">{{ count|default_if_none:"" }}</td>{% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% if snapshots %}
+<details>
+  <summary>Nach Planet</summary>
+  <table class="compact striped">
+    <thead><tr><th>Mitglied</th><th>Planet</th><th>Schiffe</th><th>Stand</th></tr></thead>
+    <tbody>
+    {% for s in snapshots %}
+      <tr>
+        <td>{{ s.user.username }}</td>
+        <td><a href="{% url 'system_detail' s.galaxy s.system %}">{{ s.coords }}</a> {{ s.planet_name }}</td>
+        <td>{% for ship in s.ships.all %}{{ ship.count }} × {{ ship.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">keine</span>{% endfor %}</td>
+        <td>{{ s.observed_at|date:"d.m. H:i" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</details>
+{% else %}
+<article class="muted">Noch keine Flottenübersicht eingefügt.</article>
+{% endif %}
+
+<h3>Aktive Flugaufträge</h3>
+{% if flights %}
+<table class="compact striped">
+  <thead><tr><th>Mitglied</th><th>Auftrag</th><th>Start</th><th>Ziel</th><th>Schiffe</th><th>Ankunft</th></tr></thead>
+  <tbody>
+  {% for f in flights %}
+    <tr>
+      <td>{{ f.user.username }}</td>
+      <td>{{ f.mission }}{% if f.direction %} <small class="muted">({{ f.direction }})</small>{% endif %}</td>
+      <td>{{ f.origin }}</td>
+      <td><a href="{% url 'system_detail' f.galaxy f.system %}">{{ f.target }}</a></td>
+      <td>{{ f.ships_text }}</td>
+      <td>{{ f.arrival_at|date:"d.m. H:i" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Keine laufenden Flugaufträge bekannt.</p>
+{% endif %}
+{% endblock %}

@@ -35,6 +35,7 @@ A parser recognizes a specific game page in pasted text and turns it into record
 | `transport_report` | `ingest/parsers/transport_report.py` | message "Transportbericht: 3-42-3" (opened) with sender, receiver, coordinates and cargo | verified with a real report from 2026-12-09 |
 | `alliance_treasury` | `ingest/parsers/alliance_treasury.py` | Allianzen → Allianzkasse ("Aktueller Kassenstand", tax settings, own tax statement, "Transaktionshistorie") | verified with a real copy from 2026-12-14; the tax history ("Meine Steuerhistorie") had no entries yet, so entries are only kept as text |
 | `government` | `ingest/parsers/government.py` | Herrscherinfo → Staatsform ("Gewählte Staatsform: …", cards with effects) | verified with a real copy from 2026-12-14; the "Genetik" tab is not parsed |
+| `fleet_overview` | `ingest/parsers/fleet_overview.py` | Flotte → Einheiten verwalten ("Schiffsbestand: …", "Aktive Flotten", planet blocks with ships) | verified with a real copy from 2026-12-14 (own planet, transporters, two outgoing geo surveys); other missions, return flights and foreign planets not seen yet |
 | `api_research` | `ingest/parsers/api_json.py` | JSON of the game API `/research` (object with a `research` list) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_buildings` | `ingest/parsers/api_json.py` | JSON of the game API `/buildings?planetId=…` (object with a `buildings` list) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_ranking` | `ingest/parsers/api_json.py` | JSON of the game API `/ranking/overview` (`playerRankings`, `allianceRankings`) | **unofficial**, verified with a real response from 2026-12-10 |
@@ -84,6 +85,15 @@ entry, or the base values of the building JSON.
   government changes, and by how much, is learned from the building JSON of any member with that
   government; the detail page and the path planner apply it ("Für dich"). The page
   `/techtree/staatsformen/` lists governments, learned factors and members.
+- **Fleet:** Flotte → Einheiten verwalten → copy, once per planet with ships. Stores the ships
+  on the shown planet (`fleet.FleetSnapshot`, replaced only by a newer copy of that planet;
+  ships in flight are not counted by the game) and the member's active flights
+  (`fleet.Flight`). The remaining flight time is counted from the clock time "Stand" at the
+  bottom of the page (on the day of the paste). Geo surveys on their way show a 🔭 mark with
+  member and arrival time in the system view, the scan list and on the planet page until the
+  scout arrives, so nobody sends a second one. "Schiffe der Mitglieder" (`/flotte/`) lists
+  ships per member and the active flights; like economy data it is hidden from guests unless
+  the site settings allow it.
 - **Resources and production:** nothing extra to do; every copied page carries the sidebar of
   the planet that was active while copying. To update a colony, switch to it in the game and
   copy any page.

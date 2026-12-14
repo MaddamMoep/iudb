@@ -37,7 +37,8 @@
       <td>{% if scan.has_moon is True %}ja{% elif scan.has_moon is False %}nein{% else %}–{% endif %}</td>
       <td><small>{{ scan.specials|default:"" }}</small></td>
       <td>{% with owner=planet.occupation.owner %}{% if owner %}<a href="{{ owner.get_absolute_url }}">{{ owner.name }}</a>{% if owner.alliance %} <small class="muted">[{{ owner.alliance.tag }}]</small>{% endif %}{% elif planet.occupation %}<span class="muted">frei</span>{% else %}<span class="muted" title="noch keine Systemansicht">?</span>{% endif %}{% endwith %}
-        {% for r in planet.active_reservations %}<span class="badge reserved-badge" title="reserviert bis {{ r.expires_at|date:'d.m.' }}">★ {{ r.user }}</span>{% endfor %}</td>
+        {% for r in planet.active_reservations %}<span class="badge reserved-badge" title="reserviert bis {{ r.expires_at|date:'d.m.' }}">★ {{ r.user }}</span>{% endfor %}
+        {% include "fleet/_survey_badge.html" with surveys=planet.surveys %}</td>
       <td class="{{ scan.reported_at|age_class }}" title="eingefügt von {{ scan.submitted_by|default:'?' }}">{{ scan.reported_at|date:"d.m.y H:i" }}{% if scan.reported_at_estimated %}*{% endif %}</td>
     </tr>
   {% endwith %}{% empty %}

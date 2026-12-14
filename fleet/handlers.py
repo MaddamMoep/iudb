@@ -1,0 +1,114 @@
+from datetime import datetime, timedelta
+
+from django.urls import reverse
+from django.utils import timezone
+
+from ingest.handlers import Outcome, handles
+from techtree.models import TechItem
+
+from .models import FleetSnapshot, Flight, ShipStock
+
+
+def reference_time(stand: str, submitted_at: datetime) -> datetime:
+    """The moment the page showed: clock time "Stand" on the day of the paste (or the day before
+    when copied shortly before midnight and pasted after). Falls back to the paste time."""
+    try:
+        parts = [int(p) for p in stand.split(":")]
+    except ValueError:
+        return submitted_at
+    if len(parts) < 2:
+        return submitted_at
+    hour, minute, second = (parts + [0])[:3]
+    local = timezone.localtime(submitted_at)
+    candidates = []
+    for days in (0, 1):
+        day = (local - timedelta(days=days)).date()
+        moment = timezone.make_aware(datetime(day.year, day.month, day.day, hour, minute, second))
+        if moment <= submitted_at + timedelta(minutes=5):
+            candidates.append(moment)
+    return max(candidates) if candidates else submitted_at
+
+
+def _ship_item(name: str):
+    return TechItem.find(name, TechItem.Kind.SHIP)
+
+
+def _store_planet(user, coords, name, ships, observed_at, paste) -> bool:
+    """Replace the ships of one planet; an older page does not replace a newer one."""
+    galaxy, system, position = coords
+    snapshot = FleetSnapshot.objects.filter(user=user, galaxy=galaxy, system=system, position=position).first()
+    if snapshot is not None and snapshot.observed_at > observed_at:
+        return False
+    if snapshot is None:
+        snapshot = FleetSnapshot(user=user, galaxy=galaxy, system=system, position=position)
+    snapshot.planet_name, snapshot.observed_at, snapshot.paste = name[:100], observed_at, paste
+    snapshot.save()
+    snapshot.ships.all().delete()
+    for ship in ships:
+        if not ship.get("count"):
+            continue
+        ShipStock.objects.create(
+            snapshot=snapshot,
+            name=ship["name"][:150],
+            item=_ship_item(ship["name"]),
+            status=(ship.get("status") or "")[:100],
+            count=ship["count"],
+            crew=ship.get("crew"),
+        )
+    return True
+
+
+def _store_flights(user, data, origins: set[str], observed_at, paste) -> int:
+    """Replace the flights starting at the page's planets, unless a newer page is stored."""
+    existing = Flight.objects.filter(user=user, origin__in=origins)
+    if existing.filter(observed_at__gt=observed_at).exists():
+        return 0
+    existing.delete()
+    count = 0
+    for mission in data.get("missions") or []:
+        seconds = mission.get("remaining_seconds")
+        if seconds is None:
+            continue
+        galaxy, system, position = mission["target"]
+        Flight.objects.create(
+            user=user,
+            mission=mission["mission"][:100],
+            direction=(mission.get("direction") or "")[:50],
+            origin="{}:{}:{}".format(*mission["origin"]),
+            galaxy=galaxy,
+            system=system,
+            position=position,
+            arrival_at=observed_at + timedelta(seconds=seconds),
+            ships=mission.get("ships") or [],
+            crew=mission.get("crew"),
+            fuel=(mission.get("fuel") or "")[:100],
+            observed_at=observed_at,
+            paste=paste,
+        )
+        count += 1
+    return count
+
+
+@handles("fleet_overview")
+def save_fleet_overview(record, paste):
+    user = paste.submitted_by
+    data = record.data
+    if user is None:
+        return Outcome("skipped", "Ohne Mitglied nicht zuzuordnen.")
+    observed_at = reference_time(data.get("stand") or "", paste.submitted_at)
+
+    planets = [p for p in data.get("planets") or [] if p.get("coords")]
+    coords = data.get("coords")
+    if coords and not any(p["coords"] == coords for p in planets):
+        # the shown planet has no ships left: an empty block
+        planets.append({"name": data.get("planet_name") or "", "coords": coords, "ships": []})
+    stored = [p for p in planets if _store_planet(user, p["coords"], p["name"], p["ships"], observed_at, paste)]
+
+    origins = {"{}:{}:{}".format(*p["coords"]) for p in planets}
+    origins |= {"{}:{}:{}".format(*m["origin"]) for m in data.get("missions") or []}
+    flights = _store_flights(user, data, origins, observed_at, paste)
+
+    ships = sum(s["count"] or 0 for p in stored for s in p["ships"])
+    if not stored and not flights:
+        return Outcome("unchanged", "Neuere Flottenübersicht vorhanden.")
+    return Outcome("updated", f"{ships} Schiffe, {flights} Flugaufträge", reverse("member_ships"))

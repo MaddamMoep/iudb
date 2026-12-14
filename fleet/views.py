@@ -1,0 +1,33 @@
+from django.shortcuts import render
+
+from accounts.permissions import economy_required
+
+from .models import FleetSnapshot, Flight
+
+
+@economy_required
+def member_ships(request):
+    """Ships of the active members (sum over their planets) and their active flights."""
+    snapshots = list(
+        FleetSnapshot.objects.filter(user__is_active=True).select_related("user").prefetch_related("ships__item")
+    )
+    members = sorted({s.user for s in snapshots}, key=lambda u: u.username.lower())
+    totals: dict[str, dict[int, int]] = {}
+    items = {}
+    for snapshot in snapshots:
+        for ship in snapshot.ships.all():
+            row = totals.setdefault(ship.name, {})
+            row[snapshot.user_id] = row.get(snapshot.user_id, 0) + ship.count
+            items[ship.name] = items.get(ship.name) or ship.item
+    rows = [
+        {"name": name, "item": items.get(name), "counts": [totals[name].get(m.pk) for m in members]}
+        for name in sorted(totals, key=str.lower)
+    ]
+    flights = Flight.objects.active().filter(user__is_active=True).select_related("user")
+    context = {
+        "members": members,
+        "rows": rows,
+        "snapshots": snapshots,
+        "flights": flights,
+    }
+    return render(request, "fleet/member_ships.html", context)

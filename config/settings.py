@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     "universe",
     "logistics",
     "economy",
+    "fleet",
 ]
 
 MIDDLEWARE = [

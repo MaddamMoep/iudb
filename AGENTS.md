@@ -39,6 +39,7 @@ When a docstring quotes game text, keep the quote in German, e.g.
 | `scans/` | planets, geo scans, rating, filters, CSV export |
 | `techtree/` | tech items, costs, requirements, revisions, owned items, graph and path planner |
 | `universe/` | solar systems, players, alliances, diplomacy, planet owners and history, reservations |
+| `fleet/` | members' ships per planet and active flights from the fleet overview |
 | `tests/` | pytest suite; `tests/fixtures/` holds anonymized game copies |
 | `docs/` | installation, operations, parser guide |
 | `PLAN.md` | ideas, user feedback and open topics; add new ones there, update status when done |

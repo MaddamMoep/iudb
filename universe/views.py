@@ -16,6 +16,7 @@ from django.views.decorators.http import require_POST
 from accounts.models import AuditEvent
 from accounts.permissions import manager_required, submit_required
 from core.models import SiteSettings
+from fleet.models import surveys_by_coords
 from scans.models import Planet
 from scans.rating import rate
 
@@ -251,6 +252,7 @@ def system_detail(request, galaxy, system):
         r.planet_id: r for r in Reservation.objects.active().filter(planet__in=planets.values()).select_related("user")
     }
     count = max([(solar.position_count or 0) if solar else 0, *planets])
+    surveys = surveys_by_coords((galaxy, system, position) for position in range(1, count + 1))
     rows = []
     for position in range(1, count + 1):
         planet = planets.get(position)
@@ -267,6 +269,7 @@ def system_detail(request, galaxy, system):
                 "scan": scan,
                 "rating": rate(scan, site) if scan else None,
                 "reservation": reservations.get(planet.pk) if planet else None,
+                "surveys": surveys.get((galaxy, system, position), []),
                 "free": planet is not None and occupation is not None and owner is None,
             }
         )

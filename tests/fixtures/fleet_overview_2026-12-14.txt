@@ -1,0 +1,165 @@
+IceUniverse Pinguin-Logo
+◈ KOMMANDOZENTRALE
+
+🚪 Logout
+
+♙
+Mein Profil
+SpielerM · Profil bearbeiten
+KOMMANDO
+AKTIVER PLANET
+
+[3:42:3] Homeworld
+1 eigene Planeten
+
+◈
+Heimatwelt
+Homeworld
+
+▦
+Gebäude
+Planeten ausbauen
+
+▥
+Wirtschaft
+Produktion & Verbrauch
+
+⌬
+Forschung
+Technologien entwickeln
+
+♛
+Herrscherinfo
+Staatsform & Genetik
+
+△
+Werft
+Schiffe konstruieren
+
+✦
+Flotte
+Einheiten verwalten
+UNIVERSUM
+
+◎
+Galaxie
+Universum erkunden
+
+🏆
+Rangliste
+Gesamt · Gebäude · Forschung
+
+◇
+Allianzen
+Diplomatie & Gemeinschaft
+
+✧
+IU News
+Ereignisse im Universum
+
+✉
+Nachrichten
+Kommunikation
+☷
+Forum
+IceUniverse Community
+Discord
+Chat & Community
+
+📖
+Starthilfe
+Mission Eiszeit · 10 Kapitel
+PLANETENSTATUS
+⛓️ Eisen(+470/h)
+34448
+🔩 Stahl(+200/h)
+18313
+🧪 Chemie(+155/h)
+20000
+🔷 VV4A(0/h)
+1
+👥 Bevölkerung(0/h)
+2750
+Frei: 285 / Gesamt: 2750 / Maximal: 2750
+😊 Zufriedenheit(0,00/h)
+95,21 %
+🧊 Eis98,84% Eisdichte(+18,1/h)
+2525
+💧 Wasser(0/h)
+2112
+⚡ Energie(+239/h)
+44646
+💰 Credits(−3,2/h)
+34098
+🔬 Forschungspunkte
+487,31 FP/h
+🧪 Kolonie auf felsigen Planeten
+28.607,4 / 32.000 FP
+LAGER
+🧪 Chemie 20.000
+🧊💧 Eis/Wasser 5.000
+⚡ Energie 45.000
+BUNKER
+⛓️ Eisen 500
+🔩 Stahl 250
+🔷 VV4A 0
+🧪 Chemie 500
+🧊💧 Eis/Wasser 500
+⚡ Energie 500
+👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+Flotte
+Schiffsbestand: Homeworld
+
+
+Homeworld
+Aktualisieren
+Schiffe gesamt
+3
+Auf dem Planeten
+3
+Besatzung gesamt
+45
+Aktive Flotten
+2 Flugaufträge
+Geosondierung
+Hinflug
+3-42-3
+→
+3-17-2
+Restflugzeit
+03:42:52
+1 × Scout
+Besatzung: 5
+Treibstoffrest: 60 Chemie
+Flotte zurückrufen
+Geosondierung
+Hinflug
+3-42-3
+→
+3-17-1
+Restflugzeit
+03:44:20
+1 × Scout
+Besatzung: 5
+Treibstoffrest: 60 Chemie
+Flotte zurückrufen
+
+Homeworld (3-42-3) – Eigener Planet
+3 Schiffe · 45 Besatzung
+−
+Lurch (Systemtransporter Klasse 2)
+Lurch (Systemtransporter Klasse 2)
+Auf dem Planeten
+Besatzung: 30
+Anzahl
+2
+Systrans (Systemtransporter Klasse 1)
+Systrans (Systemtransporter Klasse 1)
+Auf dem Planeten
+Besatzung: 15
+Anzahl
+1
+Flotte zusammenstellen
+Stand: 09:03:59 · Automatische Aktualisierung

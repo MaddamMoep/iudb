@@ -1,0 +1,25 @@
+from django.contrib import admin
+
+from .models import FleetSnapshot, Flight, ShipStock
+
+
+class ShipStockInline(admin.TabularInline):
+    model = ShipStock
+    extra = 0
+    raw_id_fields = ["item"]
+
+
+@admin.register(FleetSnapshot)
+class FleetSnapshotAdmin(admin.ModelAdmin):
+    list_display = ["user", "planet_name", "galaxy", "system", "position", "observed_at"]
+    search_fields = ["user__username", "planet_name"]
+    raw_id_fields = ["paste"]
+    inlines = [ShipStockInline]
+
+
+@admin.register(Flight)
+class FlightAdmin(admin.ModelAdmin):
+    list_display = ["user", "mission", "direction", "origin", "galaxy", "system", "position", "arrival_at"]
+    list_filter = ["mission", "direction"]
+    search_fields = ["user__username"]
+    raw_id_fields = ["paste"]

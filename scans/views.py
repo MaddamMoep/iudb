@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.permissions import submit_required
 from core.models import SiteSettings
+from fleet.models import surveys_by_coords
 from ingest.models import Paste
 from universe.models import Reservation
 
@@ -64,6 +65,9 @@ def scan_list(request):
     page = Paginator(planets, 100).get_page(request.GET.get("page"))
     site = SiteSettings.load()
     rows = [_rated(planet, planet.latest_geoscan, site) for planet in page]
+    surveys = surveys_by_coords((p.galaxy, p.system, p.position) for p in page)
+    for planet in page:
+        planet.surveys = surveys.get((planet.galaxy, planet.system, planet.position), [])
     context = {
         "form": form,
         "page": page,
@@ -91,6 +95,9 @@ def planet_detail(request, galaxy, system, position):
         "latest_points": rows[0][2] if rows else None,
         "occupation": occupation,
         "reservation": Reservation.objects.active().filter(planet=planet).select_related("user").first(),
+        "surveys": surveys_by_coords([(planet.galaxy, planet.system, planet.position)]).get(
+            (planet.galaxy, planet.system, planet.position), []
+        ),
     }
     return render(request, "scans/planet_detail.html", context)
 

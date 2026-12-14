@@ -7,6 +7,7 @@
   {% elif occupation %}nicht besiedelt{% else %}Besiedlung unbekannt{% endif %}
   {% if occupation %}<small class="{{ occupation.seen_at|age_class }}">(Stand {{ occupation.seen_at|date:"d.m.Y" }})</small>{% endif %}
   {% if reservation %} · <span class="badge reserved-badge">★ reserviert für {{ reservation.user }} bis {{ reservation.expires_at|date:"d.m." }}</span>{% endif %}
+  {% if surveys %} · Scan unterwegs: {% include "fleet/_survey_badge.html" %}{% endif %}
   · <a href="{% url 'system_detail' planet.galaxy planet.system %}">Systemansicht</a></p>
 {% if latest_points.parts %}
 <p>Punkte (aktueller Scan): <strong>{{ latest_points.value|de_number }}</strong>
