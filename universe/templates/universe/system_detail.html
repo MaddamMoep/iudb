@@ -18,7 +18,7 @@
 </p>
 
 {% if not rows %}
-<p class="muted">Zu diesem System gibt es noch keine Daten. Füge die Systemansicht aus dem Spiel ein, um es zu erfassen.</p>
+{% if not solar.scanned_at %}<p class="muted">Zu diesem System gibt es noch keine Daten. Füge die Systemansicht aus dem Spiel ein, um es zu erfassen.</p>{% endif %}
 {% else %}
 <div class="overflow-auto">
 <table class="compact striped systable">

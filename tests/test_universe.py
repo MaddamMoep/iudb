@@ -397,6 +397,15 @@ def test_system_page_without_data(member_client):
     assert member_client.get(reverse("system_detail", args=[3, 0])).status_code == 404
 
 
+def test_stargate_page_without_hint(member, member_client):
+    """A pasted stargate system has no planet rows, but it is not a system without data."""
+    submit(fixture_text(GATE), member)
+    gate = SolarSystem.objects.get(kind="stargate")
+    body = member_client.get(reverse("system_detail", args=[gate.galaxy, gate.system])).content.decode()
+    assert "Sternentor" in body
+    assert "noch keine Daten" not in body
+
+
 def test_player_list_filters(member_client, universe):
     url = reverse("player_list")
     body = member_client.get(url).content.decode()
