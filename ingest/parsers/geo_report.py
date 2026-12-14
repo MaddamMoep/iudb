@@ -24,8 +24,8 @@ from .util import (
     parse_bool,
     parse_datetime,
     parse_decimal_small,
-    parse_float,
     parse_int,
+    parse_percent,
 )
 
 HEADER_RE = re.compile(
@@ -41,11 +41,11 @@ STOP_RE = re.compile(r"^(?:←\s*)?Zur(?:ück zur)? Übersicht|^Antworten$|^Lös
 FIELDS = [
     ("planet_type", r"Himmelskörper|Planetentyp", str),
     ("object_type", r"Objekttyp", str),
-    ("life_conditions", r"Lebensbedingungen", parse_float),
+    ("life_conditions", r"Lebensbedingungen", parse_percent),
     ("ice_amount", r"Natürliches\s+Eisvorkommen|Eisvorkommen", parse_int),
-    ("iron_density", r"Eisendichte|Eisengehalt", parse_float),
-    ("chem_density", r"Chemiedichte|Chemievorkommen", parse_float),
-    ("ice_density", r"Eisdichte", parse_float),
+    ("iron_density", r"Eisendichte|Eisengehalt", parse_percent),
+    ("chem_density", r"Chemiedichte|Chemievorkommen", parse_percent),
+    ("ice_density", r"Eisdichte", parse_percent),
     ("gravity", r"Gravitation", parse_decimal_small),
     ("has_moon", r"Mond\s+vorhanden|Mond", parse_bool),
     ("specials", r"Besonderheiten|Besondere\s+Eigenschaften", str),
@@ -187,7 +187,7 @@ def _parse_block(coords, block: str) -> ParsedRecord | None:
 class GeoReportParser(Parser):
     key = "geo_report"
     label = "Geologischer Sondierungsbericht"
-    version = 3
+    version = 4
 
     def recognize(self, text: str) -> float:
         if not HEADER_RE.search(text):

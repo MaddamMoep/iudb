@@ -1,0 +1,30 @@
+Geologischer Sondierungsbericht: 2-98-4
+Sondierungszentrale · 12.12.2026, 02:33:06
+Das Flottenkommando hat die Messwerte erhalten. Kaffee war nicht dabei.
+
+Koordinaten: 2-98-4
+
+Himmelskörper: Gesteinsplanet
+
+Lebensbedingungen: i 34,75 %
+
+Natürliches Eisvorkommen: i 1.827.000
+
+Rohstoffdichten
+
+Eisendichte: i 45,5 %
+
+Chemiedichte: i 159,355 %
+
+Eisdichte: i 60,9 %
+
+Planeteneigenschaften
+
+Gravitation: i 1,87 g
+
+Mond vorhanden: i Nein
+
+Natürliche Quellei
+Wenig Rohstoffei
+Radioaktivi
+Natürliche Quelle: i 36 / h

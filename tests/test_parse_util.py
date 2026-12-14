@@ -9,6 +9,7 @@ from ingest.parsers.util import (
     parse_decimal_small,
     parse_float,
     parse_int,
+    parse_percent,
 )
 
 
@@ -70,3 +71,10 @@ def test_find_labeled_same_and_next_line():
     assert find_labeled(lines, "Eisendichte") == ("94%", 0, 0)
     assert find_labeled(lines, "Chemiedichte") == ("112%", 1, 2)
     assert find_labeled(lines, "Gravitation") == (None, None, None)
+
+
+def test_parse_percent_single_separator_is_decimal():
+    assert parse_percent("159,355 %") == 159.355
+    assert parse_percent("i 34,75 %") == 34.75
+    assert parse_percent("100,00 %") == 100.0
+    assert parse_percent("94%") == 94

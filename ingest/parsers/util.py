@@ -97,6 +97,14 @@ def parse_decimal_small(text: str) -> float | None:
     return parse_float(token)
 
 
+def parse_percent(text: str) -> float | None:
+    """Percentages: a single separator is always the decimal point.
+
+    The game shows up to three decimals, so '159,355 %' is 159.355, not 159355.
+    """
+    return parse_decimal_small(text)
+
+
 def parse_bool(text: str) -> bool | None:
     value = (text or "").strip().lower()
     if not value:

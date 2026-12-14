@@ -32,7 +32,7 @@ from __future__ import annotations
 import re
 
 from .base import ParsedRecord, Parser, ParseResult, register
-from .util import clean_lines, parse_coords, parse_float, parse_int
+from .util import clean_lines, parse_coords, parse_float, parse_int, parse_percent
 
 RATE_RE = re.compile(r"^(?P<head>.*?)\((?P<rate>[^()]*)/h\)$")
 PERCENT_TAIL_RE = re.compile(r"\d[\d.,]*\s*%.*$")
@@ -86,7 +86,7 @@ def parse_status(text: str) -> dict | None:
         rate = _number(match.group("rate"))
         if name == "Zufriedenheit":
             percent = PERCENT_RE.search(following)
-            data["satisfaction"] = _number(percent.group(1)) if percent else None
+            data["satisfaction"] = parse_percent(percent.group(1)) if percent else None
             data["satisfaction_per_hour"] = rate
         else:
             data["resources"][name] = {"amount": parse_int(following), "per_hour": rate}
@@ -96,7 +96,7 @@ def parse_status(text: str) -> dict | None:
                     free, total, maximum = (parse_int(part) for part in population.groups())
                     data["population"] = {"free": free, "total": total, "max": maximum}
             if percent:
-                data["resources"][name]["percent"] = _number(percent.group(1))
+                data["resources"][name]["percent"] = parse_percent(percent.group(1))
         index += 2
 
     if storage_at is not None:
@@ -130,7 +130,7 @@ def status_record(text: str) -> ParsedRecord | None:
 class PlanetStatusParser(Parser):
     key = "planet_status"
     label = "Planetenstatus"
-    version = 1
+    version = 2
 
     def recognize(self, text: str) -> float:
         # Only for pages without a parser of their own; every other parser scores higher.

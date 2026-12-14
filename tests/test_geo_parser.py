@@ -94,3 +94,17 @@ def test_special_property_with_value():
     assert data["chem_density"] == 72.8
     assert data["specials"] == "Natürliche Quelle (15 / h), Wenig Rohstoffe"
     assert data["extra"] == {}
+
+
+def test_decimal_percentages_with_three_digits():
+    """'159,355 %' is a decimal, not 159355 (single separator followed by three digits)."""
+    data = parse("geo_report_decimals_2026-12-12.txt").records[0].data
+    assert (data["galaxy"], data["system"], data["position"]) == (2, 98, 4)
+    assert data["life_conditions"] == 34.75
+    assert data["ice_amount"] == 1827000
+    assert data["iron_density"] == 45.5
+    assert data["chem_density"] == 159.355
+    assert data["ice_density"] == 60.9
+    assert data["gravity"] == 1.87
+    assert data["has_moon"] is False
+    assert data["specials"] == "Natürliche Quelle (36 / h), Wenig Rohstoffe, Radioaktiv"
