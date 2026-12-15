@@ -53,11 +53,20 @@ The user interface is in German, like the game. Code, comments and documentation
   on the tech tree map and pasting from the clipboard (see [docs/mobile.md](docs/mobile.md)).
 - **Database of your choice:** SQLite (default), PostgreSQL or MariaDB/MySQL.
 
+## Running iudb on the internet
+
+You need a small Linux server (about 3–5 € a month), a domain or subdomain and an hour of time.
+[docs/hosting.md](docs/hosting.md) walks you through it step by step, from the empty server to
+the first invite link. Releases and their notes are listed under
+[Releases](https://github.com/n4cer/iudb/releases); [CHANGELOG.md](CHANGELOG.md) collects all
+changes.
+
 ## Quick start with Docker
 
 ```bash
 cp .env.example .env        # set IUDB_SECRET_KEY and your domain
-docker compose up -d --build
+docker compose pull         # released image from ghcr.io (or: docker compose up -d --build)
+docker compose up -d
 docker compose exec web python manage.py createsuperuser
 ```
 

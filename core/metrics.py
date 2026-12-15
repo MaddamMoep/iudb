@@ -11,13 +11,14 @@ constants in the source, never user input.
 from __future__ import annotations
 
 from datetime import timedelta
-from importlib import metadata
 from pathlib import Path
 
 from django.conf import settings
 from django.db import connection
 from django.db.models import Count, Max
 from django.utils import timezone
+
+from .version import iudb_version
 
 
 def _escape(value) -> str:
@@ -43,13 +44,6 @@ class _Writer:
         return "\n".join(self.lines) + "\n"
 
 
-def _version() -> str:
-    try:
-        return metadata.version("iudb")
-    except metadata.PackageNotFoundError:
-        return "unknown"
-
-
 def render_metrics() -> str:
     from accounts.models import AuditEvent, Invite, User
     from ingest.models import Paste
@@ -61,7 +55,7 @@ def render_metrics() -> str:
     now = timezone.now()
     out = _Writer()
 
-    out.family("iudb_info", "gauge", "Version of the running iudb.", [({"version": _version()}, 1)])
+    out.family("iudb_info", "gauge", "Version of the running iudb.", [({"version": iudb_version()}, 1)])
 
     users = User.objects.values("role", "is_active").annotate(n=Count("id")).order_by("role", "is_active")
     out.family(

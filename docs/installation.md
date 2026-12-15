@@ -1,5 +1,8 @@
 # Installation
 
+New to running a server? Start with [hosting.md](hosting.md): it lists what you need and walks
+through a complete setup. This page covers all variants.
+
 For one alliance a small Linux vServer (1 CPU, 1 GB RAM) and **SQLite** are enough. PostgreSQL
 or MariaDB are only worth it if you already run one or prefer to operate it.
 
@@ -8,7 +11,7 @@ or MariaDB are only worth it if you already run one or prefer to operate it.
 Requirement: Docker with the Compose plugin.
 
 ```bash
-git clone <repo-url> iudb && cd iudb
+git clone --branch v0.1.0 https://github.com/n4cer/iudb.git iudb && cd iudb   # newest release
 cp .env.example .env
 ```
 
@@ -21,11 +24,16 @@ Set at least these in `.env`:
 | `IUDB_CSRF_TRUSTED_ORIGINS` | the same domain prefixed with `https://` |
 | `IUDB_HTTPS` | `true` if a reverse proxy provides HTTPS |
 | `IUDB_PROXY_COUNT` | number of proxies in front, usually `1` (for the correct IP in the login lockout) |
+| `IUDB_IMAGE_TAG` | released image version, e.g. `0.1.0` (default `latest`) |
+
+`docker compose pull` fetches the released image from `ghcr.io/n4cer/iudb` (for amd64 and
+arm64). Add `--build` to `docker compose up` to build the image from the checked-out source
+instead, e.g. for a version between releases.
 
 ### With SQLite (default)
 
 ```bash
-docker compose up -d --build
+docker compose pull && docker compose up -d
 docker compose exec web python manage.py createsuperuser
 ```
 
@@ -36,7 +44,8 @@ The database file lives in the volume `iudb-data` at `/data/iudb.sqlite3`.
 Set `POSTGRES_PASSWORD=...` in `.env`, then:
 
 ```bash
-docker compose -f compose.yaml -f compose.postgres.yaml up -d --build
+docker compose -f compose.yaml -f compose.postgres.yaml pull
+docker compose -f compose.yaml -f compose.postgres.yaml up -d
 docker compose -f compose.yaml -f compose.postgres.yaml exec web python manage.py createsuperuser
 ```
 
@@ -45,7 +54,8 @@ docker compose -f compose.yaml -f compose.postgres.yaml exec web python manage.p
 Set `MARIADB_PASSWORD=...` in `.env`, then:
 
 ```bash
-docker compose -f compose.yaml -f compose.mariadb.yaml up -d --build
+docker compose -f compose.yaml -f compose.mariadb.yaml pull
+docker compose -f compose.yaml -f compose.mariadb.yaml up -d
 docker compose -f compose.yaml -f compose.mariadb.yaml exec web python manage.py createsuperuser
 ```
 
@@ -75,7 +85,7 @@ Nginx or Traefik work just as well; they only need to set `X-Forwarded-Proto` an
 Works on any Linux with Python ≥ 3.12, including hosters such as Uberspace.
 
 ```bash
-git clone <repo-url> ~/iudb && cd ~/iudb
+git clone --branch v0.1.0 https://github.com/n4cer/iudb.git ~/iudb && cd ~/iudb
 python3 -m venv .venv
 .venv/bin/pip install .                 # SQLite
 .venv/bin/pip install ".[postgres]"     # or with PostgreSQL
@@ -109,4 +119,4 @@ WantedBy=multi-user.target
 sudo systemctl daemon-reload && sudo systemctl enable --now iudb
 ```
 
-After an update: `git pull`, `pip install .`, `migrate`, `collectstatic`, `systemctl restart iudb`.
+After an update: `git fetch --tags && git checkout vX.Y.Z`, `pip install .`, `migrate`, `collectstatic`, `systemctl restart iudb`.

@@ -38,9 +38,20 @@ the distribution of the scores to help choose the thresholds.
 
 ## Updates
 
+New versions are published as [GitHub releases](https://github.com/n4cer/iudb/releases) with
+notes on what changed; [CHANGELOG.md](../CHANGELOG.md) lists them all. With the released image:
+
+```bash
+git fetch --tags && git checkout vX.Y.Z   # the new version
+# set IUDB_IMAGE_TAG=X.Y.Z in .env
+docker compose pull && docker compose up -d      # migrations run automatically on startup
+```
+
+To follow `main` between releases, build from source instead:
+
 ```bash
 git pull
-docker compose up -d --build      # migrations run automatically on startup
+docker compose up -d --build
 ```
 
 After an update that changes parsers, re-parse the stored texts (see below).

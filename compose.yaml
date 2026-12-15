@@ -1,9 +1,12 @@
 # Default: SQLite in a Docker volume. For PostgreSQL or MariaDB add
 # compose.postgres.yaml or compose.mariadb.yaml (see docs/installation.md).
+#
+# "docker compose pull" fetches the released image (IUDB_IMAGE_TAG in .env, default: latest);
+# "docker compose up -d --build" builds it from the checked-out source instead.
 services:
   web:
     build: .
-    image: iudb:latest
+    image: ghcr.io/n4cer/iudb:${IUDB_IMAGE_TAG:-latest}
     restart: unless-stopped
     env_file: .env
     volumes:

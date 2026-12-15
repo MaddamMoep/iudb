@@ -1,0 +1,43 @@
+# Changelog
+
+All notable changes to iudb. The format follows [Keep a Changelog](https://keepachangelog.com/),
+versions follow [Semantic Versioning](https://semver.org/). Before 1.0 a minor version (0.x.0) may
+contain changes that need attention when updating; the release notes say so.
+
+How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
+
+## [0.1.0] - 2026-12-15
+
+First release. IceUniverse is in alpha, so expect parsers to change with the game; iudb stores
+every pasted text raw and can parse it again after an update (`manage.py reparse --outdated`).
+
+### Added
+
+- **Members:** registration by invite link only, roles admin / member / guest (read-only), in-game
+  ranks HP / HC / Mitglied from the alliance page with member management for HP and HC, login
+  lockout after failed attempts, audit log, play style in the profile, overviews of the
+  members' planets and buildings.
+- **Pasting:** recognises the game pages on its own and stores the raw text first. Supported:
+  geological survey reports, research and building pages, galaxy maps and solar systems,
+  rankings, diplomacy, alliance members and treasury, government, Genetik, fleet overview,
+  transport reports, the planet status sidebar and JSON exports from the game API.
+- **Geo scans:** list with filters, sorting, score and rating tier (configurable), history per
+  planet, CSV export, saved filters, colonisable gravity range per member, highscore of
+  submitted scans and system views.
+- **Tech tree:** items with costs, requirements and unlocks, as a list and as a graph, change
+  history after game updates, owned research and buildings per member, path planner with total
+  costs and research duration.
+- **Universe:** galaxy overview by age of the last view or as a political map, statistics per
+  galaxy and alliance, system pages, player and alliance lists, diplomacy, ownership history,
+  reservations of free planets.
+- **Orders and economy:** orders of resources and ships with partial deliveries, stock and
+  production per planet, transfer statistics from transport reports, alliance treasury with tax
+  statements.
+- **Fleet:** members' ships per planet and active flights.
+- **Operations:** Docker image for amd64 and arm64 on `ghcr.io/n4cer/iudb`, SQLite (default),
+  PostgreSQL or MariaDB/MySQL, `manage.py backup` and `cleanup` with retention periods,
+  compressed storage of large texts, health check, optional Prometheus metrics and logfmt audit
+  lines, layout for phones.
+- **Documentation:** hosting guide for first-time operators, installation, operations, parsers.
+
+[0.1.0]: https://github.com/n4cer/iudb/releases/tag/v0.1.0

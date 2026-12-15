@@ -203,6 +203,34 @@ IceUniverse allows sitting; check the game rules first.
 Clear round data (owners, scans, owned marks) while keeping members and settings. Only if
 IceUniverse gets rounds.
 
+### Hosting guide and first release
+
+- **Status:** in progress (guide and release preparation done; tag and GitHub release pending)
+- **Source:** maintainer, 2026-12-15
+- **Area:** `docs/hosting.md`, `CHANGELOG.md`, `.github/workflows/release.yml`, `compose.yaml`
+
+Goal: other alliances can run their own iudb without prior server experience, and install and
+update a defined version instead of `main`.
+
+Done (2026-12-15):
+
+- `docs/hosting.md`: what is needed (vServer, domain, DNS, ports, skills), unsuitable hosting,
+  a step-by-step setup on Debian/Ubuntu with Docker and Caddy, checklist after the setup,
+  updates by release tag, troubleshooting. Linked from the README and `installation.md`; the
+  placeholder `<repo-url>` is replaced by the real URL.
+- `CHANGELOG.md` with the entry for 0.1.0.
+- Workflow `release.yml`: a tag `vX.Y.Z` builds the image for amd64 and arm64 and pushes it to
+  `ghcr.io/n4cer/iudb` (`X.Y.Z`, `X.Y`, `latest`). `compose.yaml` uses that image
+  (`IUDB_IMAGE_TAG`, default `latest`); `--build` still builds from source.
+- The footer shows the running version with a link to its release notes.
+
+Still open:
+
+- Tag `v0.1.0`, publish the GitHub release (pre-release while the game is in alpha) and make
+  the ghcr.io package public after the first push.
+- Release routine for later versions: bump `version` in `pyproject.toml`, add a CHANGELOG
+  entry, tag.
+
 ## Done
 
 ### Data growth and retention

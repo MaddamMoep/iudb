@@ -73,6 +73,16 @@ def test_metrics_content(client, metrics_on, member, admin_user, guest):
 
 
 @pytest.mark.django_db
+def test_footer_shows_version_with_release_link(client):
+    from core.version import iudb_version
+
+    version = iudb_version()
+    assert version != "unknown"
+    body = client.get(reverse("login")).content.decode()
+    assert f'href="https://github.com/n4cer/iudb/releases/tag/v{version}"' in body
+
+
+@pytest.mark.django_db
 def test_metrics_count_outdated_pastes(client, metrics_on):
     from ingest.parsers.base import all_parsers
 
