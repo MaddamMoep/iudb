@@ -25,6 +25,46 @@ SORTS = {
 }
 
 
+# Minimum filters on the latest scan: form field -> GeoScan field.
+MINIMUMS = {
+    "min_ice": "ice_amount",
+    "min_iron": "iron_density",
+    "min_chem": "chem_density",
+    "min_icedens": "ice_density",
+}
+
+# Filters shown in a row under the column headings of the scan table, in column order; an empty
+# list leaves a column without filter. The other fields stay in the filter panel above the table.
+COLUMN_FILTERS = [
+    [],
+    ["planet_type"],
+    ["min_life"],
+    ["rating"],
+    ["min_score"],
+    ["min_ice"],
+    ["min_iron"],
+    ["min_chem"],
+    ["min_icedens"],
+    ["grav_from", "grav_to"],
+    ["moon"],
+    ["special"],
+    ["occupancy"],
+    ["max_age"],
+]
+PLACEHOLDERS = {
+    "min_life": "ab %",
+    "min_score": "ab",
+    "min_ice": "ab",
+    "min_iron": "ab %",
+    "min_chem": "ab %",
+    "min_icedens": "ab %",
+    "grav_from": "von",
+    "grav_to": "bis",
+    "special": "enthält",
+    "max_age": "Tage",
+}
+
+
 class ScanFilterForm(forms.Form):
     galaxy = forms.IntegerField(label="Galaxie", required=False, min_value=0)
     system_from = forms.IntegerField(label="System von", required=False, min_value=0)
@@ -43,6 +83,12 @@ class ScanFilterForm(forms.Form):
         ],
     )
     min_score = forms.IntegerField(label="Punkte ab", required=False)
+    min_ice = forms.IntegerField(label="Eisvorkommen ab", required=False, min_value=0)
+    min_iron = forms.IntegerField(label="Eisendichte ab %", required=False, min_value=0)
+    min_chem = forms.IntegerField(label="Chemiedichte ab %", required=False, min_value=0)
+    min_icedens = forms.IntegerField(label="Eisdichte ab %", required=False, min_value=0)
+    grav_from = forms.DecimalField(label="Gravitation von", required=False, min_value=0, decimal_places=2)
+    grav_to = forms.DecimalField(label="Gravitation bis", required=False, min_value=0, decimal_places=2)
     special = forms.CharField(label="Besonderheit", required=False, max_length=50)
     moon = forms.ChoiceField(label="Mond", required=False, choices=[("", "egal"), ("1", "ja"), ("0", "nein")])
     max_age = forms.IntegerField(label="Max. Alter (Tage)", required=False, min_value=1)
@@ -80,6 +126,21 @@ class ScanFilterForm(forms.Form):
             .distinct()
         )
         self.fields["planet_type"].choices = [("", "alle")] + [(t, t) for t in types]
+        for name in (name for names in COLUMN_FILTERS for name in names):
+            attrs = self.fields[name].widget.attrs
+            attrs.update({"form": "scan-filter", "aria-label": self.fields[name].label})
+            if name in PLACEHOLDERS:
+                attrs["placeholder"] = PLACEHOLDERS[name]
+        for name in ("grav_from", "grav_to"):
+            self.fields[name].widget.attrs["step"] = "0.01"
+
+    def column_filters(self):
+        """Bound fields per table column, for the filter row of the scan table."""
+        return [[self[name] for name in names] for names in COLUMN_FILTERS]
+
+    def panel_fields(self):
+        in_columns = {name for names in COLUMN_FILTERS for name in names}
+        return [field for field in self.visible_fields() if field.name not in in_columns]
 
     def filter(self, queryset):
         site = SiteSettings.load()
@@ -101,6 +162,12 @@ class ScanFilterForm(forms.Form):
             queryset = self._filter_rating(queryset, data["rating"], site)
         if data["min_score"] is not None:
             queryset = queryset.filter(score__gte=data["min_score"])
+        for name, lookup in MINIMUMS.items():
+            if data[name] is not None:
+                queryset = queryset.filter(**{f"latest_geoscan__{lookup}__gte": data[name]})
+        if data["grav_from"] is not None or data["grav_to"] is not None:
+            low, high = (float(v) if v is not None else None for v in (data["grav_from"], data["grav_to"]))
+            queryset = self._filter_gravity(queryset, low, high)
         if data["special"]:
             queryset = queryset.filter(latest_geoscan__specials__icontains=data["special"].strip())
         if data["moon"] in ("0", "1"):

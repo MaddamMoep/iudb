@@ -1,0 +1,247 @@
+IceUniverse Pinguin-Logo
+◈ KOMMANDOZENTRALE
+
+🚪 Logout
+
+♙
+Mein Profil
+SpielerM · Profil bearbeiten
+KOMMANDO
+AKTIVER PLANET
+
+[3:42:3] Homeworld
+1 eigene Planeten
+
+◈
+Heimatwelt
+Homeworld
+
+▦
+Gebäude
+Planeten ausbauen
+
+▥
+Wirtschaft
+Produktion & Verbrauch
+
+⌬
+Forschung
+Technologien entwickeln
+
+♛
+Herrscherinfo
+Staatsform & Genetik
+
+△
+Werft
+Schiffe konstruieren
+
+✦
+Flotte
+Einheiten verwalten
+UNIVERSUM
+
+◎
+Galaxie
+Universum erkunden
+
+🏆
+Rangliste
+Gesamt · Gebäude · Forschung
+
+◇
+Allianzen
+Diplomatie & Gemeinschaft
+
+✧
+IU News
+Ereignisse im Universum
+
+✉
+Nachrichten
+Kommunikation
+☷
+Forum
+IceUniverse Community
+Discord
+Chat & Community
+
+📖
+Starthilfe
+Mission Eiszeit · 10 Kapitel
+PLANETENSTATUS
+⛓️ Eisen(+590/h)
+2742
+🔩 Stahl(+200/h)
+1077
+🧪 Chemie(+155/h)
+2006
+🔷 VV4A(0/h)
+1
+👥 Bevölkerung(0/h)
+2750
+Frei: 85 / Gesamt: 2750 / Maximal: 2750
+😊 Zufriedenheit(0,00/h)
+95,21 %
+🧊 Eis98,76% Eisdichte(+18/h)
+1600
+💧 Wasser(0/h)
+565
+⚡ Energie(+193/h)
+7923
+💰 Credits(+0,9/h)
+26392
+🔬 Forschungspunkte
+552,29 FP/h
+🧪 KIS-01 (Systemkolonieschiff)
+4.849,4 / 40.000 FP
+LAGER
+🧪 Chemie 45.000
+🧊💧 Eis/Wasser 5.000
+⚡ Energie 45.000
+BUNKER
+⛓️ Eisen 500
+🔩 Stahl 250
+🔷 VV4A 0
+🧪 Chemie 500
+🧊💧 Eis/Wasser 500
+⚡ Energie 500
+👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+UNIVERSUM
+Galaxiekarte
+Erkunde die Weiten des IceUniverse.
+
+← Zurück zu den Sonnensystemen
+
+‹
+Zurück
+Sonnensystem 2-114
+
+Weiter
+›
+Zentralstern
+STELLARES SYSTEM
+System 2-114
+10 Himmelskörperpositionen
+
+Grüner Nebel
+
+Auswirkungen des Nebels
+Planetengenerierung – aktuelles Balancing
+Eisdichte: 0 % bis +50 %
+Planeteneigenschaft: Toxisch
+Die konkreten Planetenwerte ergeben sich aus der Generierung und sind per Geosondierung ermittelbar.
+Vorgesehene Kampfmechaniken
+Scannerwarnzeit: -50 %
+Schilde: Deaktiviert
+Flugzeit und Treibstoffverbrauch bleiben durch den Nebel unverändert.
+Planet
+Planetentyp
+Objekttyp
+Name
+Allianztag
+Planetenname
+Punkte
+Aktionen
+1
+
+Gesteinsplanet
+—
+Unbesetzt
+—
+—
+—
+Flotte versenden
+Geosondierung
+2
+
+Raumverzerrung
+—
+Unbesetzt
+—
+—
+—
+Flotte versenden
+3
+
+Nichts
+—
+—
+—
+—
+—
+Flotte versenden
+4
+
+Nichts
+—
+—
+—
+—
+—
+Flotte versenden
+5
+
+Gesteinsplanet
+—
+Unbesetzt
+—
+—
+—
+Flotte versenden
+Geosondierung
+6
+
+Gesteinsplanet
+—
+Unbesetzt
+—
+—
+—
+Flotte versenden
+Geosondierung
+7
+
+Asteroidenfeld
+—
+Unbesetzt
+—
+—
+—
+Flotte versenden
+Geosondierung
+8
+
+Gesteinsplanet
+—
+Unbesetzt
+—
+—
+—
+Flotte versenden
+Geosondierung
+9
+
+Gasriese
+—
+Unbesetzt
+—
+—
+—
+Flotte versenden
+Geosondierung
+10
+
+Nichts
+—
+—
+—
+—
+—
+Flotte versenden
+Eigener Planet
+Fremder Planet
+Unbesetzt
+Geosondiert

@@ -6,6 +6,23 @@ contain changes that need attention when updating; the release notes say so.
 
 How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
+## [Unreleased]
+
+### Added
+
+- **Universe:** map colouring "Scanfortschritt": per system, how many of the free planets that
+  can be geo-scanned have a scan. Planet types in nebula systems are marked with the nebula's
+  colour in the system view and the geo scan list.
+- **Geo scans:** filters on iron, chemistry and ice density, ice amount and a gravity range; the
+  filters of the table columns sit in a row under the column headings.
+- **Members:** play styles Chemie-Buddler, Eisen-Buddler, Eis-Wasser-Buddler, Monarch and Wandler.
+
+### Fixed
+
+- **Solar system page:** the central object was stored as "Zentralstern" (the caption) instead
+  of the object itself; the nebula of a system is now read from the page. After updating, run
+  `manage.py reparse --outdated` to correct stored systems.
+
 ## [0.1.0] - 2026-12-15
 
 First release. IceUniverse is in alpha, so expect parsers to change with the game; iudb stores

@@ -19,13 +19,13 @@
 {% for galaxy in galaxies %}
 <section class="galaxy" id="galaxie-{{ galaxy.number }}">
   <h3>Galaxie {{ galaxy.number }}
-    <small class="muted">{% if galaxy.info.kind and galaxy.info.kind != "normal" %}{{ galaxy.info.kind|capfirst }}-Galaxie · {% endif %}{% if galaxy.info.unlocked is False %}gesperrt · {% endif %}{{ galaxy.size }} Systeme ·{% if galaxy.info.stargate_count is not None %} {{ galaxy.info.stargate_count }} Sternentore ·{% endif %} {% if mode == "politik" %}{{ galaxy.counts.own|default:0 }} eigene · {{ galaxy.counts.ally|default:0 }} Bündnis · {{ galaxy.counts.nap|default:0 }} NAP · {{ galaxy.counts.war|default:0 }} Krieg · {{ galaxy.counts.neutral|default:0 }} neutral{% else %}{{ galaxy.counts.scanned|default:0 }} mit Systemansicht · {{ galaxy.counts.discovered|default:0 }} nur entdeckt{% endif %}</small>
+    <small class="muted">{% if galaxy.info.kind and galaxy.info.kind != "normal" %}{{ galaxy.info.kind|capfirst }}-Galaxie · {% endif %}{% if galaxy.info.unlocked is False %}gesperrt · {% endif %}{{ galaxy.size }} Systeme ·{% if galaxy.info.stargate_count is not None %} {{ galaxy.info.stargate_count }} Sternentore ·{% endif %} {% if mode == "politik" %}{{ galaxy.counts.own|default:0 }} eigene · {{ galaxy.counts.ally|default:0 }} Bündnis · {{ galaxy.counts.nap|default:0 }} NAP · {{ galaxy.counts.war|default:0 }} Krieg · {{ galaxy.counts.neutral|default:0 }} neutral{% elif mode == "scans" %}{{ galaxy.counts.age_fresh|default:0 }} vollständig · {{ galaxy.counts.age_medium|default:0 }} teilweise · {{ galaxy.counts.age_old|default:0 }} ohne Geoscan{% else %}{{ galaxy.counts.scanned|default:0 }} mit Systemansicht · {{ galaxy.counts.discovered|default:0 }} nur entdeckt{% endif %}</small>
   </h3>
   <div class="sysgrid">
     {% for cell in galaxy.cells %}
       {% if cell.obj or cell.colonies or cell.geo %}
       <a href="{% url 'system_detail' galaxy.number cell.number %}" class="sys {% if mode == 'politik' %}{% if cell.politics %}pol-{{ cell.politics }}{% elif cell.obj.discovered or cell.obj.scanned_at %}known{% else %}unknown{% endif %}{% else %}{{ cell.state }}{% endif %}{% if cell.obj.kind == 'stargate' %} gate{% endif %}"
-         title="{{ galaxy.number }}:{{ cell.number }}{% if cell.obj.kind == 'stargate' %} · Sternentor{% endif %}{% if cell.obj.feature %} · {{ cell.obj.feature }}{% endif %}{% if cell.colonies %} · {{ cell.colonies }} besiedelt{% endif %}{% if cell.obj.scanned_at %} · Stand {{ cell.obj.scanned_at|date:'d.m.y H:i' }}{% endif %}{% if cell.reserved %} · reserviert{% endif %}{% if cell.geo %} · Geoscans vorhanden{% endif %}">
+         title="{{ galaxy.number }}:{{ cell.number }}{% if cell.obj.kind == 'stargate' %} · Sternentor{% endif %}{% if cell.obj.feature %} · {{ cell.obj.feature }}{% endif %}{% if cell.colonies %} · {{ cell.colonies }} besiedelt{% endif %}{% if cell.obj.scanned_at %} · Stand {{ cell.obj.scanned_at|date:'d.m.y H:i' }}{% endif %}{% if cell.reserved %} · reserviert{% endif %}{% if mode == 'scans' and cell.progress %} · {{ cell.progress.0 }}/{{ cell.progress.1 }} freie Planeten gescannt{% elif cell.geo %} · Geoscans vorhanden{% endif %}">
         <span class="n">{{ cell.number }}</span>
         {% if cell.obj.kind == 'stargate' %}<span class="mark">✦</span>{% elif cell.obj.feature %}<span class="mark">☁</span>{% elif cell.geo %}<span class="mark geo">◉</span>{% endif %}
         {% if cell.flags or cell.reserved %}<span class="dots">{% for flag in cell.flags %}<i class="dot dip-{{ flag }}"></i>{% endfor %}{% if cell.reserved %}<i class="dot reserved"></i>{% endif %}</span>{% endif %}
@@ -56,6 +56,13 @@
   <span><i class="sys-sample known"></i>unbesiedelt</span>
   <span><i class="sys-sample unknown"></i>unbekannt</span>
   <span class="muted"><small>Mehrere Allianzen in einem System: Krieg vor eigener Allianz vor Bündnis vor NAP.</small></span>
+  {% elif mode == "scans" %}
+  <span><i class="sys-sample age-fresh"></i>alle freien Planeten gescannt</span>
+  <span><i class="sys-sample age-medium"></i>teilweise</span>
+  <span><i class="sys-sample age-old"></i>noch kein Geoscan</span>
+  <span><i class="sys-sample known"></i>nur entdeckt</span>
+  <span><i class="sys-sample unknown"></i>unbekannt</span>
+  <span class="muted"><small>Gezählt werden unbesiedelte Planeten, die sich sondieren lassen; ohne Systemansicht ist die Gesamtzahl unbekannt.</small></span>
   {% else %}
   <span><i class="sys-sample age-fresh"></i>Systemansicht frisch</span>
   <span><i class="sys-sample age-medium"></i>mittel</span>

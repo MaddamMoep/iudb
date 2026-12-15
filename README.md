@@ -14,10 +14,13 @@ The user interface is in German, like the game. Code, comments and documentation
 
 - **Members:** access by invite link only; roles admin / member / guest (read-only); login
   lockout after failed attempts; audit log of all important actions. Members set their play
-  style (Buddler, Fleeter, Forscher, Händler) in the profile. Overviews of the members'
+  style (Buddler and its Chemie, Eisen and Eis-Wasser variants, Fleeter, Forscher, Händler,
+  Monarch, Wandler) in the profile. Overviews of the members'
   known planets and of their buildings (count on all planets, from the building JSON).
 - **Geo scans:** paste geological survey reports. Table with filters (galaxy, system range,
-  planet type, life conditions, moon, rating, score, age), sorting, a score from densities,
+  planet type, life conditions, densities, ice amount, gravity range, moon, rating, score, age;
+  most of them in a row under the column headings), planet types marked with the colour of
+  the system's nebula, sorting, a score from densities,
   life conditions, moon and special properties with a rating tier derived from it
   (configurable, see [docs/rating.md](docs/rating.md)), history per planet, CSV export, saved
   personal filters (one can be the default), a filter on the gravity range a member can
@@ -30,8 +33,8 @@ The user interface is in German, like the game. Code, comments and documentation
   duration from the member's FP per hour. Changes after game updates are kept as history and
   listed per pasted text on a "Techtree-Änderungen" page.
 - **Universe:** paste galaxy maps, solar systems, rankings and the diplomacy page. Overview of
-  all galaxies coloured by the age of the last system view or, as a political map, by
-  diplomacy status, statistics per galaxy and alliance (coverage, colonies, shares), system
+  all galaxies coloured by the age of the last system view, by scan progress (how many free
+  planets that can be scanned have a geo scan) or, as a political map, by diplomacy status, statistics per galaxy and alliance (coverage, colonies, shares), system
   pages with owners, a player list (alliance, points, planets, last seen) and an alliance list
   with diplomacy colours (own, Bündnis, NAP, Krieg). Ownership changes are recorded. Members can **reserve free
   planets** ("bitte nicht besiedeln"); a reservation ends when it expires, is released or the

@@ -12,7 +12,7 @@
 </p>
 <p>
   {% if solar.kind == 'stargate' %}<span class="badge gate-badge">✦ Sternentor</span>{% elif solar.center %}{{ solar.center }}{% endif %}
-  {% if solar.feature %} · {{ solar.feature }}{% endif %}
+  {% if solar.feature %} · {% with nebula=solar.nebula %}{% if nebula %}<span class="badge nebula-{{ nebula.1 }}">{{ solar.feature }}</span>{% else %}{{ solar.feature }}{% endif %}{% endwith %}{% endif %}
   {% if solar.scanned_at %} · Systemansicht vom <span class="age-{{ age }}">{{ solar.scanned_at|date:"d.m.Y H:i" }}</span>{% if solar.scanned_by %} von {{ solar.scanned_by }}{% endif %}
   {% else %} · <span class="muted">noch keine Systemansicht eingefügt</span>{% endif %}
 </p>
@@ -27,7 +27,7 @@
   {% for row in rows %}
     <tr class="{% if row.owner %}dip-row dip-{{ row.dip|default:'neutral' }}{% endif %}">
       <td class="num">{% if row.planet %}<a href="{{ row.planet.get_absolute_url }}">{{ row.position }}</a>{% else %}{{ row.position }}{% endif %}</td>
-      <td>{{ row.planet.planet_type|default:"–" }}</td>
+      <td>{% include "universe/_planet_type.html" with type=row.planet.planet_type nebula=solar.nebula %}</td>
       <td>{{ row.planet.object_type|default:"" }}</td>
       <td>{% if row.owner %}<a href="{{ row.owner.get_absolute_url }}">{{ row.owner.name }}</a>{% elif row.free %}<span class="muted">unbesetzt</span>{% else %}<span class="muted">?</span>{% endif %}</td>
       <td>{% if row.owner %}{% include "universe/_alliance.html" with a=row.owner.alliance dip=row.dip %}{% endif %}</td>

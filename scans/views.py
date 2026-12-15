@@ -17,7 +17,7 @@ from accounts.permissions import submit_required
 from core.models import SiteSettings
 from fleet.models import surveys_by_coords
 from ingest.models import Paste
-from universe.models import Reservation
+from universe.models import Reservation, SolarSystem
 
 from .filters import PresetForm, ScanFilterForm, preset_query
 from .models import FilterPreset, GeoScan, Planet
@@ -68,8 +68,10 @@ def scan_list(request):
     site = SiteSettings.load()
     rows = [_rated(planet, planet.latest_geoscan, site) for planet in page]
     surveys = surveys_by_coords((p.galaxy, p.system, p.position) for p in page)
+    nebulae = _nebulae({(p.galaxy, p.system) for p in page})
     for planet in page:
         planet.surveys = surveys.get((planet.galaxy, planet.system, planet.position), [])
+        planet.nebula = nebulae.get((planet.galaxy, planet.system))
     context = {
         "form": form,
         "page": page,
@@ -83,6 +85,16 @@ def scan_list(request):
     }
     template = "scans/_scan_table.html" if request.headers.get("HX-Request") else "scans/scan_list.html"
     return render(request, template, context)
+
+
+def _nebulae(systems) -> dict:
+    """(galaxy, system) -> (name, colour) of the nebula, for the systems that lie in one."""
+    if not systems:
+        return {}
+    galaxies = {g for g, _ in systems}
+    numbers = {s for _, s in systems}
+    found = SolarSystem.objects.filter(galaxy__in=galaxies, system__in=numbers).exclude(feature="")
+    return {(s.galaxy, s.system): s.nebula for s in found if (s.galaxy, s.system) in systems and s.nebula}
 
 
 def planet_detail(request, galaxy, system, position):

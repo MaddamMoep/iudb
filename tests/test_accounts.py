@@ -115,6 +115,11 @@ def test_play_style_in_profile_and_member_list(member_client, member):
     assert member.get_play_style_display() == "Händler"
     body = member_client.get(reverse("member_list")).content.decode()
     assert "Spielstil" in body and 'class="badge style-haendler">Händler<' in body
+    member_client.post(reverse("profile"), {"home_planet": "", "play_style": "eiswasserbuddler"})
+    member.refresh_from_db()
+    assert member.get_play_style_display() == "Eis-Wasser-Buddler"
+    body = member_client.get(reverse("member_list")).content.decode()
+    assert 'class="badge style-eiswasserbuddler">Eis-Wasser-Buddler<' in body
     member_client.post(reverse("profile"), {"home_planet": "", "play_style": ""})
     member.refresh_from_db()
     assert member.play_style == ""

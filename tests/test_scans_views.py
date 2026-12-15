@@ -12,6 +12,7 @@ from ingest.services import submit
 from scans.models import FilterPreset, Planet
 from scans.rating import rate, score_expression, score_info
 from tests.helpers import fixture_text
+from universe.models import SolarSystem
 
 pytestmark = pytest.mark.django_db
 
@@ -45,6 +46,40 @@ def test_scan_list_filters_and_sorting(member_client, scans):
     response = member_client.get(reverse("scan_list"), {"moon": "1"})
     assert "2:99:1" in response.content.decode()
     assert "2:99:7" not in response.content.decode()
+
+
+def test_scan_list_minimum_and_gravity_filters(member_client, scans):
+    best_iron = max(p.latest_geoscan.iron_density for p in Planet.objects.all())
+    body = member_client.get(reverse("scan_list"), {"min_iron": int(best_iron)}).content.decode()
+    shown = {p.coords for p in Planet.objects.all() if p.coords in body}
+    assert shown == {p.coords for p in Planet.objects.all() if p.latest_geoscan.iron_density >= int(best_iron)}
+    assert len(shown) < Planet.objects.count()
+    for name, field in [("min_chem", "chem_density"), ("min_icedens", "ice_density"), ("min_ice", "ice_amount")]:
+        values = sorted(getattr(p.latest_geoscan, field) or 0 for p in Planet.objects.all())
+        planets = member_client.get(reverse("scan_list"), {name: int(values[-1])}).context["page"]
+        assert all((getattr(p.latest_geoscan, field) or 0) >= int(values[-1]) for p in planets), name
+    gravities = sorted(p.latest_geoscan.gravity for p in Planet.objects.all() if p.latest_geoscan.gravity)
+    low, high = gravities[0], gravities[-1]
+    page = member_client.get(reverse("scan_list"), {"grav_from": f"{low:.2f}", "grav_to": f"{low:.2f}"}).context["page"]
+    assert {p.latest_geoscan.gravity for p in page} == {low} and low < high
+
+
+def test_scan_list_column_filter_row(member_client, scans):
+    """Column filters sit under the headings and belong to the filter form; the panel keeps the rest."""
+    body = member_client.get(reverse("scan_list"), {"min_iron": "50"}).content.decode()
+    row = body.split('<tr class="column-filters"')[1].split("</tr>")[0]
+    assert 'name="min_iron"' in row and 'value="50"' in row and 'form="scan-filter"' in row
+    assert 'name="grav_from"' in row and 'name="occupancy"' in row
+    panel = body.split('id="scan-filter"')[1].split("</form>")[0]
+    assert 'name="galaxy"' in panel and 'name="min_iron"' not in panel
+    assert body.count('id="id_min_iron"') == 1
+
+
+def test_scan_list_marks_nebula_systems(member_client, scans):
+    SolarSystem.objects.create(galaxy=2, system=99, feature="Gelber Nebel")
+    body = member_client.get(reverse("scan_list")).content.decode()
+    assert 'class="badge nebula-yellow" title="Gelber Nebel"' in body
+    assert body.count("nebula-yellow") == Planet.objects.filter(galaxy=2, system=99).count()
 
 
 def test_htmx_returns_partial(member_client, scans):

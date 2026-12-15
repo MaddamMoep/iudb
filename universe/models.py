@@ -8,6 +8,22 @@ from django.db import models
 from django.urls import reverse
 from django.utils import timezone
 
+# Colour words of nebulae as the game names them ("Grüner Nebel"), mapped to CSS class suffixes.
+NEBULA_COLORS = {"grün": "green", "gelb": "yellow", "blau": "blue", "rot": "red", "violett": "violet"}
+
+
+def nebula_of(feature: str) -> tuple[str, str] | None:
+    """The nebula among a system's features: ("Grüner Nebel", "green"), or None.
+
+    An unknown colour still counts as a nebula, with the colour "other"."""
+    for part in (feature or "").split(","):
+        part = part.strip()
+        if part.lower().endswith(" nebel"):
+            word = part.split()[0].lower()
+            color = next((css for stem, css in NEBULA_COLORS.items() if word.startswith(stem)), "other")
+            return part, color
+    return None
+
 
 class Alliance(models.Model):
     class Status(models.TextChoices):
@@ -159,6 +175,10 @@ class SolarSystem(models.Model):
 
     def get_absolute_url(self):
         return reverse("system_detail", args=[self.galaxy, self.system])
+
+    @property
+    def nebula(self) -> tuple[str, str] | None:
+        return nebula_of(self.feature)
 
 
 class Occupation(models.Model):

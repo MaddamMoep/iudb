@@ -257,6 +257,18 @@ details.reserve input, details.reserve select, details.reserve button { width: a
 .badge.style-fleeter { background: #4a1f1f; color: #f3a6a3; }
 .badge.style-forscher { background: #1f3a5a; color: #a8cff5; }
 .badge.style-haendler { background: #1f4a33; color: #9fe0b8; }
+.badge.style-monarch { background: #3f2a5a; color: #d6bdf5; }
+.badge.style-wandler { background: #1f4a4a; color: #9fe0dc; }
+.badge.style-chemiebuddler { background: #3d4a1f; color: #d2ec8f; }
+.badge.style-eisenbuddler { background: #4a3a2f; color: #e6c2a8; }
+.badge.style-eiswasserbuddler { background: #1f4252; color: #a8e2f5; }
+/* planet types in a nebula take the nebula's colour */
+.badge.nebula-green { background: #1f5a33; color: #b4f0c8; }
+.badge.nebula-yellow { background: #5a4d1a; color: #f5e08a; }
+.badge.nebula-blue { background: #1f3f66; color: #b0d4fa; }
+.badge.nebula-red { background: #5a1f22; color: #f5b0b2; }
+.badge.nebula-violet { background: #45285e; color: #dcc2f7; }
+.badge.nebula-other { background: #3a3f47; color: #d8dde4; }
 .badge.priority-0 { background: var(--pico-muted-border-color); }
 .badge.priority-1 { background: color-mix(in srgb, var(--pico-primary-background) 35%, transparent); }
 .badge.priority-2 { background: var(--dip-war); color: #fff; }
@@ -278,6 +290,12 @@ td.storage-full { color: var(--dip-war); font-weight: 600; }
 /* --- Navigation, filter panels, paste page --------------------------------------------------------- */
 .nav-toggle { display: none; }
 details.filter-panel { margin-bottom: 1rem; }
+/* filter row under the headings of the scan table */
+tr.column-filters th { vertical-align: top; }
+tr.column-filters input, tr.column-filters select { margin: 0; padding: .2rem .35rem; height: auto; font-size: .8rem; min-width: 4.5rem; }
+tr.column-filters input[type="number"] { width: 5rem; }
+tr.column-filters th.range { white-space: nowrap; }
+tr.column-filters th.range input { width: 3.8rem; min-width: 0; }
 details.filter-panel > summary { font-size: .9rem; color: var(--pico-primary); }
 details.filter-panel > form { margin-top: .5rem; margin-bottom: 0; }
 .preset-bar { margin-bottom: 1rem; }

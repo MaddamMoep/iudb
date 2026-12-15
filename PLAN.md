@@ -205,6 +205,21 @@ IceUniverse gets rounds.
 
 ## Done
 
+### Ideas from a fork (Frighty91/iudb)
+
+- **Status:** done (2026-12-15)
+- **Source:** fork github.com/Frighty91/iudb, reviewed 2026-12-15; reimplemented, not merged
+- **Area:** `ingest/parsers/galaxy.py`, `universe` (overview, system page), `scans` (filters,
+  list), `accounts` (play styles)
+
+Taken over: the fix for the central object ("Zentralstern" is a caption), the nebula of a
+system view, the map colouring "Scanfortschritt", nebula colours on planet types, column
+filters with new minimum and gravity filters, and five more play styles (with a new migration
+instead of an edited one). Not taken over: rights derived from the in-game rank HP (against
+the rule that technical rights never follow the rank alone), renaming logins by HP, and
+deleting a stored paste on resubmission (the raw text must stay; resubmitting a text whose
+scans were deleted is still open: it should parse the stored paste again).
+
 ### Hosting guide and first release
 
 - **Status:** done (9a70063, released as v0.1.0 on 2026-12-15)

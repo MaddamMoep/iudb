@@ -28,7 +28,7 @@ A parser recognizes a specific game page in pasted text and turns it into record
 | `building_info` | `ingest/parsers/building_info.py` | buildings page: full list and/or expanded entries | verified with real copies from 2026-12-09 |
 | `alliance_members` | `ingest/parsers/alliance_members.py` | Allianzen → Übersicht ("MEINE ALLIANZ", "Mitglieder (n)" with name/rank pairs; the HP/HC view adds an "Interne Bemerkung" block per member, which is skipped) | verified with real copies from 2026-12-09 (member view) and 2026-12-14 (HC view) |
 | `galaxy_map` | `ingest/parsers/galaxy.py` | Galaxie → one galaxy ("Galaxiekarte", "Galaxie n", lines "g-s" with status) | verified with a real copy from 2026-12-09 |
-| `galaxy_system` | `ingest/parsers/galaxy.py` | Galaxie → one solar system ("Sonnensystem g-s", planet table or "✦ Sternentor") | verified with real copies from 2026-12-09; ship count and "(HC)" rank cells from 2026-12-10; cells copied without line breaks from 2026-12-11 |
+| `galaxy_system` | `ingest/parsers/galaxy.py` | Galaxie → one solar system ("Sonnensystem g-s", planet table or "✦ Sternentor") | verified with real copies from 2026-12-09; ship count and "(HC)" rank cells from 2026-12-10; cells copied without line breaks from 2026-12-11; nebula and central object from 2026-12-15 (version 4) |
 | `highscore` | `ingest/parsers/highscore.py` | Rangliste, players or alliances (tab-separated table starting with "Rang") | verified with real copies from 2026-12-09 |
 | `diplomacy` | `ingest/parsers/diplomacy.py` | Allianzen → Diplomatie ("Bestehende Beziehungen") | verified with a real copy from 2026-12-09 |
 | `planet_status` | `ingest/parsers/planet_status.py` | sidebar "PLANETENSTATUS" of almost every page (active planet, stock and production per hour, storage, bunker) | verified with real copies from 2026-12-09 and 2026-12-10; added to every paste |
@@ -110,7 +110,11 @@ entry, or the base values of the building JSON.
 - **Solar system:** Galaxie → open a system → copy. Stores planet type, object type, owner,
   alliance tag, planet name and points per position. Owners become players, tags become
   alliances. A changed owner is recorded as "besiedelt", "Besitzer gewechselt" or "verlassen",
-  and active reservations of a planet that is now colonised end automatically.
+  and active reservations of a planet that is now colonised end automatically. The central
+  object is the line after the caption "Zentralstern" ("STELLARES SYSTEM"; before parser
+  version 4 the caption itself was stored). A system in a nebula names it after the positions
+  line ("Grüner Nebel"); it becomes the system's feature like on the galaxy map. The effects
+  text that follows is not stored. A system view without a nebula keeps the map's feature.
 - **Ranking:** Rangliste → Spieler or Allianzen → copy. Player ranking: rank, points, alliance
   and HP/HC per player, plus a points history. The category (Gesamt, Gebäude, Forschung) comes
   from the points column; only the total ranking sets rank and alliance. The game marks the

@@ -38,6 +38,20 @@ Solar system ("Sonnensystem g-s")::
     1.066
     Flotte versenden
 
+"Zentralstern" is a caption; the central object follows it ("STELLARES SYSTEM"). A system in a
+nebula names it after the positions line, followed by a description of its effects (as of
+2026-12-15)::
+
+    10 Himmelskörperpositionen
+    Grüner Nebel
+    Auswirkungen des Nebels
+    Planetengenerierung – aktuelles Balancing
+    Eisdichte: 0 % bis +50 %
+    ...
+    Planet
+
+The nebula goes into ``features`` like on the galaxy map; the effects are not stored.
+
 Each position is a number line followed by six cells; free positions show "Unbesetzt" and "—".
 Since 2026-12-10 the position cell may carry the number of own ships stationed there (an extra
 number line after the position), and the alliance cell may carry the rank as "(HC)" after the tag.
@@ -71,6 +85,8 @@ SYSTEM_LINE_RE = re.compile(r"^(\d{1,2})-(\d{1,4})$")
 MAP_GALAXY_RE = re.compile(r"^Galaxie (\d{1,2})$")
 OWN_PLANETS_RE = re.compile(r"^\W*(\d+) eigene[rn]? Planet", re.IGNORECASE)
 SYSTEM_HEAD_RE = re.compile(r"^Sonnensystem (\d{1,2})-(\d{1,4})$")
+NEBULA_RE = re.compile(r"^\w+ Nebel$")
+CENTER_LABEL = "zentralstern"
 POSITIONS_RE = re.compile(r"^(\d{1,3}) Himmelskörperpositionen$", re.IGNORECASE)
 TAG_RE = re.compile(r"^\[([^\]]{1,20})\]$")
 RANK_RE = re.compile(r"^\(([A-Za-z]{1,4})\)$")
@@ -221,7 +237,7 @@ class GalaxyMapParser(Parser):
 class SolarSystemParser(Parser):
     key = "galaxy_system"
     label = "Sonnensystem"
-    version = 3
+    version = 4
 
     def recognize(self, text: str) -> float:
         return 0.9 if re.search(r"^\s*Sonnensystem \d{1,2}-\d{1,4}\s*$", text, re.MULTILINE) else 0.0
@@ -244,12 +260,15 @@ class SolarSystemParser(Parser):
         while rest and rest[0].lower().strip(" ›»>") in {"weiter", ""}:
             rest = rest[1:]
         center = rest[0] if rest else ""
+        if center.lower() == CENTER_LABEL and len(rest) > 1:
+            center = rest[1]  # "Zentralstern" is the caption, the object follows: "STELLARES SYSTEM"
         data = {
             "galaxy": galaxy,
             "system": system,
             "center": center,
             "kind": "",
             "position_count": None,
+            "features": [],
             "planets": [],
         }
         warnings: list[str] = []
@@ -265,6 +284,8 @@ class SolarSystemParser(Parser):
             match = POSITIONS_RE.match(line)
             if match:
                 data["position_count"] = int(match.group(1))
+            if NEBULA_RE.match(line) and line not in data["features"]:
+                data["features"].append(line)
             if line.lower() == "aktionen":
                 table_start = index + 1
                 break

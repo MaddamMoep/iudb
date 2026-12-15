@@ -12,7 +12,18 @@ from ingest.parsers.base import detect
 from ingest.parsers.highscore import HighscoreParser
 from ingest.services import process, submit
 from scans.models import Planet
-from universe.models import Alliance, Galaxy, Occupation, PlanetEvent, Player, PlayerScore, Reservation, SolarSystem
+from universe.models import (
+    Alliance,
+    Galaxy,
+    Occupation,
+    PlanetEvent,
+    Player,
+    PlayerScore,
+    Reservation,
+    SolarSystem,
+    nebula_of,
+)
+from universe.views import scan_progress, scan_state
 
 from .helpers import fixture_text
 
@@ -24,6 +35,7 @@ TYPES = "galaxy_system_types_2026-12-09.txt"
 OWN = "galaxy_system_own_2026-12-10.txt"
 COMPACT = "galaxy_system_compact_2026-12-11.txt"
 GATE = "galaxy_stargate_2026-12-09.txt"
+NEBULA = "galaxy_system_nebula_2026-12-15.txt"
 PLAYERS = "highscore_players_2026-12-09.txt"
 ALLIANCES = "highscore_alliances_2026-12-09.txt"
 DIPLOMACY = "diplomacy_2026-12-09.txt"
@@ -89,6 +101,37 @@ def test_solar_system_parser():
     assert not record.warnings
 
 
+def test_solar_system_parser_nebula():
+    """A system in a nebula names it after the positions line; the effects text is not a planet."""
+    key, result = parse(NEBULA)
+    assert key == "galaxy_system"
+    (record,) = result.records
+    data = record.data
+    assert (data["galaxy"], data["system"], data["position_count"]) == (2, 114, 10)
+    assert data["center"] == "STELLARES SYSTEM"
+    assert data["features"] == ["Grüner Nebel"]
+    assert [p["planet_type"] for p in data["planets"]][:4] == ["Gesteinsplanet", "Raumverzerrung", "Nichts", "Nichts"]
+    assert not any(p["owner"] for p in data["planets"])
+    assert not record.warnings
+
+
+def test_solar_system_without_nebula_keeps_map_feature(member):
+    """Only the nebula of a system view is a feature; a plain system view keeps what the map said."""
+    key, result = parse(SYSTEM)
+    assert result.records[0].data["features"] == []
+    SolarSystem.objects.create(galaxy=3, system=42, feature="Gelber Nebel")
+    submit(fixture_text(SYSTEM), member)
+    system = SolarSystem.objects.get(galaxy=3, system=42)
+    assert system.feature == "Gelber Nebel" and system.center == "STELLARES SYSTEM"
+
+
+def test_nebula_of():
+    assert nebula_of("Grüner Nebel") == ("Grüner Nebel", "green")
+    assert nebula_of("Sternentor, Violetter Nebel") == ("Violetter Nebel", "violet")
+    assert nebula_of("Rosa Nebel") == ("Rosa Nebel", "other")
+    assert nebula_of("Sternentor") is None and nebula_of("") is None
+
+
 def test_solar_system_parser_ship_count_and_rank():
     """Own planet with stationed ships ("8", "1") and the alliance rank "(HC)" after the tag."""
     key, result = parse(OWN)
@@ -119,7 +162,7 @@ def test_solar_system_parser_compact_cells():
     (record,) = result.records
     data = record.data
     assert (data["galaxy"], data["system"], data["position_count"]) == (2, 17, 10)
-    assert data["center"] == "Zentralstern"
+    assert data["center"] == "STELLARES SYSTEM"  # "Zentralstern" is only the caption
     assert len(data["planets"]) == 10
     assert data["planets"][6] == {
         "position": 7,
@@ -404,6 +447,40 @@ def test_stargate_page_without_hint(member, member_client):
     body = member_client.get(reverse("system_detail", args=[gate.galaxy, gate.system])).content.decode()
     assert "Sternentor" in body
     assert "noch keine Daten" not in body
+
+
+def test_nebula_system_page(member, member_client):
+    submit(fixture_text(NEBULA), member)
+    system = SolarSystem.objects.get(galaxy=2, system=114)
+    assert system.feature == "Grüner Nebel" and system.nebula == ("Grüner Nebel", "green")
+    body = member_client.get(reverse("system_detail", args=[2, 114])).content.decode()
+    assert '<span class="badge nebula-green" title="Grüner Nebel">Gesteinsplanet</span>' in body
+    assert "nebula-green" not in body.split("Nichts")[0].rsplit("<tr", 1)[-1]  # nothing is no planet
+
+
+def test_scan_progress_map(member, member_client):
+    """Free planets that can be geo-scanned count; occupied ones and anomalies do not."""
+    submit(fixture_text(NEBULA), member)  # 2:114: six free planets that can be scanned
+    submit(fixture_text(SYSTEM), member)  # 3:42: home planet on 3, nine free planets
+    progress = scan_progress()
+    assert progress[(2, 114)] == [0, 6]
+    assert progress[(3, 42)] == [0, 9]  # the home planet does not count
+    body = member_client.get(reverse("universe_overview"), {"ansicht": "scans"}).content.decode()
+    grid = body.split('<div class="tm-legend')[0]
+    assert 'class="sys age-old' in grid and "0/6 freie Planeten gescannt" in grid
+    assert "noch kein Geoscan" in body
+    assert "freie Planeten gescannt" not in member_client.get(reverse("universe_overview")).content.decode()
+
+
+def test_scan_state():
+    seen = SolarSystem(galaxy=1, system=1, discovered=True, scanned_at=timezone.now())
+    assert scan_state(seen, [3, 3]) == "age-fresh"
+    assert scan_state(seen, None) == "age-fresh"  # nothing to scan
+    assert scan_state(seen, [1, 3]) == "age-medium"
+    assert scan_state(seen, [0, 3]) == "age-old"
+    assert scan_state(None, [1, 1]) == "age-medium"  # geo scans, but no system view
+    assert scan_state(SolarSystem(discovered=True), None) == "known"
+    assert scan_state(None, None) == "unknown"
 
 
 def test_political_map(member_client, universe):

@@ -20,12 +20,16 @@
       <th>Besitzer</th>
       <th><a href="?{% query_with sort='age' page=None %}" hx-get="?{% query_with sort='age' page=None %}" hx-target="#scan-table" hx-push-url="true" {% if sort == 'age' %}class="sort-active"{% endif %}>Stand</a></th>
     </tr>
+    <tr class="column-filters" hx-get="{% url 'scan_list' %}" hx-include="#scan-filter" hx-target="#scan-table"
+        hx-push-url="true" hx-trigger="input delay:600ms">
+      {% for fields in form.column_filters %}<th{% if fields|length > 1 %} class="range"{% endif %}>{% for field in fields %}{{ field }}{% endfor %}</th>{% endfor %}
+    </tr>
   </thead>
   <tbody>
   {% for planet, rating, points in rows %}{% with scan=planet.latest_geoscan %}
     <tr>
       <td><a href="{{ planet.get_absolute_url }}">{{ planet.coords }}</a></td>
-      <td>{{ scan.planet_type|default:"–" }}</td>
+      <td>{% include "universe/_planet_type.html" with type=scan.planet_type nebula=planet.nebula %}</td>
       <td class="num">{% if scan.life_conditions is not None %}{{ scan.life_conditions|de_number }} %{% else %}–{% endif %}</td>
       <td><span class="badge rating-{{ rating.0 }}">{{ rating.1 }}</span></td>
       {% include "scans/_score.html" %}

@@ -1,0 +1,1 @@
+{% comment %}Planet type, marked with the colour of the system's nebula. Expects: type, nebula ((name, colour) or None).{% endcomment %}{% if nebula and type and type != "Nichts" %}<span class="badge nebula-{{ nebula.1 }}" title="{{ nebula.0 }}">{{ type }}</span>{% else %}{{ type|default:"–" }}{% endif %}

@@ -37,7 +37,41 @@ def age_bucket(dt, site) -> str:
 
 # Political map: a system takes the colour of its most important relation.
 POLITICAL_ORDER = ["war", "own", "ally", "nap", "neutral"]
-OVERVIEW_MODES = [("alter", "Alter"), ("politik", "Diplomatie")]
+OVERVIEW_MODES = [("alter", "Alter"), ("scans", "Scanfortschritt"), ("politik", "Diplomatie")]
+
+# Body types that offer "Geosondierung" in the system view (as of 2026-12-15). Types seen in any
+# geo scan count as well, so a new planet type needs no change here once someone has scanned one.
+SCANNABLE_TYPES = {"Gesteinsplanet", "Eisplanet", "Gasriese", "Asteroidenfeld"}
+
+
+def scan_progress():
+    """(galaxy, system) -> [scanned, total] over the free planets that can be geo-scanned."""
+    scannable = SCANNABLE_TYPES | set(
+        Planet.objects.filter(latest_geoscan__isnull=False).values_list("latest_geoscan__planet_type", flat=True)
+    )
+    progress = defaultdict(lambda: [0, 0])
+    rows = Planet.objects.filter(Q(occupation__isnull=True) | Q(occupation__owner__isnull=True)).values_list(
+        "galaxy", "system", "planet_type", "latest_geoscan"
+    )
+    for galaxy, system, planet_type, scan in rows:
+        if scan is None and planet_type not in scannable:
+            continue
+        entry = progress[(galaxy, system)]
+        entry[1] += 1
+        entry[0] += scan is not None
+    return progress
+
+
+def scan_state(obj, progress) -> str:
+    """Map colour for the scan progress: all free planets scanned, some, none; or not seen yet."""
+    done, total = progress or (0, 0)
+    if obj is not None and obj.scanned_at:
+        if done >= total:
+            return "age-fresh"
+        return "age-medium" if done else "age-old"
+    if done:
+        return "age-medium"  # geo scans without a system view: the total is not known
+    return "known" if obj is not None and obj.discovered else "unknown"
 
 
 def political_state(flags, colonies) -> str:
@@ -67,6 +101,7 @@ def universe_overview(request):
             flags[(g, s)].add(status)
     reserved = set(Reservation.objects.active().values_list("planet__galaxy", "planet__system"))
     geoscanned = set(Planet.objects.filter(latest_geoscan__isnull=False).values_list("galaxy", "system"))
+    progress = scan_progress() if mode == "scans" else {}
 
     planet_max = dict(Planet.objects.values_list("galaxy").annotate(top=Max("system")))
     known = {g.number: g for g in Galaxy.objects.all()}
@@ -94,6 +129,9 @@ def universe_overview(request):
                 counts["discovered"] += 1
             else:
                 state = "unknown"
+            if mode == "scans":
+                state = scan_state(obj, progress.get(key))
+                counts[state.replace("-", "_")] += 1
             cells.append(
                 {
                     "number": number,
@@ -104,6 +142,7 @@ def universe_overview(request):
                     "flags": sorted(flags.get(key, ())),
                     "reserved": key in reserved,
                     "geo": key in geoscanned,
+                    "progress": progress.get(key),
                 }
             )
         galaxies.append({"number": galaxy, "cells": cells, "counts": counts, "size": top, "info": info})
