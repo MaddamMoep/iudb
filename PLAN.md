@@ -203,9 +203,11 @@ IceUniverse allows sitting; check the game rules first.
 Clear round data (owners, scans, owned marks) while keeping members and settings. Only if
 IceUniverse gets rounds.
 
+## Done
+
 ### Hosting guide and first release
 
-- **Status:** in progress (guide and release preparation done; tag and GitHub release pending)
+- **Status:** done (9a70063, released as v0.1.0 on 2026-12-15)
 - **Source:** maintainer, 2026-12-15
 - **Area:** `docs/hosting.md`, `CHANGELOG.md`, `.github/workflows/release.yml`, `compose.yaml`
 
@@ -224,14 +226,11 @@ Done (2026-12-15):
   (`IUDB_IMAGE_TAG`, default `latest`); `--build` still builds from source.
 - The footer shows the running version with a link to its release notes.
 
-Still open:
+Released (2026-12-15): tag `v0.1.0`, GitHub pre-release with notes from the CHANGELOG, image
+`ghcr.io/n4cer/iudb:0.1.0` (public, anonymous pull works).
 
-- Tag `v0.1.0`, publish the GitHub release (pre-release while the game is in alpha) and make
-  the ghcr.io package public after the first push.
-- Release routine for later versions: bump `version` in `pyproject.toml`, add a CHANGELOG
-  entry, tag.
-
-## Done
+Release routine for later versions: bump `version` in `pyproject.toml`, add a CHANGELOG entry,
+wait for green CI, tag `vX.Y.Z`, create the GitHub release.
 
 ### Data growth and retention
 
