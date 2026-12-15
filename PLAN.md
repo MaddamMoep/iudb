@@ -10,8 +10,8 @@ Status values: `idea` (not yet evaluated), `open` (agreed, not started), `in pro
 
 ### Data growth and retention
 
-- **Status:** in progress (implemented and deployed 2026-12-11, cron job running; off-server copies
-  and `VACUUM` open)
+- **Status:** in progress (implemented, deployed and backed up off-server; only a review of the
+  retention periods in mid-January 2027 is left)
 - **Source:** maintainer, 2026-12-11, after checking the production database
 - **Area:** `ingest` (`Paste`), `core/cleanup.py`, `manage.py cleanup` / `backup`, `docs/operations.md`
 
@@ -33,17 +33,30 @@ Done (2026-12-11):
   the day's last value after 30 days. Periods are settings (`IUDB_KEEP_*`, `0` = keep forever).
 - `manage.py backup` for SQLite: daily file in `/data/backups`, keeps 14.
 - Metrics `iudb_database_bytes` and `iudb_last_backup_timestamp_seconds`.
-
-Still open:
-
 - Checked 2026-12-13: the daily cron job runs on the server since 2026-12-11 (03:30,
   `backup && cleanup`, log in `~/backup/iudb-cron.log`). Backups of 11, 12 and 13 December exist
   in `/data/backups`; `cleanup` ran without errors and has deleted nothing yet.
-- Copy backups off the server: they lie in the same Docker volume as the database.
-- Run `VACUUM` once (short downtime, best together with a deploy); the database is still
-  4.4 MB.
-- Check later whether the retention periods fit, and whether `economy_planetstatus` (one row per
-  paste with a status sidebar) or tech item revisions need thinning too.
+
+Done (2026-12-15), after a second production check (5.4 MB, 552 pastes, of which 2.9 MB raw
+texts; about 270 KB a day):
+
+- Off-server copies already exist: the host's nightly `vserver-backup` (systemd timer, 03:39,
+  after iudb's own backup) dumps iudb with `sqlite3.backup()` and stores it with borg on the
+  Hetzner Storage Box (7 daily, 4 weekly, 6 monthly archives). The run of 2026-12-15 succeeded
+  in all steps, `dump_iudb` included. Set up and documented outside this repo
+  (`~/my-observability/backup/` on the host).
+- `VACUUM` dropped: the free list is empty, the space freed by compression has been reused.
+  `VACUUM INTO` on a copy gave 5.49 → 5.37 MB, not worth a downtime.
+- `economy_planetstatus` (387 rows, 390 KB, about 1 KB per paste) is thinned by the new cleanup
+  task `planet_status` to the day's last snapshot per member and planet after 30 days
+  (`IUDB_PLANET_STATUS_FULL_DAYS`); the pages only read the newest snapshot.
+- Tech item revisions stay: they are only written when an item changes (801 rows, 92 KB) and
+  are shown as the change history.
+
+Still open:
+
+- Mid-January 2027, when the first scores and planet status snapshots are older than 30 days:
+  check in `~/backup/iudb-cron.log` what `cleanup` deletes, and whether the periods fit.
 
 ### Review the geo scan rating
 

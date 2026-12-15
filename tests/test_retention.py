@@ -15,6 +15,7 @@ from django.utils import timezone
 from django.utils.html import escape
 
 from accounts.models import AuditEvent
+from economy.models import PlanetStatus
 from ingest.models import COMPRESS_MIN_BYTES, Paste, text_hash
 from ingest.services import process, submit
 from tests.helpers import fixture_text
@@ -181,6 +182,48 @@ def test_cleanup_thins_old_scores_to_one_per_day(settings):
 
 
 @pytest.mark.django_db
+def test_cleanup_thins_old_planet_status_to_one_per_day(member, make_user, settings):
+    settings.IUDB_PLANET_STATUS_FULL_DAYS = 30
+    other = make_user("SpielerB")
+    now = timezone.now()
+    old_day = timezone.localtime(now - timedelta(days=40)).replace(hour=10, minute=0, second=0, microsecond=0)
+
+    def snapshot(user, seen_at, position=1, amount=0):
+        paste = Paste.objects.create(raw_text=f"status {seen_at} {position}", submitted_by=user)
+        status = PlanetStatus.objects.create(
+            user=user,
+            galaxy=1,
+            system=2,
+            position=position,
+            resources={"eis": {"amount": amount}},
+            seen_at=seen_at,
+            paste=paste,
+        )
+        PlanetStatus.mark_latest(1, 2, position)
+        return status
+
+    for hours in (0, 2, 5):  # three pastes on one old day
+        snapshot(member, old_day + timedelta(hours=hours), amount=hours)
+    snapshot(member, old_day, position=3)  # another planet on that day
+    snapshot(other, old_day + timedelta(hours=1))  # another member, same planet and day
+    only_old_planet = snapshot(member, old_day + timedelta(hours=1), position=4)  # newest of planet 4
+    recent = timezone.localtime(now - timedelta(days=2)).replace(hour=10, minute=0, second=0, microsecond=0)
+    for hours in (0, 1):
+        snapshot(member, recent + timedelta(hours=hours))
+
+    assert "2 gelöscht" in _run("cleanup", "--only", "planet_status")
+    old_mine = PlanetStatus.objects.filter(user=member, position=1, seen_at__lt=now - timedelta(days=30))
+    assert [s.resources["eis"]["amount"] for s in old_mine] == [5]  # the day's last snapshot stays
+    assert PlanetStatus.objects.filter(user=other).count() == 1
+    assert PlanetStatus.objects.filter(position=3).count() == 1
+    assert PlanetStatus.objects.get(pk=only_old_planet.pk).is_latest
+    assert PlanetStatus.objects.filter(seen_at__gte=recent).count() == 2
+    assert PlanetStatus.objects.filter(position=1, is_latest=True).get().seen_at == recent + timedelta(hours=1)
+    assert Paste.objects.count() == 8  # pastes are never deleted
+    assert "0 gelöscht" in _run("cleanup", "--only", "planet_status")  # idempotent
+
+
+@pytest.mark.django_db
 def test_cleanup_never_touches_pastes(member, settings):
     settings.IUDB_KEEP_AUDIT_DAYS = 1
     paste = Paste.objects.create(raw_text="alt", submitted_by=member)
@@ -192,7 +235,7 @@ def test_cleanup_never_touches_pastes(member, settings):
 @pytest.mark.django_db
 def test_cleanup_list_and_unknown_task():
     out = _run("cleanup", "--list")
-    for key in ("audit", "login_log", "scores", "sessions"):
+    for key in ("audit", "login_log", "planet_status", "scores", "sessions"):
         assert key in out
     with pytest.raises(CommandError, match="Unbekannte Aufgabe"):
         _run("cleanup", "--only", "gibtsnicht")

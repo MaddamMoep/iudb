@@ -134,6 +134,8 @@ IUDB_KEEP_AUDIT_DAYS = int(env("IUDB_KEEP_AUDIT_DAYS", "365"))
 IUDB_KEEP_LOGIN_LOG_DAYS = int(env("IUDB_KEEP_LOGIN_LOG_DAYS", "90"))
 # Player scores older than this are thinned to the last value per player, category and day.
 IUDB_SCORE_FULL_DAYS = int(env("IUDB_SCORE_FULL_DAYS", "30"))
+# Planet status snapshots older than this are thinned to the last one per member, planet and day.
+IUDB_PLANET_STATUS_FULL_DAYS = int(env("IUDB_PLANET_STATUS_FULL_DAYS", "30"))
 # SQLite backups made by manage.py backup: directory and number of files to keep.
 IUDB_BACKUP_DIR = Path(env("IUDB_BACKUP_DIR", DATA_DIR / "backups"))
 IUDB_BACKUP_KEEP = int(env("IUDB_BACKUP_KEEP", "14"))

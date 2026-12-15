@@ -111,15 +111,17 @@ every member pastes API exports daily. All three databases cope with that easily
   |---|---|---|
   | `audit`: audit log entries (**Protokoll**) | older than 365 days | `IUDB_KEEP_AUDIT_DAYS` |
   | `login_log`: login logs and old failed attempts (django-axes) | older than 90 days | `IUDB_KEEP_LOGIN_LOG_DAYS` |
+  | `planet_status`: planet status snapshots (one per paste with the status sidebar) | thinned to the day's last one per member and planet after 30 days | `IUDB_PLANET_STATUS_FULL_DAYS` |
   | `scores`: player score history | thinned to the day's last value after 30 days | `IUDB_SCORE_FULL_DAYS` |
   | `sessions`: expired sessions | always | – |
 
   `--dry-run` only counts, `--only audit scores` limits the tasks, `--list` shows them. Other
   apps add tasks in `<app>/cleanup.py` with `@cleanup_task` (see `core/cleanup.py`).
-- Everything else (scans, tech tree, planet status, orders, reservations) is current data or
-  small and stays until it is deleted in the app.
-- SQLite reuses freed space but does not shrink the file. To shrink it once (for example after
-  the first `cleanup` on a large database), make a backup, then:
+- Everything else (scans, tech tree, orders, reservations) is current data or small and stays
+  until it is deleted in the app. Tech item revisions are only written when an item changes, so
+  they grow with the game, not with the number of pastes.
+- SQLite reuses freed space but does not shrink the file. `VACUUM` only pays off after a large
+  deletion (`pragma freelist_count` shows the free pages). To shrink it, make a backup, then:
 
   ```bash
   docker compose stop web
