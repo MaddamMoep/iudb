@@ -93,7 +93,9 @@ def treasury(request):
     )
     # Newest tax statement per member who pasted the page.
     statements: dict[int, TreasurySnapshot] = {}
-    for snapshot in TreasurySnapshot.objects.filter(user__isnull=False, income__isnull=False).select_related("user"):
+    for snapshot in TreasurySnapshot.objects.filter(
+        Q(income__isnull=False) | Q(period_start__isnull=False), user__isnull=False
+    ).select_related("user"):
         statements.setdefault(snapshot.user_id, snapshot)
     context = {
         "latest": latest,

@@ -50,10 +50,10 @@
 
 {% if statements %}
 <h3>Steuerabrechnung je Mitglied</h3>
-<p class="muted"><small>Aus „Meine Steuerabrechnung“: Jedes Mitglied sieht im Spiel nur die eigene, daher erscheint hier nur, wer die Seite selbst eingefügt hat.</small></p>
+<p class="muted"><small>Aus „Meine Steuerabrechnung“ und „Meine Steuerhistorie“: Jedes Mitglied sieht im Spiel nur die eigene, daher erscheint hier nur, wer die Seite selbst eingefügt hat.</small></p>
 <div class="table-scroll">
 <table class="compact striped">
-  <thead><tr><th>Mitglied</th><th>Steuerperiode</th><th>Nächste Abrechnung</th><th class="num">Erfasstes Einkommen</th><th class="num">Steuer voraussichtlich</th><th>Stand</th></tr></thead>
+  <thead><tr><th>Mitglied</th><th>Steuerperiode</th><th>Nächste Abrechnung</th><th class="num">Erfasstes Einkommen</th><th class="num">Steuer voraussichtlich</th><th>Letzte Abrechnung</th><th>Stand</th></tr></thead>
   <tbody>
   {% for statement in statements %}
     <tr>
@@ -62,6 +62,7 @@
       <td><small>{{ statement.next_settlement|date:"d.m.Y H:i"|default:"–" }}</small></td>
       <td class="num">{{ statement.income|de_amount:2 }}</td>
       <td class="num">{{ statement.expected_tax|de_amount:2 }}</td>
+      <td>{% with last=statement.last_settlement %}{% if last %}<small>{{ last.at|date:"d.m.Y" }}:</small> {{ last.amount|de_amount:2 }}{% if last.status %} <small class="muted">({{ last.status }}{% if last.due is not None and last.due != last.amount %}, fällig {{ last.due|de_amount:2 }}{% endif %})</small>{% endif %}{% else %}–{% endif %}{% endwith %}</td>
       <td class="{{ statement.seen_at|age_class }}"><small>{{ statement.seen_at|date:"d.m. H:i" }}</small></td>
     </tr>
   {% endfor %}

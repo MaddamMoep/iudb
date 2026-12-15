@@ -1,0 +1,381 @@
+IceUniverse Pinguin-Logo
+◈ KOMMANDOZENTRALE
+
+🚪 Logout
+
+♙
+Mein Profil
+SpielerM · Profil bearbeiten
+KOMMANDO
+AKTIVER PLANET
+
+[3:42:3] Homeworld
+1 eigene Planeten
+
+◈
+Heimatwelt
+Homeworld
+
+▦
+Gebäude
+Planeten ausbauen
+
+▥
+Wirtschaft
+Produktion & Verbrauch
+
+⌬
+Forschung
+Technologien entwickeln
+
+♛
+Herrscherinfo
+Staatsform & Genetik
+
+△
+Werft
+Schiffe konstruieren
+
+✦
+Flotte
+Einheiten verwalten
+UNIVERSUM
+
+◎
+Galaxie
+Universum erkunden
+
+🏆
+Rangliste
+Gesamt · Gebäude · Forschung
+
+◇
+Allianzen
+Diplomatie & Gemeinschaft
+
+✧
+IU News
+Ereignisse im Universum
+
+✉
+Nachrichten
+Kommunikation
+☷
+Forum
+IceUniverse Community
+Discord
+Chat & Community
+
+📖
+Starthilfe
+Mission Eiszeit · 10 Kapitel
+PLANETENSTATUS
+⛓️ Eisen(+590/h)
+811
+🔩 Stahl(+200/h)
+58
+🧪 Chemie(+155/h)
+686
+🔷 VV4A(0/h)
+1
+👥 Bevölkerung(0/h)
+2750
+Frei: 235 / Gesamt: 2750 / Maximal: 2750
+😊 Zufriedenheit(0,00/h)
+95,21 %
+🧊 Eis98,78% Eisdichte(+18,1/h)
+1432
+💧 Wasser(0/h)
+612
+⚡ Energie(+233/h)
+7557
+💰 Credits(−2,2/h)
+26393
+🔬 Forschungspunkte
+487,31 FP/h
+🧪 KIS-01 (Systemkolonieschiff)
+120,3 / 40.000 FP
+LAGER
+🧪 Chemie 45.000
+🧊💧 Eis/Wasser 5.000
+⚡ Energie 45.000
+BUNKER
+⛓️ Eisen 500
+🔩 Stahl 250
+🔷 VV4A 0
+🧪 Chemie 500
+🧊💧 Eis/Wasser 500
+⚡ Energie 500
+👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+ICEUNIVERSE · DIPLOMATIE
+Allianzen
+Gemeinsam stärker im Universum.
+
+↻ Aktualisieren
+Übersicht
+Nachrichten
+Diplomatie
+Allianzkasse
+Verwaltung
+Verzeichnis
+ALLIANZFINANZEN
+Allianzkasse
+Gemeinsame Credits für eure Allianz.
+
+↻ Aktualisieren
+Aktueller Kassenstand
+20.051,495753 Credits
+Credits einzahlen
+Betrag
+z. B. 500
+Einzahlen
+Allianzsteuer
+Aktualisieren
+Steuermodell
+Einkommenssteuer
+Steuersatz
+1 %
+Intervall
+Wöchentlich
+Meine Steuerabrechnung
+Steuermodell
+Einkommenssteuer
+Steuersatz
+1 %
+Intervall
+Wöchentlich
+Beginn der Steuerperiode
+14.12.26, 20:35
+Nächste Abrechnung
+21.12.26, 20:35
+Bisher erfasstes Einkommen
+– Credits
+Meine Steuerhistorie
+14.12.26, 20:35
+Einkommenssteuer
+Bezahlt
+147,804306 Credits
+Fällig: 147,804306 Credits
+Transaktionshistorie
+Allianzsteuer
+SpielerF
+14.12.26, 20:36
++140,169166
+Stand: 20.051,495753
+Allianzsteuer
+SpielerI
+14.12.26, 20:36
++28,328521
+Stand: 19.911,326587
+Allianzsteuer
+SpielerJ
+14.12.26, 20:36
++32,562399
+Stand: 19.882,998066
+Allianzsteuer
+SpielerK
+14.12.26, 20:36
++144,644634
+Stand: 19.850,435667
+Allianzsteuer
+SpielerE
+14.12.26, 20:36
++127,983259
+Stand: 19.705,791033
+Allianzsteuer
+SpielerC
+14.12.26, 20:36
++153,74185
+Stand: 19.577,807774
+Allianzsteuer
+SpielerL
+14.12.26, 20:36
++164,326414
+Stand: 19.424,065924
+Allianzsteuer
+SpielerN
+14.12.26, 20:36
++65,028402
+Stand: 19.259,73951
+Allianzsteuer
+SpielerH
+14.12.26, 20:36
++82,682963
+Stand: 19.194,711108
+Allianzsteuer
+SpielerG
+14.12.26, 20:36
++43,510227
+Stand: 19.112,028145
+Allianzsteuer
+SpielerD
+14.12.26, 20:36
++622,217002
+Stand: 19.068,517918
+Allianzsteuer
+SpielerM
+14.12.26, 20:35
++147,804306
+Stand: 18.446,300916
+Allianzsteuer
+SpielerB
+14.12.26, 20:35
++189,259109
+Stand: 18.298,49661
+Allianzsteuer
+SpielerA
+14.12.26, 20:35
++109,237491
+Stand: 18.109,237501
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,00001
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,000009
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,000008
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,000007
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,000006
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,000005
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,000004
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,000003
+Einzahlung
+SpielerA
+11.12.26, 02:01
++0,000001
+Stand: 18.000,000002
+Einzahlung
+SpielerA
+11.12.26, 02:00
++0,000001
+Stand: 18.000,000001
+Einzahlung
+SpielerB
+10.12.26, 19:36
++5.000
+Stand: 18.000
+Einzahlung
+SpielerC
+10.12.26, 14:51
++654,3211
+Stand: 13.000
+Einzahlung
+SpielerA
+08.12.26, 20:02
++0,6779
+Stand: 12.345,6789
+Einzahlung
+SpielerA
+08.12.26, 20:01
++0,001
+Stand: 12.345,001
+Einzahlung
+SpielerA
+08.12.26, 20:00
++345
+Stand: 12.345
+Einzahlung
+SpielerB
+08.12.26, 16:57
++1.000
+Stand: 12.000
+Einzahlung
+SpielerD
+07.12.26, 20:35
++1
+Stand: 11.000
+Einzahlung
+SpielerE
+07.12.26, 12:04
++1.000
+Stand: 10.999
+Einzahlung
+SpielerA
+06.12.26, 22:55
++499
+Stand: 9.999
+Einzahlung
+SpielerC
+06.12.26, 13:14
++1.000
+Stand: 9.500
+Einzahlung
+SpielerF
+05.12.26, 19:06
++500
+Stand: 8.500
+Einzahlung
+SpielerG
+05.12.26, 14:41
++200
+Stand: 8.000
+Einzahlung
+SpielerE
+05.12.26, 13:24
++1.000
+Stand: 7.800
+Einzahlung
+SpielerH
+03.12.26, 17:46
++100
+Stand: 6.800
+Einzahlung
+SpielerH
+03.12.26, 17:45
++100
+Stand: 6.700
+Einzahlung
+SpielerF
+02.12.26, 21:04
++200
+Stand: 6.600
+Einzahlung
+SpielerC
+02.12.26, 21:02
++200
+Stand: 6.400
+Einzahlung
+SpielerG
+02.12.26, 17:48
++200
+Stand: 6.200
+Einzahlung
+SpielerD
+24.11.26, 20:05
++5.000
+Stand: 6.000
+Einzahlung
+SpielerD
+22.11.26, 20:23
++1.000
+Stand: 1.000

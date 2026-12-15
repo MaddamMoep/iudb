@@ -1,6 +1,7 @@
 """Resources and production per member and planet from the sidebar of pasted game pages, and the
 alliance treasury."""
 
+from datetime import datetime
 from decimal import Decimal
 
 from django.conf import settings
@@ -104,6 +105,21 @@ class TreasurySnapshot(models.Model):
         if self.income is None or self.tax_rate is None or "einkommen" not in self.tax_model.lower():
             return None
         return self.income * Decimal(str(self.tax_rate)) / 100
+
+    @property
+    def last_settlement(self) -> dict | None:
+        """Newest entry of "Meine Steuerhistorie", with ``at`` as datetime and amounts as Decimal."""
+        history = self.extra.get("tax_history") or []
+        # Pastes parsed before parser version 2 kept the history as plain lines.
+        if not history or not isinstance(history[0], dict):
+            return None
+        entry = history[0]
+        return {
+            **entry,
+            "at": datetime.fromisoformat(entry["at"]) if entry.get("at") else None,
+            "amount": Decimal(entry["amount"]) if entry.get("amount") else None,
+            "due": Decimal(entry["due"]) if entry.get("due") else None,
+        }
 
 
 class TreasuryTransaction(models.Model):

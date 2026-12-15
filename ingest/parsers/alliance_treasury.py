@@ -23,13 +23,20 @@ Layout (as of 2026-12-14)::
     Bisher erfasstes Einkommen
     14.816,925385 Credits
     Meine Steuerhistorie
-    Noch keine Steuerabrechnungen vorhanden.
+    14.12.26, 20:35
+    Einkommenssteuer
+    Bezahlt
+    147,804306 Credits
+    Fällig: 147,804306 Credits
     Transaktionshistorie
     Einzahlung
     SpielerA
     11.12.26, 02:01
     +0,000001
     Stand: 18.000,00001
+
+The tax history is empty ("Noch keine Steuerabrechnungen vorhanden.") until the first
+settlement; each settlement starts with its date (as of 2026-12-15).
 
 Amounts have up to six decimals and always use the German format, so they are read as
 ``Decimal`` and passed on as strings. Transactions are listed newest first; each one carries the
@@ -47,6 +54,8 @@ from .util import DATETIME_RE, clean_lines, parse_datetime, parse_money, parse_p
 
 AMOUNT_RE = re.compile(r"^[+\-−]\s*\d[\d.]*(?:,\d+)?$")
 BALANCE_RE = re.compile(r"^Stand\s*:?\s*(?P<value>.+)$", re.IGNORECASE)
+DUE_RE = re.compile(r"^Fällig\s*:?\s*(?P<value>.+)$", re.IGNORECASE)
+CREDITS_RE = re.compile(r"^[+\-−]?\s*\d[\d.]*(?:,\d+)?\s*Credits$", re.IGNORECASE)
 SKIP_LINES = {"aktualisieren", "↻ aktualisieren"}
 NO_TAX_HISTORY = "noch keine steuerabrechnungen vorhanden."
 
@@ -125,6 +134,49 @@ def _transactions(lines: list[str]) -> list[dict]:
     return transactions
 
 
+def _tax_history(lines: list[str]) -> tuple[list[dict], list[str]]:
+    """Settlements from "Meine Steuerhistorie", newest first as on the page.
+
+    Each one: date, tax model, status ("Bezahlt"), amount in credits, "Fällig: … Credits".
+    Lines that fit none of these go into the entry's ``extra``; lines before the first date are
+    returned as unknown.
+    """
+    entries: list[dict] = []
+    unknown: list[str] = []
+    for line in lines:
+        if line.lower() == NO_TAX_HISTORY:
+            continue
+        if DATETIME_RE.fullmatch(line):
+            moment = parse_datetime(line)
+            entries.append(
+                {
+                    "at": moment.isoformat() if moment else None,
+                    "model": "",
+                    "status": "",
+                    "amount": None,
+                    "due": None,
+                    "extra": [],
+                }
+            )
+            continue
+        if not entries:
+            unknown.append(line)
+            continue
+        entry = entries[-1]
+        due = DUE_RE.match(line)
+        if due:
+            entry["due"] = _money(due.group("value"))
+        elif CREDITS_RE.match(line) and entry["amount"] is None:
+            entry["amount"] = _money(line)
+        elif not entry["model"]:
+            entry["model"] = line
+        elif not entry["status"]:
+            entry["status"] = line
+        else:
+            entry["extra"].append(line)
+    return entries, unknown
+
+
 def _check_chain(balance: str | None, transactions: list[dict]) -> list[str]:
     """Each balance must be the previous one plus the amount; the newest equals the treasury."""
     warnings = []
@@ -146,7 +198,7 @@ def _check_chain(balance: str | None, transactions: list[dict]) -> list[str]:
 class AllianceTreasuryParser(Parser):
     key = "alliance_treasury"
     label = "Allianzkasse"
-    version = 1
+    version = 2
 
     def recognize(self, text: str) -> float:
         if re.search(r"^\s*Aktueller Kassenstand\s*$", text, re.MULTILINE) and "Transaktionshistorie" in text:
@@ -177,12 +229,14 @@ class AllianceTreasuryParser(Parser):
         own_tax = None
         if own_at is not None:
             own_tax = _pairs(lines[own_at + 1 : history_at or transactions_at], OWN_TAX_LABELS, extra)
-        tax_history: list[str] = []
+        tax_history: list[dict] = []
         if history_at is not None:
-            block = lines[history_at + 1 : transactions_at]
-            tax_history = [line for line in block if line.lower() != NO_TAX_HISTORY]
-            if tax_history:
-                warnings.append("Die Steuerhistorie wird noch nicht ausgewertet; der Text bleibt gespeichert.")
+            tax_history, unknown = _tax_history(lines[history_at + 1 : transactions_at])
+            if unknown:
+                extra["Steuerhistorie"] = unknown
+                warnings.append("Unbekannte Zeilen in der Steuerhistorie; der Text bleibt gespeichert.")
+            if any(entry["amount"] is None or entry["extra"] for entry in tax_history):
+                warnings.append("Eine Steuerabrechnung ist nicht vollständig lesbar.")
         transactions = _transactions(lines[transactions_at + 1 :]) if transactions_at is not None else []
         warnings.extend(_check_chain(balance, transactions))
 

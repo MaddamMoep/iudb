@@ -20,6 +20,7 @@ from .helpers import fixture_text
 pytestmark = pytest.mark.django_db
 
 TREASURY = "alliance_treasury_2026-12-14.txt"
+WITH_TAX = "alliance_treasury_2026-12-15.txt"
 
 
 def _parse(text):
@@ -103,13 +104,37 @@ def test_withdrawal_and_entry_without_member():
     assert any("Kassenstand passt nicht" in warning for warning in record.warnings)
 
 
+def test_tax_history_and_tax_transactions():
+    record = _parse(fixture_text(WITH_TAX))
+    data = record.data
+    assert record.warnings == []
+    assert data["balance"] == "20051.495753"
+    assert data["own_tax"]["income"] is None  # "– Credits" at the start of a period
+    assert data["own_tax"]["period_start"].startswith("2026-12-14T20:35")
+    (settlement,) = data["tax_history"]
+    assert settlement["at"].startswith("2026-12-14T20:35")
+    assert (settlement["model"], settlement["status"]) == ("Einkommenssteuer", "Bezahlt")
+    assert (settlement["amount"], settlement["due"], settlement["extra"]) == ("147.804306", "147.804306", [])
+    transactions = data["transactions"]
+    assert len(transactions) == 44
+    taxes = [t for t in transactions if t["kind"] == "Allianzsteuer"]
+    assert len(taxes) == 14 and all(t["member"] for t in taxes)
+    assert {"member": "SpielerM", "amount": "147.804306"}.items() <= next(
+        t for t in taxes if t["member"] == "SpielerM"
+    ).items()
+    # the older 30 entries are the same as in the copy from the day before
+    assert transactions[14:] == _parse(fixture_text(TREASURY)).data["transactions"]
+
+
 def test_unknown_tax_history_is_kept():
     text = fixture_text(TREASURY).replace(
-        "Noch keine Steuerabrechnungen vorhanden.", "Abrechnung 14.12.26\n148 Credits"
+        "Noch keine Steuerabrechnungen vorhanden.", "Abrechnung folgt\n14.12.26, 20:35\nEinkommenssteuer\nBezahlt"
     )
     record = _parse(text)
-    assert record.data["tax_history"] == ["Abrechnung 14.12.26", "148 Credits"]
+    assert record.data["extra"]["Steuerhistorie"] == ["Abrechnung folgt"]
+    assert record.data["tax_history"][0]["amount"] is None
     assert any("Steuerhistorie" in warning for warning in record.warnings)
+    assert any("nicht vollständig lesbar" in warning for warning in record.warnings)
 
 
 # --- storing ------------------------------------------------------------------------------------
@@ -181,6 +206,18 @@ def test_treasury_page(member_client, member):
     assert "14.816,93" in content and "148,17" in content
     totals = {row["member_name"]: row["total"] for row in response.context["members"]}
     assert totals["SpielerB"] == Decimal("6000") and totals["SpielerA"] == Decimal("844.67891")
+
+
+def test_treasury_page_with_tax_settlement(member_client, member):
+    submit(fixture_text(TREASURY), member)
+    submit(fixture_text(WITH_TAX), member)
+    response = member_client.get(reverse("treasury"))
+    (statement,) = response.context["statements"]
+    assert statement.income is None and statement.expected_tax is None
+    assert statement.last_settlement["amount"] == Decimal("147.804306")
+    content = response.content.decode()
+    assert "20.051,495753 Credits" in content and "147,80" in content and "Bezahlt" in content
+    assert TreasuryTransaction.objects.count() == 44
 
 
 def test_guests_do_not_see_the_treasury(client, guest):

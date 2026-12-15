@@ -319,9 +319,10 @@ Parser `alliance_treasury` for Allianzen → Allianzkasse (copy from 2026-12-14)
 alliance tax (Einkommenssteuer, rate, interval) and the submitter's own tax statement per paste;
 transactions once each (key over time, kind, member, amount and balance). The page shows the
 balance, totals per member, each member's newest tax statement with the expected tax, and the
-newest 200 transactions. Open: the tax history ("Meine Steuerhistorie") was still empty; entries
-are kept as text with a warning until a copy with settlements exists. Withdrawals and entries
-without a member are parsed but not yet seen in a real copy.
+newest 200 transactions. Since 2026-12-15 (copy with the first settlement, parser version 2) the
+tax history ("Meine Steuerhistorie") is parsed: date, model, status, amount and amount due per
+settlement; the page shows each member's last settlement. Open: withdrawals and entries without a
+member are parsed but not yet seen in a real copy; how an unpaid settlement looks is unknown.
 
 ### Play style in the member list
 
