@@ -35,10 +35,31 @@ from .base import ParsedRecord, Parser, ParseResult, register
 from .util import clean_lines, parse_coords, parse_float, parse_int, parse_percent
 
 RATE_RE = re.compile(r"^(?P<head>.*?)\((?P<rate>[^()]*)/h\)$")
-PERCENT_TAIL_RE = re.compile(r"\d[\d.,]*\s*%.*$")
-STORE_RE = re.compile(r"^[^A-Za-zÄÖÜäöüß]*(?P<name>[A-Za-zÄÖÜäöüß][\wÄÖÜäöüß/ .]*?)\s+(?P<value>∞|[\d.,]+)$")
+# The name ends with a non-space character, so it cannot compete with "\s+" for spaces (no ReDoS).
+STORE_RE = re.compile(
+    r"^[^A-Za-zÄÖÜäöüß]*(?P<name>[A-Za-zÄÖÜäöüß](?:[\wÄÖÜäöüß/ .]*[\wÄÖÜäöüß/.])?)\s+(?P<value>∞|[\d.,]+)$"
+)
 POPULATION_RE = re.compile(r"Frei:\s*([\d.,]+)\s*/\s*Gesamt:\s*([\d.,]+)\s*/\s*Maximal:\s*([\d.,]+)", re.IGNORECASE)
-PERCENT_RE = re.compile(r"([\d.,]+)\s*%")
+NUMBER_CHARS = frozenset("0123456789.,")
+
+
+def _find_percent(text: str) -> tuple[int, str] | None:
+    """The first "<number> %" in ``text`` as (start index, number), e.g. "Eis0,7% Eisabbau" -> (3, "0,7").
+
+    A linear scan instead of a regex search, which backtracks polynomially on long digit runs.
+    """
+    pos = text.find("%")
+    while pos != -1:
+        end = pos
+        while end > 0 and text[end - 1].isspace():
+            end -= 1
+        start = end
+        while start > 0 and text[start - 1] in NUMBER_CHARS:
+            start -= 1
+        if start < end:
+            return start, text[start:end]
+        pos = text.find("%", pos + 1)
+    return None
 
 
 def _number(text: str) -> float | None:
@@ -81,12 +102,12 @@ def parse_status(text: str) -> dict | None:
             index += 1
             continue
         head = re.sub(r"^[^A-Za-zÄÖÜäöüß]+", "", match.group("head"))
-        percent = PERCENT_RE.search(head)
-        name = PERCENT_TAIL_RE.sub("", head).strip()  # "Eis0,7% Eisabbau" -> "Eis"
+        percent = _find_percent(head)
+        name = (head[: percent[0]] if percent else head).strip()  # "Eis0,7% Eisabbau" -> "Eis"
         rate = _number(match.group("rate"))
         if name == "Zufriedenheit":
-            percent = PERCENT_RE.search(following)
-            data["satisfaction"] = parse_percent(percent.group(1)) if percent else None
+            percent = _find_percent(following)
+            data["satisfaction"] = parse_percent(percent[1]) if percent else None
             data["satisfaction_per_hour"] = rate
         else:
             data["resources"][name] = {"amount": parse_int(following), "per_hour": rate}
@@ -96,7 +117,7 @@ def parse_status(text: str) -> dict | None:
                     free, total, maximum = (parse_int(part) for part in population.groups())
                     data["population"] = {"free": free, "total": total, "max": maximum}
             if percent:
-                data["resources"][name]["percent"] = parse_percent(percent.group(1))
+                data["resources"][name]["percent"] = parse_percent(percent[1])
         index += 2
 
     if storage_at is not None:

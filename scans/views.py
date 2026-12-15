@@ -7,7 +7,7 @@ from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Max, Prefetch
-from django.http import HttpResponse
+from django.http import HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -59,8 +59,10 @@ def _preset_context(request):
 def scan_list(request):
     if not request.GET and request.user.can_submit:
         default = FilterPreset.objects.filter(user=request.user, is_default=True).first()
-        if default and default.query:
-            return redirect(f"{request.path}?{default.query}")
+        # Rebuild the query from the known filter fields so the redirect stays on this page.
+        query = preset_query(QueryDict(default.query)) if default else ""
+        if query:
+            return redirect(f"{reverse('scan_list')}?{query}")
     form, planets = _filtered(request)
     page = Paginator(planets, 100).get_page(request.GET.get("page"))
     site = SiteSettings.load()

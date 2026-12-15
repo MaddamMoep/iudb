@@ -4,7 +4,8 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 DEFAULT_SPECIAL_POINTS = "Gold = 30\nNatürliche Quelle = 5\nWenig Rohstoffe = -25"
-POINTS_LINE_RE = re.compile(r"^(.+?)\s*[=:]\s*([+-]?\d+)$")
+# The name ends with a non-space character, so it cannot compete with "\s*" for spaces (no ReDoS).
+POINTS_LINE_RE = re.compile(r"^(.*\S)\s*[=:]\s*([+-]?\d+)$")
 
 
 def parse_points(text: str) -> list[tuple[str, int]]:

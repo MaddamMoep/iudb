@@ -202,6 +202,16 @@ def test_default_preset_loads_on_plain_list(member_client, member, scans):
     assert member_client.get(reverse("scan_list")).status_code == 200
 
 
+def test_default_preset_redirect_keeps_known_fields_only(member_client, member, scans):
+    query = "next=//evil.example&min_life=110"
+    preset = FilterPreset.objects.create(user=member, name="Alt", query=query, is_default=True)
+    response = member_client.get(reverse("scan_list"))
+    assert response.status_code == 302 and response.url == reverse("scan_list") + "?min_life=110"
+    preset.query = "next=//evil.example"
+    preset.save()
+    assert member_client.get(reverse("scan_list")).status_code == 200
+
+
 def test_presets_are_personal(client, member, make_user, scans):
     preset = FilterPreset.objects.create(user=member, name="Meins", query="galaxy=2")
     other = make_user("anderer")
