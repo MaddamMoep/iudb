@@ -86,6 +86,9 @@ Open:
   unless `?neu=1`.
 - Text pastes of a name that exists as research and building ("Biosphären") now go to the item
   of the matching kind, but an older database may already have mixed them into one item.
+  Checked on production 2026-12-15: no mixed items ("Biosphären" and "Terraforming
+  Lebensbedingungen" exist once per kind, no item has revisions from pastes of the other
+  kind), so no repair command is needed.
 
 ### Better use on mobile devices
 
