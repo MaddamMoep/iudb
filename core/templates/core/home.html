@@ -1,48 +1,100 @@
 {% extends "core/base.html" %}{% load iudb %}
 {% block content %}
-<h2>Übersicht</h2>
+<section class="hero">
+  {% include "core/_logo.html" %}
+  <div>
+    <p class="eyebrow">{% if alliance.alliance_tag %}[{{ alliance.alliance_tag }}] {% endif %}{{ alliance.alliance_name }}</p>
+    <h1>Hallo {{ user.username }}</h1>
+    <p>{% if last_paste %}Zuletzt eingefügt vor {{ last_paste.submitted_at|timesince }}{% if last_paste.submitted_by %} von {{ last_paste.submitted_by }}{% endif %}.{% else %}Noch keine Daten: Füge die erste Spielseite ein.{% endif %}</p>
+  </div>
+  <div class="hero-actions">
+    {% if user.can_submit %}<a href="{% url 'paste_new' %}" role="button">Bericht einfügen</a>{% endif %}
+    <a href="{% url 'planner' %}" role="button" class="secondary">Pfadplaner</a>
+    <a href="{% url 'universe_overview' %}" role="button" class="secondary">Karte</a>
+  </div>
+</section>
+
 <div class="stats">
-  <article><span class="num">{{ geoscan_count }}</span>Geoscans</article>
-  <article><span class="num">{{ planet_count }}</span>Planeten</article>
-  <article><span class="num">{{ techitem_count }}</span>Techtree-Einträge</article>
+  <a class="tile" href="{% url 'scan_list' %}"><span class="icon" aria-hidden="true">🛰️</span>
+    <span class="num">{{ geoscan_count|de_number }}</span>Geoscans
+    <span class="sub">{% if geoscans_week %}<span class="up">+{{ geoscans_week|de_number }}</span> in 7 Tagen{% else %}keine neuen in 7 Tagen{% endif %}</span></a>
+  <a class="tile" href="{% url 'universe_overview' %}"><span class="icon" aria-hidden="true">🪐</span>
+    <span class="num">{{ planet_count|de_number }}</span>Planeten bekannt
+    <span class="sub">{{ player_count|de_number }} Spieler · {{ alliance_count|de_number }} Allianzen</span></a>
+  <a class="tile" href="{% url 'tech_list' %}"><span class="icon" aria-hidden="true">🔬</span>
+    <span class="num">{{ owned_count|de_number }}<small class="muted"> / {{ techitem_count|de_number }}</small></span>Techtree: bei dir vorhanden
+    <span class="progress" aria-hidden="true"><span style="width: {{ owned_percent }}%"></span></span></a>
+  <a class="tile" href="{% url 'order_list' %}"><span class="icon" aria-hidden="true">📦</span>
+    <span class="num">{{ open_orders|de_number }}</span>offene Bestellungen
+    <span class="sub">Rohstoffe und Schiffe für Mitglieder</span></a>
 </div>
-{% if user.can_submit %}
-<p><a href="{% url 'paste_new' %}" role="button">Bericht einfügen</a></p>
-{% endif %}
-<div class="grid">
-  <section>
-    <h4>Neueste Geoscans</h4>
-    <div class="overflow-auto">
-    <table class="compact">
-      <tbody>
-      {% for scan in recent_scans %}
-        <tr>
-          <td><a href="{{ scan.planet.get_absolute_url }}">{{ scan.planet.coords }}</a></td>
-          <td>{{ scan.planet_type }}</td>
-          <td class="num">{{ scan.life_conditions|de_number }} %</td>
-          <td class="{{ scan.reported_at|age_class }}">{{ scan.reported_at|date:"d.m. H:i" }}</td>
-        </tr>
-      {% empty %}<tr><td class="muted">Noch keine Scans.</td></tr>{% endfor %}
-      </tbody>
-    </table>
-    </div>
-  </section>
-  <section>
-    <h4>Zuletzt eingefügt</h4>
-    <div class="overflow-auto">
-    <table class="compact">
-      <tbody>
-      {% for paste in recent_pastes %}
-        <tr>
-          <td>{{ paste.submitted_at|date:"d.m. H:i" }}</td>
-          <td>{{ paste.submitted_by|default:"?" }}</td>
-          <td class="status-{{ paste.status }}">{{ paste.parser_key|default:"–" }}</td>
-          <td class="num">{{ paste.record_count }}</td>
-        </tr>
-      {% empty %}<tr><td class="muted">Noch nichts eingefügt.</td></tr>{% endfor %}
-      </tbody>
-    </table>
-    </div>
-  </section>
+
+<div class="dash-grid">
+  <article class="panel">
+    <header><h3>Beste freie Planeten</h3><a href="{% url 'scan_list' %}?occupancy=unreserved&amp;sort=score">alle freien</a></header>
+    <ol class="rows">
+    {% for planet, rating, points in best_free %}{% with scan=planet.latest_geoscan %}
+      <li>
+        <span class="orb t-{{ scan.planet_type|slugify }}" aria-hidden="true"></span>
+        <span class="main"><a href="{{ planet.get_absolute_url }}">{{ planet.coords }}</a>
+          {% if planet.fits_user %}<span class="fits" title="Gravitation passt zu deinem Profil">✓ passt zu dir</span>{% endif %}
+          <small>{{ scan.planet_type|default:"Typ unbekannt" }}{% if scan.gravity is not None %} · {{ scan.gravity|de_number:2 }} g{% endif %}{% if scan.specials|specials_text %} · {{ scan.specials|specials_text }}{% endif %}</small></span>
+        <span class="end"><span class="score">{{ points.value|de_number }}</span><small>Punkte</small></span>
+        <span class="badge rating-{{ rating.0 }}">{{ rating.1 }}</span>
+      </li>
+    {% endwith %}{% empty %}
+      <li class="empty">Noch keine freien Planeten mit Geoscan. Füge Sondierungsberichte und Systemansichten ein.</li>
+    {% endfor %}
+    </ol>
+  </article>
+
+  <article class="panel">
+    <header><h3>Neueste Geoscans</h3><a href="{% url 'scan_list' %}?sort=age">alle</a></header>
+    <ol class="rows">
+    {% for scan, rating, points in recent_scans %}
+      <li>
+        <span class="orb t-{{ scan.planet_type|slugify }}" aria-hidden="true"></span>
+        <span class="main"><a href="{{ scan.planet.get_absolute_url }}">{{ scan.planet.coords }}</a>
+          <small>{{ scan.planet_type|default:"Typ unbekannt" }}{% if scan.life_conditions is not None %} · {{ scan.life_conditions|de_number }} % Lebensbed.{% endif %}</small></span>
+        <span class="end" title="eingefügt von {{ scan.submitted_by|default:'?' }}"><span class="{{ scan.reported_at|age_class }}">{{ scan.reported_at|date:"d.m." }}</span><small>{{ scan.reported_at|date:"H:i" }}</small></span>
+        <span class="badge rating-{{ rating.0 }}">{{ rating.1 }}</span>
+      </li>
+    {% empty %}
+      <li class="empty">Noch keine Scans.</li>
+    {% endfor %}
+    </ol>
+  </article>
+
+  <article class="panel">
+    <header><h3>Zuletzt eingefügt</h3><a href="{% url 'paste_list' %}">Verlauf</a></header>
+    <ol class="rows">
+    {% for paste in recent_pastes %}
+      <li>
+        <span class="status-dot status-{{ paste.status }}" title="{{ paste.get_status_display }}"></span>
+        <span class="main">{{ paste.parser_key|parser_label }}
+          <small>{{ paste.submitted_by|default:"?" }} · {{ paste.record_count|de_number }} Datensätze</small></span>
+        <span class="end"><small>vor {{ paste.submitted_at|timesince }}</small></span>
+      </li>
+    {% empty %}
+      <li class="empty">Noch nichts eingefügt.</li>
+    {% endfor %}
+    </ol>
+  </article>
+
+  {% if my_reservations %}
+  <article class="panel">
+    <header><h3>Deine Reservierungen</h3><a href="{% url 'reservation_list' %}">alle</a></header>
+    <ol class="rows">
+    {% for reservation in my_reservations %}
+      <li>
+        <span class="orb t-{{ reservation.planet.planet_type|slugify }}" aria-hidden="true"></span>
+        <span class="main"><a href="{{ reservation.planet.get_absolute_url }}">{{ reservation.planet.coords }}</a>
+          <small>{{ reservation.planet.planet_type|default:"Typ unbekannt" }}{% if reservation.note %} · {{ reservation.note }}{% endif %}</small></span>
+        <span class="end">bis {{ reservation.expires_at|date:"d.m. H:i" }}<small>noch {{ reservation.expires_at|timeuntil }}</small></span>
+      </li>
+    {% endfor %}
+    </ol>
+  </article>
+  {% endif %}
 </div>
 {% endblock %}

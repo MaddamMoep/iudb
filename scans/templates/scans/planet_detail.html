@@ -1,18 +1,52 @@
 {% extends "core/base.html" %}{% load iudb %}
 {% block title %}{{ planet.coords }} · {% endblock %}
 {% block content %}
-<h2>Planet {{ planet.coords }}</h2>
-<p>{{ planet.planet_type|default:"Typ unbekannt" }}{% if planet.object_type %} · {{ planet.object_type }}{% endif %}
-  · {% if occupation.owner %}besiedelt von <a href="{{ occupation.owner.get_absolute_url }}">{{ occupation.owner.name }}</a>{% if occupation.owner.alliance %} <a href="{{ occupation.owner.alliance.get_absolute_url }}">[{{ occupation.owner.alliance.tag }}]</a>{% endif %}{% if occupation.planet_name %} („{{ occupation.planet_name }}“){% endif %}
-  {% elif occupation %}nicht besiedelt{% else %}Besiedlung unbekannt{% endif %}
-  {% if occupation %}<small class="{{ occupation.seen_at|age_class }}">(Stand {{ occupation.seen_at|date:"d.m.Y" }})</small>{% endif %}
-  {% if reservation %} · <span class="badge reserved-badge">★ reserviert für {{ reservation.user }} bis {{ reservation.expires_at|date:"d.m." }}</span>{% endif %}
-  {% if surveys %} · Scan unterwegs: {% include "fleet/_survey_badge.html" %}{% endif %}
-  · <a href="{% url 'system_detail' planet.galaxy planet.system %}">Systemansicht</a></p>
-{% if latest_points.parts %}
-<p>Punkte (aktueller Scan): <strong>{{ latest_points.value|de_number }}</strong>
-  <small class="muted">({% for label, value in latest_points.parts %}{{ label }}: {{ value|de_number:1 }}{% if not forloop.last %} · {% endif %}{% endfor %})</small></p>
-{% endif %}
+{% with latest=scans.0 %}
+<section class="planet-hero">
+  <span class="orb big t-{{ planet.planet_type|slugify }}" aria-hidden="true"></span>
+  <div>
+    <p class="eyebrow">Planet</p>
+    <h2>{{ planet.coords }}</h2>
+    <p class="sub">{{ planet.planet_type|default:"Typ unbekannt" }}{% if planet.object_type %} · {{ planet.object_type }}{% endif %}
+      · {% if occupation.owner %}besiedelt von <a href="{{ occupation.owner.get_absolute_url }}">{{ occupation.owner.name }}</a>{% if occupation.owner.alliance %} <a href="{{ occupation.owner.alliance.get_absolute_url }}">[{{ occupation.owner.alliance.tag }}]</a>{% endif %}{% if occupation.planet_name %} („{{ occupation.planet_name }}“){% endif %}
+      {% elif occupation %}nicht besiedelt{% else %}Besiedlung unbekannt{% endif %}
+      {% if occupation %}<small class="{{ occupation.seen_at|age_class }}">(Stand {{ occupation.seen_at|date:"d.m.Y" }})</small>{% endif %}
+      · <a href="{% url 'system_detail' planet.galaxy planet.system %}">Systemansicht</a></p>
+    {% if reservation or surveys %}<p class="sub">
+      {% if reservation %}<span class="badge reserved-badge">★ reserviert für {{ reservation.user }} bis {{ reservation.expires_at|date:"d.m." }}</span>{% endif %}
+      {% if surveys %}Scan unterwegs: {% include "fleet/_survey_badge.html" %}{% endif %}</p>{% endif %}
+  </div>
+  {% if latest_points.parts %}
+  <div class="score-box" title="{% for label, value in latest_points.parts %}{{ label }}: {{ value|de_number:1 }}{% if not forloop.last %} · {% endif %}{% endfor %}">
+    <small>Punkte</small>
+    <span class="num">{{ latest_points.value|de_number }}</span>
+    <span class="badge rating-{{ latest.1.0 }}">{{ latest.1.1 }}</span>
+  </div>
+  {% endif %}
+</section>
+
+{% if latest %}{% with scan=latest.0 %}
+<div class="meters">
+  {% if scan.iron_density is not None %}<div class="meter iron"><div class="head"><span>Eisendichte</span><strong>{{ scan.iron_density|de_number }} %</strong></div>
+    <div class="track"><span style="--v: {{ scan.iron_density|floatformat:'0u' }}"></span></div></div>{% endif %}
+  {% if scan.chem_density is not None %}<div class="meter chem"><div class="head"><span>Chemiedichte</span><strong>{{ scan.chem_density|de_number }} %</strong></div>
+    <div class="track"><span style="--v: {{ scan.chem_density|floatformat:'0u' }}"></span></div></div>{% endif %}
+  {% if scan.ice_density is not None %}<div class="meter ice"><div class="head"><span>Eisdichte</span><strong>{{ scan.ice_density|de_number }} %</strong></div>
+    <div class="track"><span style="--v: {{ scan.ice_density|floatformat:'0u' }}"></span></div></div>{% endif %}
+  {% if scan.life_conditions is not None %}<div class="meter life"><div class="head"><span>Lebensbedingungen</span><strong>{{ scan.life_conditions|de_number }} %</strong></div>
+    <div class="track"><span style="--v: {{ scan.life_conditions|floatformat:'0u' }}"></span></div></div>{% endif %}
+</div>
+<div class="facts">
+  <div class="fact"><small>Eisvorkommen</small><strong>{{ scan.ice_amount|de_number|default:"–" }}</strong></div>
+  <div class="fact"><small>Gravitation</small><strong>{% if scan.gravity is not None %}{{ scan.gravity|de_number:2 }} g{% else %}–{% endif %}</strong></div>
+  <div class="fact"><small>Mond</small><strong>{% if scan.has_moon is True %}ja{% elif scan.has_moon is False %}nein{% else %}–{% endif %}</strong></div>
+  <div class="fact wide"><small>Besonderheiten</small><strong>{{ scan.specials|specials_text|default:"keine" }}</strong></div>
+  <div class="fact"><small>Letzter Scan</small><strong class="{{ scan.reported_at|age_class }}">{{ scan.reported_at|date:"d.m.Y" }}</strong></div>
+</div>
+{% if latest_points.parts %}<p class="muted"><small>Punkte des aktuellen Scans: {% for label, value in latest_points.parts %}{{ label }} {{ value|de_number:1 }}{% if not forloop.last %} + {% endif %}{% endfor %}. Die Balken reichen bis 200 %, der Strich markiert 100 %.</small></p>{% endif %}
+{% endwith %}{% endif %}
+{% endwith %}
+
 <h4>Geoscans ({{ scans|length }})</h4>
 <div class="overflow-auto">
 <table class="compact striped">
@@ -30,7 +64,7 @@
       <td class="num">{{ scan.ice_density|de_number }}</td>
       <td class="num">{{ scan.gravity|de_number:2 }}</td>
       <td>{% if scan.has_moon is True %}ja{% elif scan.has_moon is False %}nein{% else %}–{% endif %}</td>
-      <td><small>{{ scan.specials }}</small>{% for k, v in scan.extra.items %}<br><small class="muted">{{ k }}: {{ v }}</small>{% endfor %}</td>
+      <td><small>{{ scan.specials|specials_text|default:"–" }}</small>{% for k, v in scan.extra.items %}<br><small class="muted">{{ k }}: {{ v }}</small>{% endfor %}</td>
       <td>{{ scan.submitted_by|default:"?" }}</td>
       <td>{% if user.is_alliance_admin or scan.submitted_by_id == user.pk %}<a href="{% url 'paste_detail' scan.paste_id %}" class="muted">Text</a>{% endif %}</td>
     </tr>

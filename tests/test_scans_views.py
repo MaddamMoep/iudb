@@ -170,7 +170,7 @@ def test_rating_filter_follows_rate(member_client, scans, real_scans):
 
 def test_planet_detail_shows_breakdown(member_client, real_scans):
     body = member_client.get(reverse("planet_detail", args=[3, 42, 5])).content.decode()
-    assert "Punkte (aktueller Scan)" in body
+    assert "Punkte des aktuellen Scans" in body
     assert "Gold: 30,0" in body
 
 

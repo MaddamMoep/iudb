@@ -16,8 +16,8 @@
     <tr>
       <td><a href="{% url 'universe_overview' %}#galaxie-{{ g.number }}">Galaxie {{ g.number }}</a>{% if g.info.kind and g.info.kind != "normal" %} <small class="muted">{{ g.info.kind|capfirst }}</small>{% endif %}{% if g.info.unlocked is False %} <small class="muted">gesperrt</small>{% endif %}</td>
       <td class="num">{{ g.size }}</td>
-      <td class="num">{{ g.known }}{% if g.known_pct is not None %} <small class="muted">({{ g.known_pct|floatformat:1 }} %)</small>{% endif %}</td>
-      <td class="num">{{ g.viewed }}{% if g.viewed_pct is not None %} <small class="muted">({{ g.viewed_pct|floatformat:1 }} %)</small>{% endif %}</td>
+      <td class="num">{% if g.known_pct is not None %}<span class="cellbar pct" style="--v: {{ g.known_pct|floatformat:'0u' }}">{{ g.known }} <small class="muted">({{ g.known_pct|floatformat:1 }} %)</small></span>{% else %}{{ g.known }}{% endif %}</td>
+      <td class="num">{% if g.viewed_pct is not None %}<span class="cellbar pct" style="--v: {{ g.viewed_pct|floatformat:'0u' }}">{{ g.viewed }} <small class="muted">({{ g.viewed_pct|floatformat:1 }} %)</small></span>{% else %}{{ g.viewed }}{% endif %}</td>
       <td class="num">{{ g.colonies }}</td>
       <td class="num">{{ g.players }}</td>
       <td class="num">{{ g.alliances }}</td>
@@ -29,8 +29,8 @@
   <tfoot><tr>
     <th>gesamt</th>
     <td class="num">{{ totals.size }}</td>
-    <td class="num">{{ totals.known }}{% if totals.known_pct is not None %} <small class="muted">({{ totals.known_pct|floatformat:1 }} %)</small>{% endif %}</td>
-    <td class="num">{{ totals.viewed }}{% if totals.viewed_pct is not None %} <small class="muted">({{ totals.viewed_pct|floatformat:1 }} %)</small>{% endif %}</td>
+    <td class="num">{% if totals.known_pct is not None %}<span class="cellbar pct" style="--v: {{ totals.known_pct|floatformat:'0u' }}">{{ totals.known }} <small class="muted">({{ totals.known_pct|floatformat:1 }} %)</small></span>{% else %}{{ totals.known }}{% endif %}</td>
+    <td class="num">{% if totals.viewed_pct is not None %}<span class="cellbar pct" style="--v: {{ totals.viewed_pct|floatformat:'0u' }}">{{ totals.viewed }} <small class="muted">({{ totals.viewed_pct|floatformat:1 }} %)</small></span>{% else %}{{ totals.viewed }}{% endif %}</td>
     <td class="num">{{ totals.colonies }}</td>
     <td class="num">{{ totals.players }}</td>
     <td class="num">{{ totals.alliances }}</td>

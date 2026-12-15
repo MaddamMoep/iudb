@@ -13,18 +13,12 @@
 {% if not latest %}
 <p class="muted">Noch keine Daten. Kopiere im Spiel Allianzen → Allianzkasse (Strg+A, Strg+C) und füge den Text ein.</p>
 {% else %}
-<div class="grid">
-  <section>
-    <h4>Kassenstand</h4>
-    <p><strong>{{ latest.balance|de_amount }} Credits</strong><br>
-      <small class="{{ latest.seen_at|age_class }}">Stand {{ latest.seen_at|date:"d.m.Y H:i" }}{% if latest.user %}, eingefügt von {{ latest.user }}{% endif %}</small></p>
-  </section>
-  <section>
-    <h4>Allianzsteuer</h4>
-    {% if latest.tax_model %}
-    <p>{{ latest.tax_model }}, {{ latest.tax_rate|de_number:2 }}&nbsp;%, {{ latest.tax_interval }}</p>
-    {% else %}<p class="muted">Keine Angaben.</p>{% endif %}
-  </section>
+<div class="stats">
+  <article><span class="icon" aria-hidden="true">💰</span><span class="num">{{ latest.balance|de_amount }} Credits</span>Kassenstand
+    <span class="sub {{ latest.seen_at|age_class }}">Stand {{ latest.seen_at|date:"d.m.Y H:i" }}{% if latest.user %}, eingefügt von {{ latest.user }}{% endif %}</span></article>
+  <article><span class="icon" aria-hidden="true">🏛️</span>{% if latest.tax_model %}<span class="num">{{ latest.tax_rate|de_number:2 }}&nbsp;%</span>Allianzsteuer
+    <span class="sub">{{ latest.tax_model }}, {{ latest.tax_interval }}</span>{% else %}<span class="num">–</span>Allianzsteuer
+    <span class="sub">Keine Angaben.</span>{% endif %}</article>
 </div>
 
 <h3>Einzahlungen und Auszahlungen je Mitglied</h3>

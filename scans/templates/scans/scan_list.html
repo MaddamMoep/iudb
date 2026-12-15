@@ -9,12 +9,14 @@
   <summary>Filter{% if filter_active %} (aktiv){% endif %}</summary>
 <form id="scan-filter" method="get" class="filters"
       hx-get="{% url 'scan_list' %}" hx-target="#scan-table" hx-trigger="change, submit" hx-push-url="true">
-  {% for field in form.panel_fields %}<label>{{ field.label }} {{ field }}</label>{% endfor %}
+  {% for field in form.panel_fields %}{% if field.widget_type == "checkbox" %}<label class="check">{{ field }} {{ field.label }}</label>{% else %}<label>{{ field.label }} {{ field }}</label>{% endif %}{% endfor %}
   {{ form.sort }}
   <a href="{% url 'scan_list' %}?{{ show_all }}" class="secondary">zurücksetzen</a>
 </form>
 </details>
+<div class="tools-row">
 {% include "scans/_preset_bar.html" %}
 {% include "scans/_rating_help.html" %}
+</div>
 <div id="scan-table">{% include "scans/_scan_table.html" %}</div>
 {% endblock %}

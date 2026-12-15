@@ -8,7 +8,6 @@ from django.urls import reverse
 pytestmark = pytest.mark.django_db
 
 TABLE_PAGES = [
-    "home",
     "scan_list",
     "player_list",
     "member_list",

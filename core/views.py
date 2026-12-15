@@ -1,17 +1,22 @@
 import hmac
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 
 from accounts.models import AuditEvent
 from accounts.permissions import admin_required
 from ingest.models import Paste
+from logistics.models import Order
 from scans.models import GeoScan, Planet
-from techtree.models import TechItem
+from scans.queries import best_free_planets, rated_scans
+from techtree.models import OwnedTech, TechItem
+from universe.models import Alliance, Player, Reservation
 
 from .forms import SiteSettingsForm
 from .metrics import render_metrics
@@ -19,12 +24,30 @@ from .models import SiteSettings
 
 
 def home(request):
+    """Start page: key figures, best free planets, newest scans and recent activity."""
+    known = TechItem.objects.filter(is_placeholder=False).count()
+    owned = OwnedTech.objects.filter(user=request.user).count()
+    recent_pastes = list(Paste.objects.select_related("submitted_by").order_by("-submitted_at")[:8])
     context = {
         "planet_count": Planet.objects.count(),
         "geoscan_count": GeoScan.objects.count(),
-        "techitem_count": TechItem.objects.filter(is_placeholder=False).count(),
-        "recent_pastes": Paste.objects.select_related("submitted_by").order_by("-submitted_at")[:8],
-        "recent_scans": GeoScan.objects.select_related("planet", "submitted_by").order_by("-reported_at")[:8],
+        "geoscans_week": GeoScan.objects.filter(paste__submitted_at__gte=timezone.now() - timedelta(days=7)).count(),
+        "techitem_count": known,
+        "owned_count": owned,
+        "owned_percent": min(100, round(100 * owned / known)) if known else 0,
+        "player_count": Player.objects.count(),
+        "alliance_count": Alliance.objects.count(),
+        "open_orders": Order.objects.filter(status=Order.Status.OPEN).count(),
+        "best_free": best_free_planets(request.user),
+        "recent_scans": rated_scans(
+            GeoScan.objects.select_related("planet", "submitted_by").order_by("-reported_at")[:6]
+        ),
+        "recent_pastes": recent_pastes,
+        "last_paste": recent_pastes[0] if recent_pastes else None,
+        "my_reservations": Reservation.objects.active()
+        .filter(user=request.user)
+        .select_related("planet")
+        .order_by("expires_at")[:5],
     }
     return render(request, "core/home.html", context)
 

@@ -22,7 +22,8 @@ The user interface is in German, like the game. Code, comments and documentation
   most of them in a row under the column headings), planet types marked with the colour of
   the system's nebula, sorting, a score from densities,
   life conditions, moon and special properties with a rating tier derived from it
-  (configurable, see [docs/rating.md](docs/rating.md)), history per planet, CSV export, saved
+  (configurable, see [docs/rating.md](docs/rating.md)), small bars under the densities, a planet
+  page with the score and bars for each density, history per planet, CSV export, saved
   personal filters (one can be the default), a filter on the gravity range a member can
   colonize (game default 0.5 g to 2 g, taken from the pasted
   Genetik page or set in the profile), and a highscore of who submitted how many geo
@@ -52,8 +53,12 @@ The user interface is in German, like the game. Code, comments and documentation
   Guests see this only if the site settings allow it.
 - **Monitoring (optional):** Prometheus metrics at `/metrics` behind a token, and logfmt lines
   for logins, failed logins and other audit events (see [docs/operations.md](docs/operations.md)).
+- **Start page:** key figures (new geo scans this week, own tech tree progress, open orders), the
+  best free and unreserved planets by score with a mark when their gravity suits the member, the
+  newest geo scans, recent pastes and the member's own reservations.
 - **Phone friendly:** collapsible menu, sideways scrolling tables, foldable filters, pinch zoom
   on the tech tree map and pasting from the clipboard (see [docs/mobile.md](docs/mobile.md)).
+  The look (colours, components) is described in [docs/design.md](docs/design.md).
 - **Database of your choice:** SQLite (default), PostgreSQL or MariaDB/MySQL.
 
 ## Running iudb on the internet

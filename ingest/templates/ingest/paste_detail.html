@@ -9,7 +9,7 @@
 {% if paste.message %}<p class="muted">{{ paste.message }}</p>{% endif %}
 {% include "ingest/_result_table.html" %}
 {% if user.is_alliance_admin %}
-<div class="grid">
+<div class="admin-actions">
   <form method="post" action="{% url 'paste_reparse' paste.pk %}">{% csrf_token %}
     <fieldset role="group">
       <select name="parser">

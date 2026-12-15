@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script>document.documentElement.classList.add("js");</script>
   <title>{% block title %}{% endblock %}{{ alliance.alliance_tag|default:alliance.alliance_name }} · iudb</title>
+  <link rel="icon" href="{% static 'iudb/favicon.svg' %}" type="image/svg+xml">
+  <meta name="theme-color" content="#0a0f1a">
   <link rel="stylesheet" href="{% static 'iudb/vendor/pico.min.css' %}">
   <link rel="stylesheet" href="{% static 'iudb/css/app.css' %}">
   <script src="{% static 'iudb/vendor/htmx.min.js' %}" defer></script>
@@ -14,20 +16,20 @@
   <header class="container-fluid topbar">
     <nav>
       <ul>
-        <li><a href="{% url 'home' %}" class="brand"><strong>{{ alliance.alliance_tag|default:"iudb" }}</strong> <small>{{ alliance.alliance_name }}</small></a></li>
+        <li><a href="{% url 'home' %}" class="brand">{% include "core/_logo.html" %}<span class="brand-text"><strong>{{ alliance.alliance_tag|default:"iudb" }}</strong> <small>{{ alliance.alliance_name }}</small></span></a></li>
       </ul>
       {% if user.is_authenticated %}
       <button type="button" class="nav-toggle" aria-controls="mainnav" aria-expanded="false">☰ Menü</button>
       <ul id="mainnav" class="mainnav">
-        {% if user.can_submit %}<li><a href="{% url 'paste_new' %}" class="paste-link">+ Einfügen</a></li>{% endif %}
-        <li><a href="{% url 'scan_list' %}">Sondierungen</a></li>
-        <li><a href="{% url 'tech_list' %}">Techtree</a></li>
-        <li><a href="{% url 'planner' %}">Planer</a></li>
-        <li><a href="{% url 'universe_overview' %}">Universum</a></li>
-        <li><a href="{% url 'player_list' %}">Spieler</a></li>
-        <li><a href="{% url 'order_list' %}">Bestellungen</a></li>
-        {% if user.can_see_economy %}<li><a href="{% url 'economy_overview' %}">Wirtschaft</a></li>{% endif %}
-        <li><a href="{% url 'member_list' %}">Mitglieder</a></li>
+        <li><a href="{% url 'scan_list' %}"{% if nav_section == "scans" %} aria-current="page"{% endif %}>Sondierungen</a></li>
+        <li><a href="{% url 'tech_list' %}"{% if nav_section == "tech" %} aria-current="page"{% endif %}>Techtree</a></li>
+        <li><a href="{% url 'planner' %}"{% if nav_section == "planner" %} aria-current="page"{% endif %}>Planer</a></li>
+        <li><a href="{% url 'universe_overview' %}"{% if nav_section == "universe" %} aria-current="page"{% endif %}>Universum</a></li>
+        <li><a href="{% url 'player_list' %}"{% if nav_section == "players" %} aria-current="page"{% endif %}>Spieler</a></li>
+        <li><a href="{% url 'order_list' %}"{% if nav_section == "orders" %} aria-current="page"{% endif %}>Bestellungen</a></li>
+        {% if user.can_see_economy %}<li><a href="{% url 'economy_overview' %}"{% if nav_section == "economy" %} aria-current="page"{% endif %}>Wirtschaft</a></li>{% endif %}
+        <li><a href="{% url 'member_list' %}"{% if nav_section == "members" %} aria-current="page"{% endif %}>Mitglieder</a></li>
+        {% if user.can_submit %}<li><a href="{% url 'paste_new' %}" class="paste-link"{% if nav_section == "paste" %} aria-current="page"{% endif %}>+ Einfügen</a></li>{% endif %}
         <li>
           <details class="dropdown">
             <summary>{{ user.username }}</summary>
@@ -54,7 +56,7 @@
     {% endfor %}
     {% block content %}{% endblock %}
   </main>
-  <footer class="container muted"><small>iudb {% if iudb_version != "unknown" %}<a href="https://github.com/n4cer/iudb/releases/tag/v{{ iudb_version }}" rel="noopener" target="_blank">{{ iudb_version }}</a> {% endif %}· Allianz-Datenbank für IceUniverse · <a href="https://github.com/n4cer/iudb" rel="noopener" target="_blank">Quellcode auf GitHub</a></small></footer>
+  <footer class="container muted site-footer"><small>iudb {% if iudb_version != "unknown" %}<a href="https://github.com/n4cer/iudb/releases/tag/v{{ iudb_version }}" rel="noopener" target="_blank">{{ iudb_version }}</a> {% endif %}· Allianz-Datenbank für IceUniverse · <a href="https://github.com/n4cer/iudb" rel="noopener" target="_blank">Quellcode auf GitHub</a></small></footer>
   <script src="{% static 'iudb/js/app.js' %}" defer></script>
   {% block scripts %}{% endblock %}
 </body>

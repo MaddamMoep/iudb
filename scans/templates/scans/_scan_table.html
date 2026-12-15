@@ -28,18 +28,18 @@
   <tbody>
   {% for planet, rating, points in rows %}{% with scan=planet.latest_geoscan %}
     <tr>
-      <td><a href="{{ planet.get_absolute_url }}">{{ planet.coords }}</a></td>
+      <td><a href="{{ planet.get_absolute_url }}" class="coords"><span class="orb mini t-{{ scan.planet_type|slugify }}" aria-hidden="true"></span>{{ planet.coords }}</a></td>
       <td>{% include "universe/_planet_type.html" with type=scan.planet_type nebula=planet.nebula %}</td>
-      <td class="num">{% if scan.life_conditions is not None %}{{ scan.life_conditions|de_number }} %{% else %}–{% endif %}</td>
+      <td class="num">{% if scan.life_conditions is not None %}<span class="cellbar life" style="--v: {{ scan.life_conditions|floatformat:'0u' }}">{{ scan.life_conditions|de_number }} %</span>{% else %}–{% endif %}</td>
       <td><span class="badge rating-{{ rating.0 }}">{{ rating.1 }}</span></td>
       {% include "scans/_score.html" %}
       <td class="num">{{ scan.ice_amount|de_number }}</td>
-      <td class="num">{% if scan.iron_density is not None %}{{ scan.iron_density|de_number }} %{% else %}–{% endif %}</td>
-      <td class="num">{% if scan.chem_density is not None %}{{ scan.chem_density|de_number }} %{% else %}–{% endif %}</td>
-      <td class="num">{% if scan.ice_density is not None %}{{ scan.ice_density|de_number }} %{% else %}–{% endif %}</td>
+      <td class="num">{% if scan.iron_density is not None %}<span class="cellbar iron" style="--v: {{ scan.iron_density|floatformat:'0u' }}">{{ scan.iron_density|de_number }} %</span>{% else %}–{% endif %}</td>
+      <td class="num">{% if scan.chem_density is not None %}<span class="cellbar chem" style="--v: {{ scan.chem_density|floatformat:'0u' }}">{{ scan.chem_density|de_number }} %</span>{% else %}–{% endif %}</td>
+      <td class="num">{% if scan.ice_density is not None %}<span class="cellbar ice" style="--v: {{ scan.ice_density|floatformat:'0u' }}">{{ scan.ice_density|de_number }} %</span>{% else %}–{% endif %}</td>
       <td class="num">{% if scan.gravity is not None %}{{ scan.gravity|de_number:2 }} g{% else %}–{% endif %}</td>
       <td>{% if scan.has_moon is True %}ja{% elif scan.has_moon is False %}nein{% else %}–{% endif %}</td>
-      <td><small>{{ scan.specials|default:"" }}</small></td>
+      <td><small>{{ scan.specials|specials_text }}</small></td>
       <td>{% with owner=planet.occupation.owner %}{% if owner %}<a href="{{ owner.get_absolute_url }}">{{ owner.name }}</a>{% if owner.alliance %} <small class="muted">[{{ owner.alliance.tag }}]</small>{% endif %}{% elif planet.occupation %}<span class="muted">frei</span>{% else %}<span class="muted" title="noch keine Systemansicht">?</span>{% endif %}{% endwith %}
         {% for r in planet.active_reservations %}<span class="badge reserved-badge" title="reserviert bis {{ r.expires_at|date:'d.m.' }}">★ {{ r.user }}</span>{% endfor %}
         {% include "fleet/_survey_badge.html" with surveys=planet.surveys %}</td>

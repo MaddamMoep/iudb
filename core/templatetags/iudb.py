@@ -4,6 +4,7 @@ from django import template
 from django.utils import timezone
 
 from core.models import SiteSettings
+from ingest.parsers.base import get_parser
 
 register = template.Library()
 
@@ -84,3 +85,22 @@ KIND_ICONS = {"research": "🔬", "building": "🏗️", "ship": "🚀", "defens
 def kind_icon(kind):
     """Symbol for a tech item kind."""
     return KIND_ICONS.get(kind, "◆")
+
+
+API_SUFFIX = " (JSON aus der Spiel-API, inoffiziell)"
+
+
+@register.filter
+def parser_label(key):
+    """German name of the parser behind a paste, shortened for lists ("Forschung · API")."""
+    parser = get_parser(key) if key else None
+    if parser is None:
+        return key or "nicht erkannt"
+    return parser.label.replace(API_SUFFIX, " · API")
+
+
+@register.filter
+def specials_text(specials):
+    """Special properties of a geo scan; the game's "nothing special" sentence becomes empty."""
+    text = (specials or "").strip()
+    return "" if text.casefold().startswith("keine weiteren besonderen") else text

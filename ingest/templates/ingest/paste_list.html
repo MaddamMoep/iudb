@@ -1,21 +1,23 @@
-{% extends "core/base.html" %}
+{% extends "core/base.html" %}{% load iudb %}
 {% block title %}Eingefügte Texte · {% endblock %}
 {% block content %}
-<h2>Eingefügte Texte</h2>
-<p>
-  <a href="?" {% if not request.GET.status %}class="sort-active"{% endif %}>alle</a>
-  {% for value, label in statuses %} · <a href="?status={{ value }}" {% if request.GET.status == value %}class="sort-active"{% endif %}>{{ label }}</a>{% endfor %}
-</p>
+<div class="page-head">
+  <h2>Eingefügte Texte</h2>
+  <nav class="subnav" aria-label="Status">
+    <a href="?" {% if not request.GET.status %}aria-current="page"{% endif %}>alle</a>
+    {% for value, label in statuses %}<a href="?status={{ value }}" {% if request.GET.status == value %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+</div>
 <div class="overflow-auto">
 <table class="compact">
-  <thead><tr><th>#</th><th>Zeit</th><th>Von</th><th>Parser</th><th>Status</th><th class="num">Datensätze</th></tr></thead>
+  <thead><tr><th>#</th><th>Zeit</th><th>Von</th><th>Erkannt als</th><th>Status</th><th class="num">Datensätze</th></tr></thead>
   <tbody>
   {% for paste in page %}
     <tr>
       <td><a href="{% url 'paste_detail' paste.pk %}">{{ paste.pk }}</a></td>
       <td>{{ paste.submitted_at|date:"d.m.Y H:i" }}</td>
       <td>{{ paste.submitted_by|default:"?" }}</td>
-      <td>{{ paste.parser_key|default:"–" }}{% if paste.parser_version %} v{{ paste.parser_version }}{% endif %}</td>
+      <td>{% if paste.parser_key %}{{ paste.parser_key|parser_label }} <small class="muted">{{ paste.parser_key }}{% if paste.parser_version %} v{{ paste.parser_version }}{% endif %}</small>{% else %}–{% endif %}</td>
       <td class="status-{{ paste.status }}">{{ paste.get_status_display }}</td>
       <td class="num">{{ paste.record_count }}</td>
     </tr>
