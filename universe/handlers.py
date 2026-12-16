@@ -81,6 +81,11 @@ def save_solar_system(record, paste):
     system, created = SolarSystem.objects.get_or_create(galaxy=data["galaxy"], system=data["system"])
     url = system.get_absolute_url()
     if _newer(system.scanned_at, when):
+        # The API names no central object, so a newer API view leaves it empty: an older page fills it.
+        if data.get("center") and not system.center:
+            system.center = data["center"][:50]
+            system.save(update_fields=["center"])
+            return Outcome("updated", "Neuere Systemansicht vorhanden; Zentralobjekt ergänzt.", url)
         return Outcome("skipped", "Es gibt schon eine neuere Systemansicht.", url)
 
     system.discovered = True

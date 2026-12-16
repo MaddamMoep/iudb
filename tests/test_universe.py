@@ -125,6 +125,22 @@ def test_solar_system_without_nebula_keeps_map_feature(member):
     assert system.feature == "Gelber Nebel" and system.center == "STELLARES SYSTEM"
 
 
+def test_older_system_view_fills_missing_center(member):
+    """A newer API view names no central object; an older pasted page still fills it in."""
+    submit(fixture_text(SYSTEM), member)
+    system = SolarSystem.objects.get(galaxy=3, system=42)
+    system.center = ""
+    system.scanned_at = timezone.now() + timedelta(days=1)  # as if a newer API view came in
+    system.save()
+    paste = Paste.objects.get(parser_key="galaxy_system")
+    process(paste)
+    system.refresh_from_db()
+    assert system.center == "STELLARES SYSTEM"
+    assert paste.result[0]["status"] == "updated"
+    process(paste)  # with a center stored, the older view is skipped as before
+    assert paste.result[0]["status"] == "skipped"
+
+
 def test_nebula_of():
     assert nebula_of("Grüner Nebel") == ("Grüner Nebel", "green")
     assert nebula_of("Sternentor, Violetter Nebel") == ("Violetter Nebel", "violet")

@@ -36,8 +36,9 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 ### Fixed
 
 - **Solar system page:** the central object was stored as "Zentralstern" (the caption) instead
-  of the object itself; the nebula of a system is now read from the page. After updating, run
-  `manage.py reparse --outdated` to correct stored systems.
+  of the object itself; the nebula of a system is now read from the page. A migration clears
+  the stored caption; after updating, run `manage.py reparse --parser galaxy_system` to fill in
+  the central objects, also for systems with a newer API view (which names none).
 
 ## [0.1.0] - 2026-12-15
 
