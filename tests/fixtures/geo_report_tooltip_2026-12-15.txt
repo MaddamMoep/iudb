@@ -1,0 +1,28 @@
+
+Geologischer Sondierungsbericht: 2-98-4
+Sondierungszentrale · 15.12.2026, 23:53:02
+
+Die Daten sind da. Die Steine verweigerten einen Kommentar.
+
+Koordinaten: 2-98-4
+
+Himmelskörper: Gesteinsplanet
+
+Lebensbedingungen: i 98 %
+Rohstoffdichten
+
+Eisendichte: i 131 %
+
+Chemiedichte: i 100 %
+
+Eisdichte: i 162 %
+Planeteneigenschaften
+
+Gravitation: i 1,16 g
+
+Mond vorhanden: i Nein
+
+    UreinwohneriUreinwohner können zusätzliche Bevölkerung, Wohnraum, Wasserproduktion und Lagerkapazität bereitstellen.Bei erstmaliger Kolonisation: 200 zusätzliche Einwohner. Wohnraum: 200. Wasserproduktion: 10 bis 40 pro Stunde. Zusätzliche Lagerkapazität: Eis 500, Wasser 500.
+    Aktuelle Balancingwerte. Maßgeblich für diesen Planeten sind die gescannten Werte.
+
+Wasser durch Ureinwohner: i 24 / h

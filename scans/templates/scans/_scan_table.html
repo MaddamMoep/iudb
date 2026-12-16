@@ -10,7 +10,6 @@
       <th class="num"><a href="?{% query_with sort='life' page=None %}" hx-get="?{% query_with sort='life' page=None %}" hx-target="#scan-table" hx-push-url="true" {% if sort == 'life' %}class="sort-active"{% endif %}>Lebensb.</a></th>
       <th>Bewertung</th>
       <th class="num"><a href="?{% query_with sort='score' page=None %}" hx-get="?{% query_with sort='score' page=None %}" hx-target="#scan-table" hx-push-url="true" {% if sort == 'score' %}class="sort-active"{% endif %}>Punkte</a></th>
-      <th class="num"><a href="?{% query_with sort='ice' page=None %}" hx-get="?{% query_with sort='ice' page=None %}" hx-target="#scan-table" hx-push-url="true" {% if sort == 'ice' %}class="sort-active"{% endif %}>Eisvork.</a></th>
       <th class="num"><a href="?{% query_with sort='iron' page=None %}" hx-get="?{% query_with sort='iron' page=None %}" hx-target="#scan-table" hx-push-url="true" {% if sort == 'iron' %}class="sort-active"{% endif %}>Eisen</a></th>
       <th class="num"><a href="?{% query_with sort='chem' page=None %}" hx-get="?{% query_with sort='chem' page=None %}" hx-target="#scan-table" hx-push-url="true" {% if sort == 'chem' %}class="sort-active"{% endif %}>Chemie</a></th>
       <th class="num"><a href="?{% query_with sort='icedens' page=None %}" hx-get="?{% query_with sort='icedens' page=None %}" hx-target="#scan-table" hx-push-url="true" {% if sort == 'icedens' %}class="sort-active"{% endif %}>Eis</a></th>
@@ -33,7 +32,6 @@
       <td class="num">{% if scan.life_conditions is not None %}<span class="cellbar life" style="--v: {{ scan.life_conditions|floatformat:'0u' }}">{{ scan.life_conditions|de_number }} %</span>{% else %}–{% endif %}</td>
       <td><span class="badge rating-{{ rating.0 }}">{{ rating.1 }}</span></td>
       {% include "scans/_score.html" %}
-      <td class="num">{{ scan.ice_amount|de_number }}</td>
       <td class="num">{% if scan.iron_density is not None %}<span class="cellbar iron" style="--v: {{ scan.iron_density|floatformat:'0u' }}">{{ scan.iron_density|de_number }} %</span>{% else %}–{% endif %}</td>
       <td class="num">{% if scan.chem_density is not None %}<span class="cellbar chem" style="--v: {{ scan.chem_density|floatformat:'0u' }}">{{ scan.chem_density|de_number }} %</span>{% else %}–{% endif %}</td>
       <td class="num">{% if scan.ice_density is not None %}<span class="cellbar ice" style="--v: {{ scan.ice_density|floatformat:'0u' }}">{{ scan.ice_density|de_number }} %</span>{% else %}–{% endif %}</td>
@@ -46,7 +44,7 @@
       <td class="{{ scan.reported_at|age_class }}" title="eingefügt von {{ scan.submitted_by|default:'?' }}">{{ scan.reported_at|date:"d.m.y H:i" }}{% if scan.reported_at_estimated %}*{% endif %}</td>
     </tr>
   {% endwith %}{% empty %}
-    <tr><td colspan="14" class="muted">Keine Scans gefunden.</td></tr>
+    <tr><td colspan="13" class="muted">Keine Scans gefunden.</td></tr>
   {% endfor %}
   </tbody>
 </table>

@@ -29,6 +29,7 @@
   {% for cost in costs %}<div class="fact"><small>{{ cost.resource.name }}</small><strong>{{ cost.amount|de_number }}</strong></div>{% endfor %}
   {% if item.attributes.free %}<div class="fact"><small>Kosten</small><strong>kostenlos</strong></div>{% endif %}
   {% if item.duration %}<div class="fact"><small>Dauer</small><strong>{{ item.duration }}</strong></div>{% endif %}
+  {% if item.attributes.crew is not None %}<div class="fact"><small>Besatzung</small><strong>{{ item.attributes.crew|de_number }}</strong></div>{% endif %}
   {% if item.attributes.workers is not None %}<div class="fact"><small>Arbeitskräfte</small><strong>{{ item.attributes.workers|de_number }}</strong></div>{% endif %}
   {% if item.attributes.limit %}<div class="fact"><small>Baulimit</small><strong>{{ item.attributes.limit }} pro {{ item.attributes.limit_scope|default:"Planet" }}</strong></div>{% endif %}
   {% if item.attributes.max_level %}<div class="fact"><small>Max. Stufe</small><strong>{{ item.attributes.max_level }}</strong></div>{% endif %}
@@ -66,6 +67,16 @@
       {% if item.attributes.colony_types %}<li>Kolonietyp: {{ item.attributes.colony_types }}</li>{% endif %}
       {% if item.attributes.planet_features %}<li>Planeteigenschaft: {{ item.attributes.planet_features }}</li>{% endif %}
     </ul>{% endif %}
+    {% if shipyards %}<h4>Gebaut in</h4><ul class="chips">{% for yard in shipyards %}<li>{% if yard.get_absolute_url %}<a href="{{ yard.get_absolute_url }}" class="chip kind-building{% if yard.pk in owned %} owned{% endif %}">{{ yard.name }}</a>{% else %}<span class="chip kind-building placeholder">{{ yard.name }}</span>{% endif %}</li>{% endfor %}</ul>
+    <p class="muted"><small>Eine der genannten Werften genügt.</small></p>{% endif %}
+    {% if item.attributes.actions %}<h4>Aktionen</h4><p>{{ item.attributes.actions|join:", " }}</p>{% endif %}
+    {% if item.attributes.specials %}<p class="muted"><small>Besonderheiten: {{ item.attributes.specials|join:", " }}</small></p>{% endif %}
+    {% for title, rows in item.attributes.ship_tables.items %}
+    <h4>{{ title }}</h4>
+    <table class="compact striped">
+      <tbody>{% for label, value in rows %}<tr><td>{{ label }}</td><td class="num">{{ value|de_number }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endfor %}
     {% if item.attributes.destroyable_by %}<p class="muted"><small>Zerstörbar durch: {{ item.attributes.destroyable_by|join:", " }}</small></p>{% endif %}
     {% if item.attributes.notes %}<h4>Hinweise aus dem Spiel</h4><ul>{% for note in item.attributes.notes %}<li><small>{{ note }}</small></li>{% endfor %}</ul>{% endif %}
     {% if item.attributes.first_researched %}<p class="muted"><small>Zuerst erforscht von {{ item.attributes.first_researched }}</small></p>{% endif %}

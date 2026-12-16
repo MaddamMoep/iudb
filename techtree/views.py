@@ -152,8 +152,16 @@ def tech_detail(request, slug):
             "owned": owned,
             "buildable": buildable,
             "missing_count": sum(r.requires_id not in owned for r in requirements),
+            "shipyards": shipyard_items(item),
         },
     )
+
+
+def shipyard_items(item) -> list:
+    """Shipyards that can build the ship: stored items by game id, else a name from the id."""
+    game_ids = [gid for gid in item.attributes.get("shipyards") or [] if isinstance(gid, str)]
+    known = {i.game_id: i for i in TechItem.objects.filter(game_id__in=game_ids, kind=TechItem.Kind.BUILDING)}
+    return [known.get(gid) or {"name": gid.replace("_", " ")} for gid in game_ids]
 
 
 def personal_costs(item, costs, user) -> dict | None:

@@ -14,6 +14,7 @@ from ingest.parsers.api_json import (
     ApiGalaxiesParser,
     ApiRankingParser,
     ApiResearchParser,
+    ApiShipyardParser,
     ApiSystemParser,
     ApiSystemsParser,
 )
@@ -34,6 +35,7 @@ SYSTEM = "api_system_2026-12-10.json"
 SYSTEM_TYPES = "api_system_types_2026-12-14.json"
 SYSTEM_ION_STORM = "api_system_ion_storm_2026-12-16.json"
 SYSTEM_ANOMALY = "api_system_anomaly_2026-12-16.json"
+SHIPYARD = "api_shipyard_2026-12-16.json"
 
 
 @pytest.mark.parametrize(
@@ -45,6 +47,7 @@ SYSTEM_ANOMALY = "api_system_anomaly_2026-12-16.json"
         (GALAXIES, "api_galaxies"),
         (SYSTEMS, "api_systems"),
         (SYSTEM, "api_system"),
+        (SHIPYARD, "api_shipyard"),
     ],
 )
 def test_detects_api_json(name, key):
@@ -54,7 +57,7 @@ def test_detects_api_json(name, key):
 @pytest.mark.parametrize("text", ["{kein json", '{"foo": 1}', "[1, 2]", "Rangliste\nRang\tSpieler"])
 def test_api_parsers_ignore_other_texts(text):
     parsers = (ApiResearchParser(), ApiBuildingsParser(), ApiRankingParser())
-    parsers += (ApiGalaxiesParser(), ApiSystemsParser(), ApiSystemParser())
+    parsers += (ApiGalaxiesParser(), ApiSystemsParser(), ApiSystemParser(), ApiShipyardParser())
     for parser in parsers:
         assert parser.recognize(text) == 0.0
 
@@ -449,3 +452,62 @@ def _client_for(user):
     client = Client()
     client.force_login(user)
     return client
+
+
+def test_shipyard_json_parse():
+    result = ApiShipyardParser().parse(fixture_text(SHIPYARD))
+    assert "Inoffizieller API-Import" in result.warnings[0]
+    by_id = {r.data["game_id"]: r.data for r in result.records}
+    assert set(by_id) == {"crux", "kis_01_systemkolonieschiff", "lurch_systemtransporter_klasse_2", "scout", "systrans"}
+    kis = by_id["kis_01_systemkolonieschiff"]
+    assert kis["kind"] == "ship"
+    assert kis["name"] == "KIS-01 (Systemkolonieschiff)"
+    assert kis["costs"]["eisen"] == 30000 and kis["costs"]["chemische elemente"] == 15000
+    assert "bevoelkerung" not in kis["costs"]
+    assert kis["duration"] == "48 Std."
+    assert kis["owned"] is None
+    assert kis["requires"] == [
+        {
+            "name": "kis 01 systemkolonieschiff",
+            "level": None,
+            "kind": "research",
+            "game_id": "kis_01_systemkolonieschiff",
+        }
+    ]
+    attributes = kis["attributes"]
+    assert attributes["crew"] == 50
+    assert attributes["shipyards"] == ["kleine_orbitale_werft", "kleine_planetare_werft"]
+    assert attributes["actions"] == ["Kolonisieren", "Transport", "Übergebbar", "Stationierbar"]
+    assert attributes["ship_tables"]["Flugdaten"][0] == ["Geschwindigkeit Sol", 450]
+    assert ["Unterhalt", "n / a"] in attributes["ship_tables"]["Flugdaten"]
+    assert ["Klasse 1", 10000] in attributes["ship_tables"]["Ladekapazität"]
+    assert ["Waffenklasse", "keine"] in attributes["ship_tables"]["Kampfdaten"]
+    assert ["Jäger", 100] in attributes["ship_tables"]["Effektivität gegen (%)"]
+    scout = by_id["scout"]
+    assert scout["duration"] == "1 Std. 24 Min."
+    assert ["Geologisches scannen", "1,5"] in scout["attributes"]["ship_tables"]["Spionage"]
+    assert by_id["systrans"]["requires"][0]["game_id"] == "systrans1"
+
+
+@pytest.mark.django_db
+def test_shipyard_import_links_research_and_fleet_names(member, member_client):
+    submit(fixture_text(RESEARCH), member)
+    submit(fixture_text(BUILDINGS), member)
+    paste = submit(fixture_text(SHIPYARD), member).paste
+    assert paste.status == "ok"
+    # the research JSON created the ship as placeholder by game id; the shipyard JSON fills it
+    ship = TechItem.objects.get(game_id="systrans", kind="ship")
+    assert ship.name == "Systrans (Systemtransporter Klasse 1)"
+    assert not ship.is_placeholder
+    assert ship.attributes["api_import"] is True
+    required = [r.requires for r in ship.requirements.filter(origin=ship)]
+    assert [(r.kind, r.game_id, r.is_placeholder) for r in required] == [("research", "systrans1", False)]
+    assert TechItem.objects.filter(game_id="kis_01_systemkolonieschiff", kind="ship").count() == 1
+    # the fleet page names ships by display name
+    assert TechItem.find("Lurch (Systemtransporter Klasse 2)", TechItem.Kind.SHIP).game_id == (
+        "lurch_systemtransporter_klasse_2"
+    )
+    body = member_client.get(ship.get_absolute_url()).content.decode()
+    assert "Besatzung" in body and "Kampfdaten" in body and "kleine orbitale Werft" in body
+    process(paste)
+    assert {entry["status"] for entry in paste.result} == {"unchanged"}

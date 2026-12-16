@@ -1,0 +1,28 @@
+
+Geologischer Sondierungsbericht: 2-98-3
+Sondierungszentrale · 13.12.2026, 00:30:46
+
+Die Sonde hat nachgesehen. Der Planet war kooperativ.
+
+Koordinaten: 2-98-3
+
+Himmelskörper: Gesteinsplanet
+
+Lebensbedingungen: i 94 %
+
+Natürliches Eisvorkommen: i 3.840.000
+Rohstoffdichten
+
+Eisendichte: i 107 %
+
+Chemiedichte: i 170 %
+
+Eisdichte: i 128 %
+Planeteneigenschaften
+
+Gravitation: i 0,82 g
+
+Mond vorhanden: i Nein
+
+    AsteroidengürteliEin Asteroidengürtel ermöglicht besondere Möglichkeiten zur Eisengewinnung. Auswirkungen auf die Manövrierfähigkeit sind ebenfalls vorgesehen.Maximal 25 Asteroidenminen mit jeweils 160 Eisen pro Stunde als Basiswert. Vorgesehene Manövrierfähigkeit: -25 %.
+    Aktuelle Balancingwerte. Maßgeblich für diesen Planeten sind die gescannten Werte.

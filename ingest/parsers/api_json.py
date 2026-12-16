@@ -1,7 +1,7 @@
 """JSON responses of the game's web API (``api.iceuniverse.de``), copied by a member.
 
 The game front end loads its data as JSON. A member can copy a response from the browser's
-developer tools (tab "Netzwerk", e.g. ``/research``, ``/buildings?planetId=…``,
+developer tools (tab "Netzwerk", e.g. ``/research``, ``/buildings?planetId=…``, ``/shipyard``,
 ``/ranking/overview``, ``/galaxies`` or the galaxy and system views) and paste or upload it
 like any other page. iudb never contacts the API and
 never handles session cookies.
@@ -135,9 +135,17 @@ def _duration(hours) -> str:
 
 
 def _hms_hours(text) -> float | None:
-    """'03:00:00' -> 3.0"""
+    """'03:00:00' -> 3.0, '2 Tage 00:00:00' -> 48.0"""
     if not isinstance(text, str):
         return None
+    days = 0
+    words = text.split()
+    if len(words) == 3 and words[1].lower() in ("tag", "tage"):
+        try:
+            days = int(words[0])
+        except ValueError:
+            return None
+        text = words[2]
     parts = text.split(":")
     try:
         numbers = [int(part) for part in parts]
@@ -145,7 +153,7 @@ def _hms_hours(text) -> float | None:
         return None
     while len(numbers) < 3:
         numbers.append(0)
-    return numbers[0] + numbers[1] / 60 + numbers[2] / 3600
+    return days * 24 + numbers[0] + numbers[1] / 60 + numbers[2] / 3600
 
 
 def _normalized_costs(costs) -> dict[str, int]:
@@ -515,6 +523,144 @@ class ApiBuildingsParser(Parser):
             )
         if not entries:
             result.warnings.append("Kein Gebäude im JSON gefunden.")
+        return result
+
+
+# --------------------------------------------------------------------------- shipyard
+
+# value groups of a ship -> section title on the detail page
+SHIP_SECTIONS = {
+    "daten": "Flugdaten",
+    "zivile_daten": "Ladekapazität",
+    "kampfdaten": "Kampfdaten",
+    "effektivitaet": "Effektivität gegen (%)",
+    "spionagefaehigkeiten": "Spionage",
+}
+SHIP_LABELS = {
+    "geschwindigkeit_sol": "Geschwindigkeit Sol",
+    "geschwindigkeit_gal": "Geschwindigkeit Gal",
+    "verbrauch_chemische_elemente": "Verbrauch Chemie",
+    "ladekapazitaet_klasse_1": "Klasse 1",
+    "ladekapazitaet_klasse_2": "Klasse 2",
+    "ladekapazitaet_bevoelkerung": "Bevölkerung",
+    "planetare_def": "Planetare Verteidigung",
+    "orbitale_def": "Orbitale Verteidigung",
+}
+# words of API keys written without umlauts
+UMLAUT_WORDS = {
+    "bevoelkerung": "Bevölkerung",
+    "effektivitaet": "Effektivität",
+    "gebaeudespionage": "Gebäudespionage",
+    "jaeger": "Jäger",
+    "ladekapazitaet": "Ladekapazität",
+    "zerstoerer": "Zerstörer",
+}
+
+
+def _key_label(key: str) -> str:
+    """'panzerung_kinetisch' -> 'Panzerung kinetisch'."""
+    if key in SHIP_LABELS:
+        return SHIP_LABELS[key]
+    words = [UMLAUT_WORDS.get(word, word) for word in key.split("_") if word]
+    text = " ".join(words)
+    return text[:1].upper() + text[1:]
+
+
+def _ship_tables(entry: dict) -> dict[str, list[list]]:
+    """Value groups as [label, value] rows; numbers and short texts ("n / a") are kept."""
+    tables = {}
+    for group, title in SHIP_SECTIONS.items():
+        values = entry.get(group) if isinstance(entry.get(group), dict) else {}
+        rows = []
+        for key, value in values.items():
+            number = _number(value)
+            if isinstance(number, int):
+                rows.append([_key_label(key), number])
+            elif number is not None:  # 1.5 -> "1,5": the page formats whole numbers only
+                rows.append([_key_label(key), _de(number)])
+            elif isinstance(value, str) and value.strip():
+                rows.append([_key_label(key), value.strip()])
+        if rows:
+            tables[title] = rows
+    return tables
+
+
+def _texts(value) -> list[str]:
+    return [str(v).strip() for v in value if str(v).strip()] if isinstance(value, list) else []
+
+
+def _ship_record(entry: dict) -> ParsedRecord:
+    game_id, name = entry["id"], entry["name"]
+    costs = entry.get("kosten") if isinstance(entry.get("kosten"), dict) else {}
+    requires_groups = entry.get("voraussetzungen") if isinstance(entry.get("voraussetzungen"), dict) else {}
+    requires = [_ref(rid, "research", {}) for rid in _ids(requires_groups.get("forschungen"))]
+    requires += [_ref(bid, "building", {}) for bid in _ids(requires_groups.get("gebaeude"))]
+
+    attributes: dict = {}
+    crew = _number(costs.get("bevoelkerung"))
+    if crew is not None:
+        attributes["crew"] = crew
+    # alternatives (any one of them builds the ship), so not requirements of the tech tree
+    attributes["shipyards"] = _ids(entry.get("werften"))
+    attributes["actions"] = _texts(entry.get("aktionen"))
+    attributes["specials"] = _texts(entry.get("besonderheiten"))
+    attributes["ship_tables"] = _ship_tables(entry)
+    if "temporarilyDisabled" in entry:
+        reason = entry.get("temporaryLockReason")
+        attributes["temporarily_disabled"] = (reason or "ja") if entry["temporarilyDisabled"] else ""
+
+    data = {
+        "kind": "ship",
+        "game_id": game_id,
+        "name": name,
+        "category": "",
+        "description": entry.get("beschreibung") if isinstance(entry.get("beschreibung"), str) else "",
+        "fp": None,
+        "costs": _german_costs(costs),
+        "duration": _duration(_hms_hours(entry.get("dauer"))),
+        "requires": requires,
+        "requires_known": True,
+        "enables": [],
+        "effects": [],
+        "attributes": attributes,
+        # "unlocked" only says the research is done, not that the submitter owns such a ship
+        "owned": None,
+        "source": "api",
+    }
+    warnings = [] if data["costs"] else ["Keine Baukosten gefunden."]
+    return ParsedRecord(kind="tech_item", label=f"Schiff {name}", data=data, warnings=warnings)
+
+
+@register
+class ApiShipyardParser(Parser):
+    """The shipyard (``/shipyard``): ``catalog`` of ships with costs and ship data.
+
+    The response also holds the submitter's planets, resources, credits and build queues
+    (``planets``, ``yards``); they are ignored.
+    """
+
+    key = "api_shipyard"
+    label = "Werft (JSON aus der Spiel-API, inoffiziell)"
+    version = 1
+
+    def recognize(self, text: str) -> float:
+        data = load(text)
+        if data is None or not _dicts(data.get("catalog")):
+            return 0.0
+        first = _dicts(data["catalog"])[0]
+        return 0.99 if "id" in first and ("werften" in first or "kampfdaten" in first) else 0.3
+
+    def parse(self, text: str) -> ParseResult:
+        result = ParseResult(warnings=[UNOFFICIAL])
+        data = load(text) or {}
+        entries = [e for e in _dicts(data.get("catalog")) if isinstance(e.get("id"), str) and e.get("name")]
+        skipped = len(_dicts(data.get("catalog"))) - len(entries)
+        if skipped:
+            result.warnings.append(f"{skipped} Einträge ohne id oder Namen übersprungen.")
+        for entry in entries:
+            result.records.append(_ship_record(entry))
+        if not entries:
+            result.warnings.append("Kein Schiff im JSON gefunden.")
         return result
 
 
