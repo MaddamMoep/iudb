@@ -37,8 +37,9 @@ Still open:
 - Point values for special properties are guesses: Gold +30 and Natürliche Quelle +5 are taken
   from the iwdb (Gold, mystische Quelle), Wenig Rohstoffe −25 is our own guess. Which specials
   exist in the game, and what do they do?
-- Gravity and the natural ice amount (`ice_amount`) do not count yet. Does high gravity cost
-  something (e.g. higher costs), and should ice planets be rated by `ice_amount`?
+- Gravity does not count yet. Does high gravity cost something (e.g. higher costs)? The natural
+  ice amount (`ice_amount`) is gone from the game (2026-12); the scan table no longer shows it,
+  older scans keep the value on the planet page.
 - Are 250 / 150 points the right tier thresholds? Check with `rating_stats` once there are
   enough real scans (the test data ranges from 167 to 292).
 - Does one score fit all uses, or are separate ratings needed (settlement vs. resources)?

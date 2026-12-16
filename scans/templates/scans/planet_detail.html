@@ -37,7 +37,7 @@
     <div class="track"><span style="--v: {{ scan.life_conditions|floatformat:'0u' }}"></span></div></div>{% endif %}
 </div>
 <div class="facts">
-  <div class="fact"><small>Eisvorkommen</small><strong>{{ scan.ice_amount|de_number|default:"–" }}</strong></div>
+  {% if scan.ice_amount is not None %}<div class="fact"><small>Eisvorkommen</small><strong>{{ scan.ice_amount|de_number }}</strong></div>{% endif %}{# older reports only #}
   <div class="fact"><small>Gravitation</small><strong>{% if scan.gravity is not None %}{{ scan.gravity|de_number:2 }} g{% else %}–{% endif %}</strong></div>
   <div class="fact"><small>Mond</small><strong>{% if scan.has_moon is True %}ja{% elif scan.has_moon is False %}nein{% else %}–{% endif %}</strong></div>
   <div class="fact wide"><small>Besonderheiten</small><strong>{{ scan.specials|specials_text|default:"keine" }}</strong></div>
@@ -50,7 +50,7 @@
 <h4>Geoscans ({{ scans|length }})</h4>
 <div class="overflow-auto">
 <table class="compact striped">
-  <thead><tr><th>Stand</th><th class="num">Lebensb.</th><th>Bewertung</th><th class="num">Punkte</th><th class="num">Eisvork.</th><th class="num">Eisen</th><th class="num">Chemie</th><th class="num">Eis</th><th class="num">Grav.</th><th>Mond</th><th>Besonderheiten</th><th>Von</th><th></th></tr></thead>
+  <thead><tr><th>Stand</th><th class="num">Lebensb.</th><th>Bewertung</th><th class="num">Punkte</th><th class="num">Eisen</th><th class="num">Chemie</th><th class="num">Eis</th><th class="num">Grav.</th><th>Mond</th><th>Besonderheiten</th><th>Von</th><th></th></tr></thead>
   <tbody>
   {% for scan, rating, points in scans %}
     <tr>
@@ -58,7 +58,6 @@
       <td class="num">{{ scan.life_conditions|de_number }} %</td>
       <td><span class="badge rating-{{ rating.0 }}">{{ rating.1 }}</span></td>
       {% include "scans/_score.html" %}
-      <td class="num">{{ scan.ice_amount|de_number }}</td>
       <td class="num">{{ scan.iron_density|de_number }}</td>
       <td class="num">{{ scan.chem_density|de_number }}</td>
       <td class="num">{{ scan.ice_density|de_number }}</td>

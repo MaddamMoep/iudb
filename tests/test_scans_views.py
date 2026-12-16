@@ -54,7 +54,7 @@ def test_scan_list_minimum_and_gravity_filters(member_client, scans):
     shown = {p.coords for p in Planet.objects.all() if p.coords in body}
     assert shown == {p.coords for p in Planet.objects.all() if p.latest_geoscan.iron_density >= int(best_iron)}
     assert len(shown) < Planet.objects.count()
-    for name, field in [("min_chem", "chem_density"), ("min_icedens", "ice_density"), ("min_ice", "ice_amount")]:
+    for name, field in [("min_chem", "chem_density"), ("min_icedens", "ice_density")]:
         values = sorted(getattr(p.latest_geoscan, field) or 0 for p in Planet.objects.all())
         planets = member_client.get(reverse("scan_list"), {name: int(values[-1])}).context["page"]
         assert all((getattr(p.latest_geoscan, field) or 0) >= int(values[-1]) for p in planets), name
@@ -62,6 +62,18 @@ def test_scan_list_minimum_and_gravity_filters(member_client, scans):
     low, high = gravities[0], gravities[-1]
     page = member_client.get(reverse("scan_list"), {"grav_from": f"{low:.2f}", "grav_to": f"{low:.2f}"}).context["page"]
     assert {p.latest_geoscan.gravity for p in page} == {low} and low < high
+
+
+def test_scan_list_without_ice_amount(member_client, scans):
+    """The game dropped "Natürliches Eisvorkommen": no column, filter or sort; old links still work."""
+    body = member_client.get(reverse("scan_list")).content.decode()
+    assert "Eisvork" not in body and 'name="min_ice"' not in body and 'sort=ice"' not in body
+    best_iron = max(p.latest_geoscan.iron_density for p in Planet.objects.all())
+    response = member_client.get(reverse("scan_list"), {"sort": "ice", "min_iron": int(best_iron)})
+    assert all(p.latest_geoscan.iron_density >= int(best_iron) for p in response.context["page"])
+    assert len(response.context["page"]) < Planet.objects.count()
+    csv_header = member_client.get(reverse("scan_csv")).content.decode("utf-8-sig").splitlines()[0]
+    assert "Eisvorkommen" not in csv_header
 
 
 def test_scan_list_column_filter_row(member_client, scans):
@@ -93,7 +105,7 @@ def test_planet_detail_and_csv(member_client, scans):
     assert response.status_code == 200
     csv = member_client.get(reverse("scan_csv")).content.decode("utf-8-sig")
     assert csv.splitlines()[0].startswith("Koordinaten;Planetentyp")
-    assert "2:99:7;Steinplanet;130;sehr gut;258,5;500000;94;112;40;0,89;nein" in csv
+    assert "2:99:7;Steinplanet;130;sehr gut;258,5;94;112;40;0,89;nein" in csv
 
 
 def test_filter_by_special_property(member_client, member):

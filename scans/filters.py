@@ -16,7 +16,6 @@ SORTS = {
     "coords": ["galaxy", "system", "position"],
     "life": [F("latest_geoscan__life_conditions").desc(nulls_last=True)],
     "score": [F("score").desc(nulls_last=True)],
-    "ice": [F("latest_geoscan__ice_amount").desc(nulls_last=True)],
     "iron": [F("latest_geoscan__iron_density").desc(nulls_last=True)],
     "chem": [F("latest_geoscan__chem_density").desc(nulls_last=True)],
     "icedens": [F("latest_geoscan__ice_density").desc(nulls_last=True)],
@@ -27,7 +26,6 @@ SORTS = {
 
 # Minimum filters on the latest scan: form field -> GeoScan field.
 MINIMUMS = {
-    "min_ice": "ice_amount",
     "min_iron": "iron_density",
     "min_chem": "chem_density",
     "min_icedens": "ice_density",
@@ -41,7 +39,6 @@ COLUMN_FILTERS = [
     ["min_life"],
     ["rating"],
     ["min_score"],
-    ["min_ice"],
     ["min_iron"],
     ["min_chem"],
     ["min_icedens"],
@@ -54,7 +51,6 @@ COLUMN_FILTERS = [
 PLACEHOLDERS = {
     "min_life": "ab %",
     "min_score": "ab",
-    "min_ice": "ab",
     "min_iron": "ab %",
     "min_chem": "ab %",
     "min_icedens": "ab %",
@@ -83,7 +79,6 @@ class ScanFilterForm(forms.Form):
         ],
     )
     min_score = forms.IntegerField(label="Punkte ab", required=False)
-    min_ice = forms.IntegerField(label="Eisvorkommen ab", required=False, min_value=0)
     min_iron = forms.IntegerField(label="Eisendichte ab %", required=False, min_value=0)
     min_chem = forms.IntegerField(label="Chemiedichte ab %", required=False, min_value=0)
     min_icedens = forms.IntegerField(label="Eisdichte ab %", required=False, min_value=0)
@@ -109,8 +104,12 @@ class ScanFilterForm(forms.Form):
         widget=forms.HiddenInput,
     )
 
-    def __init__(self, *args, user=None, **kwargs):
-        super().__init__(*args, **kwargs)
+    def __init__(self, data=None, *args, user=None, **kwargs):
+        if data is not None and data.get("sort") and data.get("sort") not in SORTS:
+            # links and saved presets may still sort by a column that is gone ("ice")
+            data = data.copy()
+            data.pop("sort")
+        super().__init__(data, *args, **kwargs)
         self.user = user
         if user is None or not user.is_authenticated:
             self.fields["fits_me"].disabled = True
