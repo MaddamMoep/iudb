@@ -1,5 +1,6 @@
 """JSON responses of the game API (unofficial), copied from the browser on 2026-12-10."""
 
+import json
 from datetime import datetime
 
 import pytest
@@ -30,6 +31,7 @@ RANKING = "api_ranking_2026-12-10.json"
 GALAXIES = "api_galaxies_2026-12-10.json"
 SYSTEMS = "api_systems_2026-12-10.json"
 SYSTEM = "api_system_2026-12-10.json"
+SYSTEM_TYPES = "api_system_types_2026-12-14.json"
 
 
 @pytest.mark.parametrize(
@@ -259,6 +261,39 @@ def test_systems_json_parse():
     assert by_number[102]["status"] == "stargate"
     assert by_number[1]["status"] == "unknown"
     assert sum(s["status"] != "unknown" for s in data["systems"]) == 39
+
+
+def test_system_json_names_all_body_types():
+    """Asteroids, empty positions and storms get the names of the solar system page, without warnings."""
+    system = ApiSystemParser().parse(fixture_text(SYSTEM_TYPES)).records[0]
+    assert (system.data["galaxy"], system.data["system"]) == (2, 97)
+    assert [p["planet_type"] for p in system.data["planets"]] == [
+        "Gesteinsplanet",
+        "Gesteinsplanet",
+        "Asteroidenfeld",
+        "Gesteinsplanet",
+        "Gesteinsplanet",
+        "Nichts",
+        "Elektrosturm",
+        "Eisplanet",
+        "Gesteinsplanet",
+        "Gesteinsplanet",
+    ]
+    assert system.warnings == []
+
+
+def test_system_json_prefers_system_page_names_over_scan_names():
+    """A scan in the response names a gas planet "Gasplanet"; the system page says "Gasriese"."""
+    data = json.loads(fixture_text(SYSTEM_TYPES))
+    position = data["positions"][2]
+    position["body_type"] = "gas"
+    position["geology_scan_findings"] = {"bodyType": "gas", "bodyName": "Gasplanet"}
+    data["positions"][5]["body_type"] = "gravity_anomaly"  # unknown: warn, leave the type empty
+    data["positions"][5]["geology_scan_findings"] = None
+    system = ApiSystemParser().parse(json.dumps(data)).records[0]
+    assert system.data["planets"][2]["planet_type"] == "Gasriese"
+    assert system.data["planets"][5]["planet_type"] == ""
+    assert system.warnings == ["Unbekannter Himmelskörpertyp „gravity_anomaly“ auf Position 6."]
 
 
 def test_system_json_parse_matches_text_pages():

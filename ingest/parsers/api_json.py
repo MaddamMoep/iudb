@@ -622,8 +622,18 @@ class ApiRankingParser(Parser):
 
 # --------------------------------------------------------------------------- galaxies and systems
 
-# body types without a scan in the same response; others come from the scans' "bodyName"
-BODY_TYPES = {"rocky": "Gesteinsplanet", "ice": "Eisplanet"}
+# "body_type" as the solar system page names it (checked against text copies of the same
+# positions). The scans' "bodyName" differs for some ("Gasplanet", "Asteroid") and only fills
+# types missing here.
+BODY_TYPES = {
+    "rocky": "Gesteinsplanet",
+    "ice": "Eisplanet",
+    "gas": "Gasriese",
+    "asteroid": "Asteroidenfeld",
+    "empty": "Nichts",
+    "electric_storm": "Elektrosturm",
+    "space_distortion": "Raumverzerrung",
+}
 NEBULAE = {"yellow": "Gelber Nebel", "green": "Grüner Nebel", "red": "Roter Nebel", "blue": "Blauer Nebel"}
 
 
@@ -779,7 +789,7 @@ class ApiSystemParser(Parser):
 
     key = "api_system"
     label = "Sonnensystem mit Geoscans (JSON aus der Spiel-API, inoffiziell)"
-    version = 1
+    version = 2
 
     def recognize(self, text: str) -> float:
         data = load(text)
@@ -802,7 +812,7 @@ class ApiSystemParser(Parser):
         for position in positions:
             findings = position.get("geology_scan_findings")
             if isinstance(findings, dict) and findings.get("bodyType") and findings.get("bodyName"):
-                body_names[findings["bodyType"]] = findings["bodyName"]
+                body_names.setdefault(findings["bodyType"], findings["bodyName"])
 
         warnings: list[str] = []
         planets = []
