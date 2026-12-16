@@ -168,15 +168,37 @@ failed survey in IceUniverse.
 
 ### Economy and logistics
 
-- **Status:** open (trade ads and incoming deliveries)
+- **Status:** open (incoming deliveries)
 - **Source:** iwdb `m_ress`, `s_production`, `s_resskolo`, `m_bestellung*`, `m_handel_*`,
   `m_lieferung`, `m_kasse`, `m_transferliste`
 - **Area:** `economy`, `logistics`
 
-Done: orders, production and resources, transfers, alliance treasury (see Done). Open:
+Done: orders (also recurring), offers ("Angebote", the trade ads), production and resources,
+transfers, alliance treasury (see Done). Open:
 
-- Trade ads and incoming deliveries *(GitHub)*: incoming deliveries could come from the fleet
-  page ("Flotte"); its parser exists, but no copy with a transport flight and its cargo yet.
+- Incoming deliveries *(GitHub)*: they could come from the fleet page ("Flotte"); its parser
+  exists, but no copy with a transport flight and its cargo yet.
+- Book transports on offer claims as they are booked on orders (a claim is marked as sent by
+  hand so far).
+- Transfer ranking (most sent / received, optionally weighted per resource; weights in
+  `SiteSettings`). Idea from the fork, see "Ideas from a fork".
+
+### Visibility range
+
+- **Status:** idea (needs clarification)
+- **Source:** fork github.com/Frighty91/iudb (2026-12-16); maintainer, 2026-12-16
+- **Area:** `scans` (filter), `universe`, `techtree` (buildings)
+
+A filter "only what I can see" for geo scans and systems. In the game each Sternwarte gives
+"+4 Systeme in jede Richtung innerhalb derselben Galaxie" (building page, 2026-12-09), so the
+range belongs to each own planet in its own galaxy, not to one range across galaxies as in the
+fork (a free text "3:84 bis 3:110" in the profile). Per the maintainer, a kind of telescope
+that also looks into other galaxies is planned in the game but not implemented yet.
+
+Open: the base range without a Sternwarte; Sternwarten per planet (the building JSON only has
+the total over all planets, the building page shows the active planet); what the range
+affects in the game (galaxy view, geo scans, transports?). Wait for the telescope before
+modelling ranges across galaxies.
 
 ### Calculators
 
@@ -210,8 +232,9 @@ IceUniverse gets rounds.
 
 ### Ideas from a fork (Frighty91/iudb)
 
-- **Status:** done (2026-12-15)
-- **Source:** fork github.com/Frighty91/iudb, reviewed 2026-12-15; reimplemented, not merged
+- **Status:** done (2026-12-15, second review 2026-12-16)
+- **Source:** fork github.com/Frighty91/iudb, reviewed 2026-12-15 and 2026-12-16; reimplemented,
+  not merged
 - **Area:** `ingest/parsers/galaxy.py`, `universe` (overview, system page), `scans` (filters,
   list), `accounts` (play styles)
 
@@ -220,8 +243,15 @@ system view, the map colouring "Scanfortschritt", nebula colours on planet types
 filters with new minimum and gravity filters, and five more play styles (with a new migration
 instead of an edited one). Not taken over: rights derived from the in-game rank HP (against
 the rule that technical rights never follow the rank alone), renaming logins by HP, and
-deleting a stored paste on resubmission (the raw text must stay; resubmitting a text whose
-scans were deleted is still open: it should parse the stored paste again).
+deleting a stored paste on resubmission (the raw text must stay).
+
+Second review (2026-12-16), taken over: pasting a known text processes it again (restores
+deleted scans), offers with claims, recurring orders (daily job instead of a side effect of
+opening the order list). Open: transfer ranking (see "Economy and logistics"), ship transfer
+reports ("Schiffsübergabebericht", needs a real copy), visibility range (see "Visibility
+range"). Not taken over: a parser for a "Planetenübersicht" from a PDF or another tool (not a
+game page; it queried the database and filled missing scan values with 0 %), and dropping the
+booking of transports on orders. The fork's migrations used SQLite-only SQL.
 
 ### Hosting guide and first release
 

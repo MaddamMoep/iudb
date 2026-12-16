@@ -9,8 +9,9 @@
   <strong>{{ order.requester }}</strong> an <a href="{% url 'system_detail' order.galaxy order.system %}">{{ order.coords }}</a>
   · <span class="badge priority-{{ order.priority }}">{{ order.get_priority_display }}</span>
   · {{ order.get_status_display }}{% if order.closed_at %} am {{ order.closed_at|date:"d.m.Y H:i" }}{% if order.closed_by %} von {{ order.closed_by }}{% endif %}{% endif %}
-  <br><small class="muted">erstellt {{ order.created_at|date:"d.m.Y H:i" }}</small>
+  <br><small class="muted">erstellt {{ order.created_at|date:"d.m.Y H:i" }}{% if order.repeated_from %} · Wiederholung von <a href="{{ order.repeated_from.get_absolute_url }}">#{{ order.repeated_from.pk }}</a>{% endif %}</small>
 </p>
+{% if order.is_repeating %}<p><span class="badge">↻ alle {{ order.repeat_days }} Tage</span> Wird am {{ order.next_repeat_at|date:"d.m.Y" }} mit denselben Posten neu angelegt.</p>{% endif %}
 {% if order.purpose %}<p><strong>Zweck:</strong> {{ order.purpose }}</p>{% endif %}
 {% if order.note %}<p>{{ order.note|linebreaksbr }}</p>{% endif %}
 
@@ -24,6 +25,7 @@
   {% else %}
   <form method="post" action="{% url 'order_reopen' order.pk %}" class="inline-form">{% csrf_token %}<button class="outline secondary">wieder öffnen</button></form>
   {% endif %}
+  {% if order.is_repeating %}<form method="post" action="{% url 'order_stop_repeat' order.pk %}" class="inline-form">{% csrf_token %}<button class="outline secondary">nicht mehr wiederholen</button></form>{% endif %}
 </div>
 {% endif %}
 

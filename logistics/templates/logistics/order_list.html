@@ -3,13 +3,14 @@
 {% block content %}
 <div class="page-head">
   <h2>Bestellungen</h2>
-  <nav class="subnav">
-    {% for key, label in form.fields.status.choices %}
-      <a href="?status={{ key }}{% if mine %}&amp;mine=on{% endif %}" {% if status == key %}aria-current="page"{% endif %}>{{ label }}</a>
-    {% endfor %}
-    <a href="?status={{ status }}{% if not mine %}&amp;mine=on{% endif %}" {% if mine %}aria-current="page"{% endif %}>nur meine</a>
-  </nav>
+  {% include "logistics/_subnav.html" with active="orders" %}
 </div>
+<nav class="subnav">
+  {% for key, label in form.fields.status.choices %}
+    <a href="?status={{ key }}{% if mine %}&amp;mine=on{% endif %}" {% if status == key %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+  <a href="?status={{ status }}{% if not mine %}&amp;mine=on{% endif %}" {% if mine %}aria-current="page"{% endif %}>nur meine</a>
+</nav>
 <p class="muted"><small>Mitglieder bestellen Ressourcen oder Schiffe an einen ihrer Planeten. Wer etwas schickt, trägt die Menge als Lieferung ein; sind alle Posten geliefert, ist die Bestellung erledigt.</small></p>
 {% if user.can_submit %}<p><a href="{% url 'order_create' %}" role="button">Neue Bestellung</a></p>{% endif %}
 <div class="overflow-auto">
@@ -21,7 +22,7 @@
       <td><a href="{{ order.get_absolute_url }}">#{{ order.pk }}</a></td>
       <td>{{ order.requester }}</td>
       <td><a href="{% url 'system_detail' order.galaxy order.system %}">{{ order.coords }}</a></td>
-      <td>{{ order.purpose }}</td>
+      <td>{{ order.purpose }}{% if order.is_repeating %} <span class="badge" title="wird am {{ order.next_repeat_at|date:'d.m.' }} neu angelegt">↻ alle {{ order.repeat_days }} Tage</span>{% endif %}</td>
       <td><span class="badge priority-{{ order.priority }}">{{ order.get_priority_display }}</span></td>
       <td>{% include "logistics/_lines.html" with lines=order.lines.all %}</td>
       <td>{{ order.created_at|date:"d.m. H:i" }}</td>

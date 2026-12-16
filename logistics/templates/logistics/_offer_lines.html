@@ -1,0 +1,10 @@
+{% load iudb %}<table class="compact">
+  <tbody>
+  {% for line in lines %}
+    <tr>
+      <td>{% if line.ship %}<a href="{{ line.ship.get_absolute_url }}">{{ line.ship }}</a>{% else %}{{ line.resource }}{% endif %}</td>
+      <td class="num">{{ line.remaining|de_number }} <small class="muted">von {{ line.quantity|de_number }} frei</small></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>

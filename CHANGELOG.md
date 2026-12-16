@@ -16,6 +16,16 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 - **Geo scans:** filters on iron, chemistry and ice density, ice amount and a gravity range; the
   filters of the table columns sit in a row under the column headings.
 - **Members:** play styles Chemie-Buddler, Eisen-Buddler, Eis-Wasser-Buddler, Monarch and Wandler.
+- **Offers** ("Angebote", next to the orders): members offer resources or ships; others claim
+  part of it for one of their planets, the provider marks claims as sent.
+- **Recurring orders:** an order can repeat every few days with the same lines. **Needs a
+  daily cron job** `manage.py repeat_orders` (see docs/operations.md); add it to the existing
+  backup and cleanup job.
+
+### Changed
+
+- **Pasting:** a text that was pasted before is processed again instead of only being reported
+  as known. This restores deleted scans and records whose handler did not exist yet.
 
 ### Fixed
 

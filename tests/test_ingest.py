@@ -25,8 +25,24 @@ def test_same_text_twice_is_not_stored_again(member, admin_user):
     text = fixture_text("synthetic_geo_report_new.txt")
     submit(text, member)
     second = submit(text + "\r\n", admin_user)  # different line endings do not count
-    assert second.already_known
+    assert second.already_known and not second.changed
     assert Paste.objects.count() == 1
+    assert GeoScan.objects.count() == 1
+
+
+def test_known_text_restores_deleted_scans(member, admin_user, member_client):
+    """Pasting a known text again processes it again: deleted scans come back, nothing doubles."""
+    text = fixture_text("synthetic_geo_report_new.txt")
+    first = submit(text, member)
+    GeoScan.objects.all().delete()
+    again = submit(text, admin_user)
+    assert again.already_known and again.changed and again.paste.pk == first.paste.pk
+    assert Paste.objects.count() == 1
+    scan = GeoScan.objects.get()
+    assert scan.submitted_by == member  # still the first submitter's scan
+    assert Planet.objects.get(galaxy=2, system=99, position=7).latest_geoscan == scan
+    response = member_client.post(reverse("paste_new"), {"text": text})
+    assert "Erneut ausgewertet, nichts geändert." in response.content.decode()
     assert GeoScan.objects.count() == 1
 
 

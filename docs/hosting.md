@@ -129,8 +129,11 @@ the next steps.
   [operations.md, Backup](operations.md#backup)). Example with `crontab -e`:
 
   ```
-  30 3 * * * cd /opt/iudb && docker compose exec -T web python manage.py backup && docker compose exec -T web python manage.py cleanup
+  30 3 * * * cd /opt/iudb && docker compose exec -T web python manage.py backup && docker compose exec -T web python manage.py cleanup && docker compose exec -T web python manage.py repeat_orders
   ```
+
+  `cleanup` deletes data past its retention period, `repeat_orders` creates recurring orders
+  that are due (see [operations.md](operations.md#data-growth-and-retention)).
 
   Many hosters also offer snapshots of the whole server for a small fee.
 - **Watch the releases:** on GitHub, "Watch → Custom → Releases" tells you about new versions.

@@ -3,7 +3,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Prefetch, Sum
+from django.db.models import Prefetch, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -12,8 +12,8 @@ from accounts.models import AuditEvent
 from accounts.permissions import economy_required, submit_required
 from ingest.parsers.util import parse_coords
 
-from .forms import DeliveryForm, OrderFilterForm, OrderForm
-from .models import Delivery, Order, OrderLine, Transfer, TransferItem
+from .forms import ClaimForm, DeliveryForm, OfferFilterForm, OfferForm, OrderFilterForm, OrderForm
+from .models import Delivery, Offer, OfferClaim, OfferLine, Order, OrderLine, Transfer, TransferItem
 
 TRANSFER_PERIODS = [("7", "7 Tage"), ("30", "30 Tage"), ("90", "90 Tage"), ("all", "alle")]
 
@@ -59,6 +59,9 @@ def order_create(request):
                 purpose=form.cleaned_data["purpose"],
                 note=form.cleaned_data["note"],
             )
+            if form.cleaned_data["repeat_days"]:
+                order.set_repeat(form.cleaned_data["repeat_days"])
+                order.save(update_fields=["repeat_days", "next_repeat_at"])
             OrderLine.objects.bulk_create(
                 OrderLine(order=order, resource=resource, ship=ship, quantity=quantity)
                 for resource, ship, quantity in form.items()
@@ -79,16 +82,34 @@ def order_edit(request, pk):
         messages.error(request, "Nur offene Bestellungen lassen sich bearbeiten. Öffne sie vorher wieder.")
         return redirect(order)
     lines = list(OrderLine.objects.with_delivered().filter(order=order))
-    initial = {"target": order.coords, "priority": order.priority, "purpose": order.purpose, "note": order.note}
+    initial = {
+        "target": order.coords,
+        "priority": order.priority,
+        "purpose": order.purpose,
+        "note": order.note,
+        "repeat_days": order.repeat_days if order.is_repeating else None,
+    }
     form = OrderForm(request.POST or None, initial=initial, lines=lines)
     if request.method == "POST" and form.is_valid():
         order.galaxy, order.system, order.position = form.cleaned_data["target"]
         order.priority = form.cleaned_data["priority"]
         order.purpose = form.cleaned_data["purpose"]
         order.note = form.cleaned_data["note"]
+        order.set_repeat(form.cleaned_data["repeat_days"])
         wanted = {(r.pk if r else None, s.pk if s else None): (r, s, q) for r, s, q in form.items()}
         with transaction.atomic():
-            order.save(update_fields=["galaxy", "system", "position", "priority", "purpose", "note"])
+            order.save(
+                update_fields=[
+                    "galaxy",
+                    "system",
+                    "position",
+                    "priority",
+                    "purpose",
+                    "note",
+                    "repeat_days",
+                    "next_repeat_at",
+                ]
+            )
             for line in lines:
                 key = (line.resource_id, line.ship_id)
                 if key not in wanted:
@@ -113,7 +134,8 @@ def order_edit(request, pk):
 
 def order_detail(request, pk):
     order = get_object_or_404(
-        Order.objects.select_related("requester", "closed_by").prefetch_related(_lines_prefetch()), pk=pk
+        Order.objects.select_related("requester", "closed_by", "repeated_from").prefetch_related(_lines_prefetch()),
+        pk=pk,
     )
     lines = list(order.lines.all())
     deliveries = Delivery.objects.filter(line__order=order).select_related("supplier", "line__resource", "line__ship")
@@ -186,7 +208,9 @@ def _close(request, pk, status, verb):
         messages.error(request, "Die Bestellung ist nicht mehr offen.")
     else:
         order.status, order.closed_at, order.closed_by = status, timezone.now(), request.user
-        order.save(update_fields=["status", "closed_at", "closed_by"])
+        if status == Order.Status.CANCELLED:
+            order.set_repeat(None)  # a cancelled order is not wanted any more, nor its repetitions
+        order.save(update_fields=["status", "closed_at", "closed_by", "repeat_days", "next_repeat_at"])
         AuditEvent.log(request, f"order.{status}", f"Bestellung #{order.pk} von {order.requester} {verb}")
         messages.success(request, f"Bestellung #{order.pk} {verb}.")
     return redirect(order)
@@ -222,6 +246,241 @@ def order_reopen(request, pk):
         else:
             messages.info(request, f"Bestellung #{order.pk} ist schon vollständig geliefert.")
     return redirect(order)
+
+
+@require_POST
+@submit_required
+def order_stop_repeat(request, pk):
+    order = get_object_or_404(Order.objects.select_related("requester"), pk=pk)
+    if not order.can_close(request.user):
+        messages.error(request, "Nur die eigene Bestellung oder als Admin, HP oder HC.")
+    elif order.is_repeating:
+        order.set_repeat(None)
+        order.save(update_fields=["repeat_days", "next_repeat_at"])
+        AuditEvent.log(request, "order.repeat_stopped", f"Wiederholung von Bestellung #{order.pk} beendet")
+        messages.success(request, f"Bestellung #{order.pk} wird nicht mehr wiederholt.")
+    return redirect(order)
+
+
+# --- offers -------------------------------------------------------------------------------------
+
+
+def _offer_lines_prefetch():
+    return Prefetch("lines", queryset=OfferLine.objects.with_claimed().select_related("resource", "ship"))
+
+
+def _home(user) -> str:
+    home = parse_coords(user.home_planet)
+    return "{}:{}:{}".format(*home) if home else ""
+
+
+def _form_errors(request, form):
+    for error in form.non_field_errors():
+        messages.error(request, error)
+    for name, errors in form.errors.items():
+        if name != "__all__":
+            messages.error(request, f"{form.fields[name].label}: {' '.join(errors)}")
+
+
+def offer_list(request):
+    form = OfferFilterForm(request.GET or None)
+    status, mine = "open", False
+    if form.is_valid():
+        status = form.cleaned_data["status"] or "open"
+        mine = form.cleaned_data["mine"]
+    offers = Offer.objects.select_related("provider").prefetch_related(_offer_lines_prefetch())
+    if status != "all":
+        offers = offers.filter(status=status)
+    if mine:
+        offers = offers.filter(Q(provider=request.user) | Q(lines__claims__claimer=request.user)).distinct()
+    page = Paginator(offers, 50).get_page(request.GET.get("page"))
+    context = {"form": form, "page": page, "status": status, "mine": mine}
+    return render(request, "logistics/offer_list.html", context)
+
+
+@submit_required
+def offer_create(request):
+    form = OfferForm(request.POST or None, initial={"origin": _home(request.user)})
+    if request.method == "POST" and form.is_valid():
+        galaxy, system, position = form.cleaned_data["origin"]
+        with transaction.atomic():
+            offer = Offer.objects.create(
+                provider=request.user, galaxy=galaxy, system=system, position=position, note=form.cleaned_data["note"]
+            )
+            OfferLine.objects.bulk_create(
+                OfferLine(offer=offer, resource=resource, ship=ship, quantity=quantity)
+                for resource, ship, quantity in form.items()
+            )
+        AuditEvent.log(request, "offer.created", f"Angebot #{offer.pk} ab {offer.coords}")
+        messages.success(request, f"Angebot #{offer.pk} eingestellt.")
+        return redirect(offer)
+    return render(request, "logistics/offer_form.html", {"form": form})
+
+
+@submit_required
+def offer_edit(request, pk):
+    offer = get_object_or_404(Offer.objects.select_related("provider"), pk=pk)
+    if not offer.can_manage(request.user):
+        messages.error(request, "Nur das eigene Angebot oder als Admin, HP oder HC.")
+        return redirect(offer)
+    if not offer.is_open:
+        messages.error(request, "Nur offene Angebote lassen sich bearbeiten. Öffne es vorher wieder.")
+        return redirect(offer)
+    lines = list(OfferLine.objects.with_claimed().filter(offer=offer))
+    form = OfferForm(request.POST or None, initial={"origin": offer.coords, "note": offer.note}, lines=lines)
+    if request.method == "POST" and form.is_valid():
+        offer.galaxy, offer.system, offer.position = form.cleaned_data["origin"]
+        offer.note = form.cleaned_data["note"]
+        wanted = {(r.pk if r else None, s.pk if s else None): (r, s, q) for r, s, q in form.items()}
+        with transaction.atomic():
+            offer.save(update_fields=["galaxy", "system", "position", "note"])
+            for line in lines:
+                key = (line.resource_id, line.ship_id)
+                if key not in wanted:
+                    line.delete()  # the form only allows this for lines without claims
+                    continue
+                quantity = wanted.pop(key)[2]
+                if line.quantity != quantity:
+                    line.quantity = quantity
+                    line.save(update_fields=["quantity"])
+            OfferLine.objects.bulk_create(
+                OfferLine(offer=offer, resource=resource, ship=ship, quantity=quantity)
+                for resource, ship, quantity in wanted.values()
+            )
+            offer.refresh_status()
+        AuditEvent.log(request, "offer.edited", f"Angebot #{offer.pk} von {offer.provider} bearbeitet")
+        messages.success(request, f"Angebot #{offer.pk} gespeichert.")
+        return redirect(offer)
+    return render(request, "logistics/offer_form.html", {"form": form, "offer": offer})
+
+
+def offer_detail(request, pk):
+    offer = get_object_or_404(
+        Offer.objects.select_related("provider", "closed_by").prefetch_related(_offer_lines_prefetch()), pk=pk
+    )
+    lines = list(offer.lines.all())
+    claims = list(
+        OfferClaim.objects.filter(line__offer=offer).select_related(
+            "claimer", "line__offer", "line__resource", "line__ship"
+        )
+    )
+    for claim in claims:
+        claim.deletable = claim.can_delete(request.user) and offer.status != Offer.Status.CANCELLED
+        claim.sendable = claim.sent_at is None and claim.can_mark_sent(request.user)
+    claim_form = None
+    if offer.can_claim(request.user):
+        claim_form = ClaimForm(lines=lines, initial={"target": _home(request.user)})
+    context = {
+        "offer": offer,
+        "lines": lines,
+        "claims": claims,
+        "claim_form": claim_form,
+        "can_manage": offer.can_manage(request.user),
+    }
+    return render(request, "logistics/offer_detail.html", context)
+
+
+@require_POST
+@submit_required
+def offer_claim(request, pk):
+    with transaction.atomic():
+        # lock the offer so two claims cannot exceed what is left together
+        offer = get_object_or_404(Offer.objects.select_for_update(), pk=pk)
+        if not offer.can_claim(request.user):
+            messages.error(request, "Das Angebot ist nicht mehr offen oder es ist dein eigenes.")
+            return redirect(offer)
+        lines = list(OfferLine.objects.with_claimed().filter(offer=offer).select_related("resource", "ship"))
+        form = ClaimForm(request.POST, lines=lines)
+        if not form.is_valid():
+            _form_errors(request, form)
+            return redirect(offer)
+        galaxy, system, position = form.cleaned_data["target"]
+        items = form.items()
+        OfferClaim.objects.bulk_create(
+            OfferClaim(line=line, claimer=request.user, galaxy=galaxy, system=system, position=position, quantity=qty)
+            for line, qty in items
+        )
+        offer.refresh_status()
+    summary = ", ".join(f"{qty} {line.item}" for line, qty in items)
+    target = f"{galaxy}:{system}:{position}"
+    AuditEvent.log(request, "offer.claimed", f"Angebot #{offer.pk}: {summary} an {target}")
+    messages.success(request, f"Angenommen: {summary} an {target}. {offer.provider} sieht das am Angebot.")
+    return redirect(offer)
+
+
+@require_POST
+@submit_required
+def claim_delete(request, pk):
+    claim = get_object_or_404(OfferClaim.objects.select_related("line__offer", "line__resource", "line__ship"), pk=pk)
+    offer = claim.line.offer
+    if not claim.can_delete(request.user):
+        messages.error(request, "Nur eigene, noch nicht verschickte Annahmen, oder als Anbieter, Admin, HP oder HC.")
+        return redirect(offer)
+    if offer.status == Offer.Status.CANCELLED:
+        messages.error(request, "Das Angebot ist zurückgezogen.")
+        return redirect(offer)
+    text = str(claim)
+    with transaction.atomic():
+        claim.delete()
+        offer.refresh_status()
+    AuditEvent.log(request, "offer.claim_deleted", f"Annahme zu Angebot #{offer.pk} gelöscht: {text}"[:250])
+    messages.success(request, "Annahme gelöscht.")
+    return redirect(offer)
+
+
+@require_POST
+@submit_required
+def claim_sent(request, pk):
+    claim = get_object_or_404(OfferClaim.objects.select_related("line__offer", "claimer"), pk=pk)
+    offer = claim.line.offer
+    if not claim.can_mark_sent(request.user):
+        messages.error(request, "Nur der Anbieter oder Admin, HP oder HC.")
+    elif claim.sent_at is None:
+        claim.sent_at = timezone.now()
+        claim.save(update_fields=["sent_at"])
+        messages.success(request, f"Als verschickt markiert: {claim}.")
+    return redirect(offer)
+
+
+def _offer_status(request, pk, status, verb):
+    offer = get_object_or_404(Offer.objects.select_related("provider"), pk=pk)
+    if not offer.can_manage(request.user):
+        messages.error(request, "Nur das eigene Angebot oder als Admin, HP oder HC.")
+    elif status == Offer.Status.OPEN and offer.is_open:
+        messages.error(request, "Das Angebot ist schon offen.")
+    elif status != Offer.Status.OPEN and not offer.is_open:
+        messages.error(request, "Das Angebot ist nicht mehr offen.")
+    else:
+        if status == Offer.Status.OPEN:
+            offer.status, offer.closed_at, offer.closed_by = status, None, None
+        else:
+            offer.status, offer.closed_at, offer.closed_by = status, timezone.now(), request.user
+        offer.save(update_fields=["status", "closed_at", "closed_by"])
+        offer.refresh_status()
+        if offer.status != status:
+            messages.info(request, f"Angebot #{offer.pk} ist schon vollständig vergeben.")
+        else:
+            AuditEvent.log(request, f"offer.{status}", f"Angebot #{offer.pk} von {offer.provider} {verb}")
+            messages.success(request, f"Angebot #{offer.pk} {verb}.")
+    return redirect(offer)
+
+
+@require_POST
+@submit_required
+def offer_close(request, pk):
+    return _offer_status(request, pk, Offer.Status.DONE, "als vergeben markiert")
+
+
+@require_POST
+@submit_required
+def offer_cancel(request, pk):
+    return _offer_status(request, pk, Offer.Status.CANCELLED, "zurückgezogen")
+
+
+@require_POST
+@submit_required
+def offer_reopen(request, pk):
+    return _offer_status(request, pk, Offer.Status.OPEN, "wieder geöffnet")
 
 
 def _pivot(items, name_field):

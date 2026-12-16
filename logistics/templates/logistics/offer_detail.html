@@ -1,0 +1,80 @@
+{% extends "core/base.html" %}{% load iudb %}
+{% block title %}Angebot #{{ offer.pk }} · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Angebot #{{ offer.pk }}</h2>
+  <nav><a href="{% url 'offer_list' %}">zurück zur Liste</a></nav>
+</div>
+<p>
+  <strong>{{ offer.provider }}</strong> ab <a href="{% url 'system_detail' offer.galaxy offer.system %}">{{ offer.coords }}</a>
+  · {{ offer.get_status_display }}{% if offer.closed_at %} am {{ offer.closed_at|date:"d.m.Y H:i" }}{% if offer.closed_by %} von {{ offer.closed_by }}{% endif %}{% endif %}
+  <br><small class="muted">erstellt {{ offer.created_at|date:"d.m.Y H:i" }}</small>
+</p>
+{% if offer.note %}<p>{{ offer.note|linebreaksbr }}</p>{% endif %}
+
+{% if can_manage %}
+<div class="order-actions">
+  {% if offer.is_open %}
+  <a href="{% url 'offer_edit' offer.pk %}" role="button" class="outline secondary">bearbeiten</a>
+  <form method="post" action="{% url 'offer_close' offer.pk %}" class="inline-form">{% csrf_token %}<button class="outline secondary">als vergeben markieren</button></form>
+  <form method="post" action="{% url 'offer_cancel' offer.pk %}" class="inline-form">{% csrf_token %}<button class="outline secondary">zurückziehen</button></form>
+  <small class="muted">„als vergeben markieren“ geht auch, wenn noch nicht alles angenommen ist; der Rest wird dann nicht mehr angeboten.</small>
+  {% else %}
+  <form method="post" action="{% url 'offer_reopen' offer.pk %}" class="inline-form">{% csrf_token %}<button class="outline secondary">wieder öffnen</button></form>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Posten</th><th class="num">angeboten</th><th class="num">angenommen</th><th class="num">frei</th><th></th></tr></thead>
+  <tbody>
+  {% for line in lines %}
+    <tr>
+      <td>{% if line.ship %}<a href="{{ line.ship.get_absolute_url }}">{{ line.ship }}</a>{% else %}{{ line.resource }}{% endif %}</td>
+      <td class="num">{{ line.quantity|de_number }}</td>
+      <td class="num">{{ line.claimed|de_number }}</td>
+      <td class="num">{{ line.remaining|de_number }}</td>
+      <td style="width: 25%"><div class="progress" title="{{ line.percent }} %"><span style="width: {{ line.percent }}%"></span></div></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if claim_form %}
+<article>
+  <h4>Annehmen</h4>
+  <p class="muted"><small>Trage ein, was du davon brauchst und an welchen Planeten es gehen soll. {{ offer.provider }} verschickt es im Spiel.</small></p>
+  <form method="post" action="{% url 'offer_claim' offer.pk %}">{% csrf_token %}
+    {{ claim_form.target.as_field_group }}
+    <div class="qty-grid">{% for line, field in claim_form.rows %}<div>{{ field.as_field_group }}<small class="muted">frei: {{ line.remaining|de_number }}</small></div>{% endfor %}</div>
+    <button type="submit">Annehmen</button>
+  </form>
+</article>
+{% endif %}
+
+<h4>Annahmen</h4>
+<div class="overflow-auto">
+<table class="compact">
+  <thead><tr><th>Angenommen</th><th>Für</th><th>Ziel</th><th class="num">Menge</th><th>Posten</th><th>Verschickt</th><th></th></tr></thead>
+  <tbody>
+  {% for claim in claims %}
+    <tr>
+      <td>{{ claim.created_at|date:"d.m. H:i" }}</td>
+      <td>{{ claim.claimer }}</td>
+      <td><a href="{% url 'system_detail' claim.galaxy claim.system %}">{{ claim.coords }}</a></td>
+      <td class="num">{{ claim.quantity|de_number }}</td>
+      <td>{{ claim.line.item }}</td>
+      <td>{% if claim.sent_at %}{{ claim.sent_at|date:"d.m. H:i" }}{% elif claim.sendable %}
+        <form method="post" action="{% url 'claim_sent' claim.pk %}" class="inline-form">{% csrf_token %}<button class="outline secondary">verschickt</button></form>
+        {% else %}<span class="muted">offen</span>{% endif %}</td>
+      <td>{% if claim.deletable %}
+        <form method="post" action="{% url 'claim_delete' claim.pk %}" class="inline-form">{% csrf_token %}<button class="outline secondary">löschen</button></form>
+      {% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="muted">Noch keine Annahmen.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

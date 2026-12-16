@@ -44,6 +44,10 @@ The user interface is in German, like the game. Code, comments and documentation
   with purpose and priority. Others record what they sent as partial deliveries; an order is
   done when everything has arrived, or when the requester closes it early or cancels it. Open
   orders can be edited (target, priority, quantities; not below what was already delivered).
+  An order can repeat every few days with the same lines (daily job `repeat_orders`).
+- **Offers:** members offer resources or ships they have to spare. Others claim part of it for
+  one of their planets; the provider marks claims as sent. An offer is given away when
+  everything is claimed, or when the provider closes or withdraws it.
 - **Economy:** every pasted game page updates the stock and production per hour of the planet
   that was active while copying (sidebar "Planetenstatus"): overview per member and colony
   with totals and nearly full storage marked. Pasted transport reports give transfer

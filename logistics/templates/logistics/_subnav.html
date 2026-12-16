@@ -1,0 +1,4 @@
+<nav class="subnav" aria-label="Bestellungen und Angebote">
+  <a href="{% url 'order_list' %}"{% if active == "orders" %} aria-current="page"{% endif %}>Bestellungen</a>
+  <a href="{% url 'offer_list' %}"{% if active == "offers" %} aria-current="page"{% endif %}>Angebote</a>
+</nav>

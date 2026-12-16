@@ -1,0 +1,35 @@
+{% extends "core/base.html" %}{% load iudb %}
+{% block title %}Angebote · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Angebote</h2>
+  {% include "logistics/_subnav.html" with active="offers" %}
+</div>
+<nav class="subnav">
+  {% for key, label in form.fields.status.choices %}
+    <a href="?status={{ key }}{% if mine %}&amp;mine=on{% endif %}" {% if status == key %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+  <a href="?status={{ status }}{% if not mine %}&amp;mine=on{% endif %}" {% if mine %}aria-current="page"{% endif %}>nur meine</a>
+</nav>
+<p class="muted"><small>Mitglieder bieten Ressourcen oder Schiffe an, die sie übrig haben. Wer etwas davon braucht, nimmt eine Menge an und nennt den Zielplaneten; der Anbieter verschickt sie im Spiel. Ist alles angenommen, ist das Angebot vergeben.</small></p>
+{% if user.can_submit %}<p><a href="{% url 'offer_create' %}" role="button">Neues Angebot</a></p>{% endif %}
+<div class="overflow-auto">
+<table class="striped">
+  <thead><tr><th>#</th><th>Anbieter</th><th>Start</th><th>Posten</th><th>Notiz</th><th>Erstellt</th>{% if status != "open" %}<th>Status</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for offer in page %}
+    <tr>
+      <td><a href="{{ offer.get_absolute_url }}">#{{ offer.pk }}</a></td>
+      <td>{{ offer.provider }}</td>
+      <td><a href="{% url 'system_detail' offer.galaxy offer.system %}">{{ offer.coords }}</a></td>
+      <td>{% include "logistics/_offer_lines.html" with lines=offer.lines.all %}</td>
+      <td><small>{{ offer.note|truncatechars:80 }}</small></td>
+      <td>{{ offer.created_at|date:"d.m. H:i" }}</td>
+      {% if status != "open" %}<td>{{ offer.get_status_display }}</td>{% endif %}
+    </tr>
+  {% empty %}<tr><td colspan="7" class="muted">Keine Angebote.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "core/_pagination.html" %}
+{% endblock %}

@@ -128,6 +128,9 @@ every member pastes API exports daily. All three databases cope with that easily
 
   `--dry-run` only counts, `--only audit scores` limits the tasks, `--list` shows them. Other
   apps add tasks in `<app>/cleanup.py` with `@cleanup_task` (see `core/cleanup.py`).
+- **`manage.py repeat_orders`** creates the next order of every recurring order that is due
+  (same requester, target and lines; the schedule moves to the new order). Run it daily as
+  well; without it, recurring orders do not repeat.
 - Everything else (scans, tech tree, orders, reservations) is current data or small and stays
   until it is deleted in the app. Tech item revisions are only written when an item changes, so
   they grow with the game, not with the number of pastes.
@@ -140,11 +143,11 @@ every member pastes API exports daily. All three databases cope with that easily
   docker compose up -d
   ```
 
-Daily cron job on the Docker host (backup first, then clean up; use the container name from
-`docker ps` or `docker compose -f /path/to/compose.yaml exec -T web`):
+Daily cron job on the Docker host (backup first, then clean up and repeat orders; use the
+container name from `docker ps` or `docker compose -f /path/to/compose.yaml exec -T web`):
 
 ```cron
-30 3 * * * docker exec iudb-web-1 python manage.py backup && docker exec iudb-web-1 python manage.py cleanup
+30 3 * * * docker exec iudb-web-1 python manage.py backup && docker exec iudb-web-1 python manage.py cleanup && docker exec iudb-web-1 python manage.py repeat_orders
 ```
 
 With PostgreSQL or MariaDB, replace `backup` by the dump commands above. The metrics

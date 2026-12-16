@@ -14,20 +14,32 @@ from .parsers.planet_status import status_record
 log = logging.getLogger(__name__)
 
 
+# Outcomes that mean a handler wrote something.
+CHANGED = {"created", "updated"}
+
+
 @dataclass
 class SubmitResult:
     paste: Paste
     already_known: bool = False
     counts: dict[str, int] = field(default_factory=dict)
     source: str = ""  # e.g. the uploaded file name, for the result page
+    changed: bool = False  # a known text that, processed again, restored or updated records
 
 
 def submit(text: str, user, source: str = "") -> SubmitResult:
-    """Store and parse a new text. An identical text is not stored twice."""
+    """Store and parse a new text. An identical text is not stored twice.
+
+    A known text is processed again instead: handlers are idempotent, so this only restores
+    what is missing, e.g. scans deleted since, or records whose handler did not exist yet."""
     normalized = normalize_text(text)
     existing = Paste.objects.filter(sha256=text_hash(normalized)).order_by("pk").first()
     if existing is not None:
-        return SubmitResult(paste=existing, already_known=True, counts=_count(existing.result), source=source)
+        process(existing)
+        changed = any(entry.get("status") in CHANGED for entry in existing.result or [])
+        return SubmitResult(
+            paste=existing, already_known=True, counts=_count(existing.result), source=source, changed=changed
+        )
     paste = Paste.objects.create(raw_text=normalized, submitted_by=user)
     process(paste)
     return SubmitResult(paste=paste, counts=_count(paste.result), source=source)

@@ -6,7 +6,8 @@
 <section>
   {% if results|length > 1 %}<h4>{{ result.source }}</h4>{% endif %}
   {% if result.already_known %}
-    <article class="flash flash-info">Genau dieser Text wurde schon am {{ paste.submitted_at|date:"d.m.Y H:i" }} von {{ paste.submitted_by|default:"?" }} eingefügt. Nichts geändert.</article>
+    <article class="flash flash-info">Genau dieser Text wurde schon am {{ paste.submitted_at|date:"d.m.Y H:i" }} von {{ paste.submitted_by|default:"?" }} eingefügt.
+      {% if result.changed %}Er wurde erneut ausgewertet; fehlende Daten sind wiederhergestellt{% for label, count in result.counts.items %} · {{ count }} {{ label }}{% endfor %}.{% else %}Erneut ausgewertet, nichts geändert.{% endif %}</article>
   {% else %}
     <p>Erkannt als: <strong class="status-{{ paste.status }}">{{ paste.parser_key|default:"nicht erkannt" }}</strong> · {{ paste.get_status_display }}
     {% for label, count in result.counts.items %}· {{ count }} {{ label }} {% endfor %}</p>

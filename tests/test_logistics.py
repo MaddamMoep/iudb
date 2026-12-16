@@ -1,7 +1,14 @@
 """Orders of resources and ships with partial deliveries."""
 
+from datetime import timedelta
+from io import StringIO
+from unittest.mock import patch
+
 import pytest
+from django.core.management import call_command
+from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import AuditEvent
 from logistics.models import Delivery, Order, OrderLine
@@ -254,3 +261,73 @@ def test_order_line_needs_resource_or_ship(order, items):
         OrderLine.objects.create(order=order, quantity=5)
     with pytest.raises(IntegrityError), transaction.atomic():
         OrderLine.objects.create(order=order, resource=items["eisen"], ship=items["ship"], quantity=5)
+
+
+# --- recurring orders ---------------------------------------------------------------------------
+
+
+def run_repeat(now=None):
+    out = StringIO()
+    if now is None:
+        call_command("repeat_orders", stdout=out)
+    else:
+        with patch("logistics.models.timezone.now", return_value=now):
+            call_command("repeat_orders", stdout=out)
+    return out.getvalue()
+
+
+def test_create_recurring_order(member_client, member, items):
+    data = edit_data(items, repeat_days="7")
+    member_client.post(reverse("order_create"), data)
+    order = Order.objects.get()
+    assert order.repeat_days == 7 and order.is_repeating
+    assert timedelta(days=6, hours=23) < order.next_repeat_at - timezone.now() <= timedelta(days=7)
+    body = member_client.get(reverse("order_list")).content.decode()
+    assert "↻ alle 7 Tage" in body
+
+
+def test_repeat_creates_next_order_and_hands_over_the_schedule(order, items):
+    order.set_repeat(7)
+    order.save()
+    assert "0 Bestellung(en) neu angelegt" in run_repeat()  # not due yet
+    later = order.next_repeat_at + timedelta(days=15)  # two dates missed: they are skipped
+    output = run_repeat(later)
+    assert "1 Bestellung(en) neu angelegt" in output
+    order.refresh_from_db()
+    copy = Order.objects.exclude(pk=order.pk).get()
+    assert not order.is_repeating and order.repeat_days is None
+    assert copy.repeated_from == order and copy.repeat_days == 7 and copy.is_open
+    assert copy.next_repeat_at > later and copy.next_repeat_at - later <= timedelta(days=7)
+    assert {name: line.quantity for name, line in lines(copy).items()} == {"Eisen": 1000, "Systrans": 2}
+    assert (copy.requester, copy.coords, copy.purpose) == (order.requester, order.coords, order.purpose)
+    assert AuditEvent.objects.filter(action="order.repeated", user=order.requester).exists()
+    assert "0 Bestellung(en)" in run_repeat(later)  # the old order does not repeat twice
+
+
+def test_done_order_repeats_cancelled_does_not(member_client, order, items):
+    order.set_repeat(1)
+    order.status = Order.Status.DONE
+    order.save()
+    assert "1 Bestellung(en)" in run_repeat(order.next_repeat_at)
+    copy = Order.objects.get(repeated_from=order)
+    member_client.post(reverse("order_cancel", args=[copy.pk]))
+    copy.refresh_from_db()
+    assert copy.status == Order.Status.CANCELLED and not copy.is_repeating
+
+
+def test_stop_and_change_repeat(member_client, make_user, order, items):
+    order.set_repeat(7)
+    order.save()
+    stranger = Client()
+    stranger.force_login(make_user("fremder"))
+    stranger.post(reverse("order_stop_repeat", args=[order.pk]))
+    order.refresh_from_db()
+    assert order.is_repeating  # only the requester or a manager
+    member_client.post(reverse("order_edit", args=[order.pk]), edit_data(items, repeat_days="3"))
+    order.refresh_from_db()
+    assert order.repeat_days == 3 and order.next_repeat_at - timezone.now() <= timedelta(days=3)
+    body = member_client.get(order.get_absolute_url()).content.decode()
+    assert "nicht mehr wiederholen" in body
+    member_client.post(reverse("order_stop_repeat", args=[order.pk]))
+    order.refresh_from_db()
+    assert not order.is_repeating and order.repeat_days is None

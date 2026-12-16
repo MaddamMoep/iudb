@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}
+{% block title %}{% if offer %}Angebot #{{ offer.pk }} bearbeiten{% else %}Neues Angebot{% endif %} · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>{% if offer %}Angebot #{{ offer.pk }} bearbeiten{% else %}Neues Angebot{% endif %}</h2>
+  <nav>{% if offer %}<a href="{{ offer.get_absolute_url }}">zurück zum Angebot</a>{% else %}<a href="{% url 'offer_list' %}">zurück zur Liste</a>{% endif %}</nav>
+</div>
+<form method="post">{% csrf_token %}
+  {{ form.non_field_errors }}
+  {{ form.origin.as_field_group }}
+  {{ form.note.as_field_group }}
+  {% if offer %}<p class="muted"><small>Eine Menge auf 0 oder leer setzen entfernt den Posten. Schon vergebene Mengen lassen sich nicht unterschreiten.</small></p>{% endif %}
+  <h4>Ressourcen</h4>
+  <div class="qty-grid">{% for field in form.bound_resource_fields %}<div>{{ field.as_field_group }}</div>{% endfor %}</div>
+  <h4>Schiffe</h4>
+  {% if form.ship_fields %}
+  <div class="qty-grid">{% for field in form.bound_ship_fields %}<div>{{ field.as_field_group }}</div>{% endfor %}</div>
+  {% else %}
+  <p class="muted"><small>Im Techtree sind noch keine Schiffe erfasst. Füge die Schiffsseiten aus dem Spiel ein, dann lassen sie sich hier anbieten.</small></p>
+  {% endif %}
+  <button type="submit">{% if offer %}Speichern{% else %}Anbieten{% endif %}</button>
+</form>
+{% endblock %}

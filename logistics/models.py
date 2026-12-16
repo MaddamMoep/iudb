@@ -1,7 +1,13 @@
-"""Orders of resources and ships between alliance members, with partial deliveries."""
+"""Orders and offers of resources and ships between alliance members, and transports.
+
+An order asks for items at a planet; members report what they sent as deliveries. An offer is
+the other way round: a member offers items, others claim parts of it for one of their planets.
+"""
+
+from datetime import timedelta
 
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Q, Sum
 from django.urls import reverse
 from django.utils import timezone
@@ -43,6 +49,21 @@ class Order(models.Model):
         related_name="+",
         help_text="Leer, wenn die Bestellung durch die letzte Lieferung erledigt wurde.",
     )
+    repeat_days = models.PositiveSmallIntegerField(
+        "Wiederholen alle … Tage",
+        null=True,
+        blank=True,
+        help_text="Leer: einmalig. Sonst wird die Bestellung nach so vielen Tagen mit denselben Posten neu angelegt.",
+    )
+    next_repeat_at = models.DateTimeField("Nächste Wiederholung", null=True, blank=True, db_index=True)
+    repeated_from = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="repeats",
+        verbose_name="Wiederholung von",
+    )
 
     class Meta:
         verbose_name = "Bestellung"
@@ -81,16 +102,63 @@ class Order(models.Model):
             return
         self.save(update_fields=["status", "closed_at", "closed_by"])
 
+    @property
+    def is_repeating(self) -> bool:
+        """The order still has a schedule; only the newest order of a series carries it."""
+        return self.next_repeat_at is not None
 
-class OrderLineQuerySet(models.QuerySet):
-    def with_delivered(self):
-        return self.annotate(delivered_sum=Sum("deliveries__quantity"))
+    def set_repeat(self, days: int | None, now=None) -> None:
+        """Start, change or end the schedule (not saved). A changed interval counts from now."""
+        if not days:
+            self.repeat_days, self.next_repeat_at = None, None
+        elif days != self.repeat_days or self.next_repeat_at is None:
+            self.repeat_days, self.next_repeat_at = days, (now or timezone.now()) + timedelta(days=days)
+
+    def repeat(self, now) -> "Order":
+        """Create the next order of the series and hand the schedule over to it.
+
+        Missed dates (e.g. the job did not run for a while) are skipped, not made up for."""
+        step = timedelta(days=self.repeat_days or 1)
+        next_at = self.next_repeat_at
+        while next_at <= now:
+            next_at += step
+        copy = Order.objects.create(
+            requester=self.requester,
+            galaxy=self.galaxy,
+            system=self.system,
+            position=self.position,
+            purpose=self.purpose,
+            note=self.note,
+            priority=self.priority,
+            repeat_days=self.repeat_days,
+            next_repeat_at=next_at,
+            repeated_from=self,
+        )
+        OrderLine.objects.bulk_create(
+            OrderLine(order=copy, resource_id=line.resource_id, ship_id=line.ship_id, quantity=line.quantity)
+            for line in self.lines.all()
+        )
+        self.repeat_days, self.next_repeat_at = None, None
+        self.save(update_fields=["repeat_days", "next_repeat_at"])
+        return copy
 
 
-class OrderLine(models.Model):
-    """One resource or ship type with the ordered quantity."""
+def repeat_due_orders(now=None) -> list[tuple[Order, Order]]:
+    """Repeat every order whose next date has come: [(old, new), ...]. Cancelled orders do not repeat."""
+    now = now or timezone.now()
+    due = Order.objects.filter(next_repeat_at__lte=now).exclude(status=Order.Status.CANCELLED)
+    done = []
+    for pk in due.values_list("pk", flat=True):
+        with transaction.atomic():
+            order = due.select_for_update().filter(pk=pk).first()  # still due: a parallel run may have won
+            if order is not None:
+                done.append((order, order.repeat(now)))
+    return done
 
-    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="lines")
+
+class ItemLine(models.Model):
+    """One resource or ship type with a quantity: base of order and offer lines."""
+
     resource = models.ForeignKey(
         "techtree.Resource", on_delete=models.PROTECT, null=True, blank=True, verbose_name="Ressource"
     )
@@ -104,18 +172,15 @@ class OrderLine(models.Model):
     )
     quantity = models.PositiveBigIntegerField("Menge")
 
-    objects = OrderLineQuerySet.as_manager()
-
     class Meta:
-        verbose_name = "Bestellposten"
-        verbose_name_plural = "Bestellposten"
+        abstract = True
         ordering = ["ship", "resource__order", "pk"]
         constraints = [
             models.CheckConstraint(
                 condition=Q(resource__isnull=False, ship__isnull=True) | Q(resource__isnull=True, ship__isnull=False),
-                name="orderline_resource_xor_ship",
+                name="%(class)s_resource_xor_ship",
             ),
-            models.CheckConstraint(condition=Q(quantity__gt=0), name="orderline_quantity_positive"),
+            models.CheckConstraint(condition=Q(quantity__gt=0), name="%(class)s_quantity_positive"),
         ]
 
     def __str__(self):
@@ -124,6 +189,23 @@ class OrderLine(models.Model):
     @property
     def item(self):
         return self.ship or self.resource
+
+
+class OrderLineQuerySet(models.QuerySet):
+    def with_delivered(self):
+        return self.annotate(delivered_sum=Sum("deliveries__quantity"))
+
+
+class OrderLine(ItemLine):
+    """One resource or ship type with the ordered quantity."""
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="lines")
+
+    objects = OrderLineQuerySet.as_manager()
+
+    class Meta(ItemLine.Meta):
+        verbose_name = "Bestellposten"
+        verbose_name_plural = "Bestellposten"
 
     @property
     def delivered(self) -> int:
@@ -169,6 +251,144 @@ class Delivery(models.Model):
 
     def can_delete(self, user) -> bool:
         return user.can_submit and (user.pk == self.supplier_id or user.can_manage_members)
+
+
+class Offer(models.Model):
+    """A member offers resources and/or ships; others claim parts of it for one of their planets."""
+
+    class Status(models.TextChoices):
+        OPEN = "open", "offen"
+        DONE = "done", "vergeben"
+        CANCELLED = "cancelled", "zurückgezogen"
+
+    provider = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="offers", verbose_name="Anbieter"
+    )
+    galaxy = models.PositiveSmallIntegerField("Galaxie")
+    system = models.PositiveSmallIntegerField("System")
+    position = models.PositiveSmallIntegerField("Position")
+    note = models.TextField("Notiz", blank=True)
+    status = models.CharField("Status", max_length=10, choices=Status.choices, default=Status.OPEN, db_index=True)
+    created_at = models.DateTimeField("Erstellt", auto_now_add=True)
+    closed_at = models.DateTimeField("Abgeschlossen", null=True, blank=True)
+    closed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="Leer, wenn das Angebot durch die letzte Annahme vergeben wurde.",
+    )
+
+    class Meta:
+        verbose_name = "Angebot"
+        verbose_name_plural = "Angebote"
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return f"#{self.pk} von {self.provider} ab {self.coords}"
+
+    def get_absolute_url(self):
+        return reverse("offer_detail", args=[self.pk])
+
+    @property
+    def coords(self):
+        return f"{self.galaxy}:{self.system}:{self.position}"
+
+    @property
+    def is_open(self):
+        return self.status == self.Status.OPEN
+
+    def can_manage(self, user) -> bool:
+        """The provider, admins, HP and HC may edit, close or withdraw an offer."""
+        return user.can_submit and (user.pk == self.provider_id or user.can_manage_members)
+
+    def can_claim(self, user) -> bool:
+        return self.is_open and user.can_submit and user.pk != self.provider_id
+
+    def refresh_status(self) -> None:
+        """Mark the offer as given away when every line is claimed, and open again when a claim
+        is removed from an offer the last claim had completed. Manual closes stay closed."""
+        if self.status == self.Status.CANCELLED:
+            return
+        complete = all(line.remaining == 0 for line in self.lines.all())
+        if self.status == self.Status.OPEN and complete:
+            self.status, self.closed_at, self.closed_by = self.Status.DONE, timezone.now(), None
+        elif self.status == self.Status.DONE and not complete and self.closed_by_id is None:
+            self.status, self.closed_at = self.Status.OPEN, None
+        else:
+            return
+        self.save(update_fields=["status", "closed_at", "closed_by"])
+
+
+class OfferLineQuerySet(models.QuerySet):
+    def with_claimed(self):
+        return self.annotate(claimed_sum=Sum("claims__quantity"))
+
+
+class OfferLine(ItemLine):
+    """One resource or ship type with the offered quantity."""
+
+    offer = models.ForeignKey(Offer, on_delete=models.CASCADE, related_name="lines")
+
+    objects = OfferLineQuerySet.as_manager()
+
+    class Meta(ItemLine.Meta):
+        verbose_name = "Angebotsposten"
+        verbose_name_plural = "Angebotsposten"
+
+    @property
+    def claimed(self) -> int:
+        if hasattr(self, "claimed_sum"):
+            return self.claimed_sum or 0
+        return self.claims.aggregate(total=Sum("quantity"))["total"] or 0
+
+    @property
+    def remaining(self) -> int:
+        return max(self.quantity - self.claimed, 0)
+
+    @property
+    def percent(self) -> int:
+        return min(100, round(100 * self.claimed / self.quantity)) if self.quantity else 100
+
+
+class OfferClaim(models.Model):
+    """A member claims part of an offer line for one of their planets; the provider sends it."""
+
+    line = models.ForeignKey(OfferLine, on_delete=models.CASCADE, related_name="claims")
+    claimer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="offer_claims", verbose_name="Empfänger"
+    )
+    galaxy = models.PositiveSmallIntegerField("Galaxie")
+    system = models.PositiveSmallIntegerField("System")
+    position = models.PositiveSmallIntegerField("Position")
+    quantity = models.PositiveBigIntegerField("Menge")
+    created_at = models.DateTimeField("Angenommen", auto_now_add=True)
+    sent_at = models.DateTimeField("Verschickt", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Annahme"
+        verbose_name_plural = "Annahmen"
+        ordering = ["created_at", "pk"]
+        constraints = [models.CheckConstraint(condition=Q(quantity__gt=0), name="offerclaim_quantity_positive")]
+
+    def __str__(self):
+        return f"{self.quantity} {self.line.item} für {self.claimer} an {self.coords}"
+
+    @property
+    def coords(self):
+        return f"{self.galaxy}:{self.system}:{self.position}"
+
+    def can_delete(self, user) -> bool:
+        """The claimer may withdraw an unsent claim; the provider and managers may remove any."""
+        if not user.can_submit:
+            return False
+        if user.pk == self.line.offer.provider_id or user.can_manage_members:
+            return True
+        return user.pk == self.claimer_id and self.sent_at is None
+
+    def can_mark_sent(self, user) -> bool:
+        return user.can_submit and (user.pk == self.line.offer.provider_id or user.can_manage_members)
 
 
 class Transfer(models.Model):
