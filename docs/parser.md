@@ -46,6 +46,7 @@ A parser recognizes a specific game page in pasted text and turns it into record
 | `api_galaxies` | `ingest/parsers/api_json.py` | JSON of the game API galaxy list (`galaxies` with `galaxy_number`) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_systems` | `ingest/parsers/api_json.py` | JSON of the game API systems of one galaxy (`galaxy`, `systems`) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_system` | `ingest/parsers/api_json.py` | JSON of the game API solar system (`galaxy_number`, `system_number`, `positions`) | **unofficial**, verified with a real response from 2026-12-10 |
+| `api_shipyard` | `ingest/parsers/api_json.py` | JSON of the game API `/shipyard` (object with a `catalog` list) | **unofficial**, verified with a real response from 2026-12-16 |
 
 What to copy (in-game menu names are German):
 
@@ -175,6 +176,15 @@ once, each a UTF-8 JSON object within `IUDB_MAX_PASTE_CHARS`). Every file become
   only replaced by one from a newer paste). The response does not name the planet, so buildings
   cannot be assigned to a planet. The API has no building categories; those from the pasted
   buildings page are kept.
+- **`/shipyard`:** the ship catalogue as tech items of kind "Schiff": resource costs, build time
+  (`dauer`, also "2 Tage 00:00:00"), crew (`kosten.bevoelkerung`, shown as "Besatzung", not a
+  cost), research requirements, the shipyards that can build the ship (`werften`, alternatives,
+  so stored as attribute `shipyards` and not as requirements), actions, specials and the value
+  groups `daten`, `zivile_daten`, `kampfdaten`, `effektivitaet` and `spionagefaehigkeiten` as
+  tables on the detail page. The catalogue values look neutral (round numbers although the
+  sample's government changes ship costs); this is assumed, not confirmed. `unlocked` only says
+  the research is done and sets no "owned" mark. The submitter's planets, resources, credits and
+  build queues (`planets`, `yards`) are ignored.
 - **`/ranking/overview`:** player rankings for total, buildings and research, and the alliance
   total ranking. Points are rounded to whole numbers. `isCurrentPlayer` marks the own row.
 - **Galaxy list (`galaxies`):** type (`normal`, `chaos`), unlocked, number of systems and

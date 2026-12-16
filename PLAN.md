@@ -61,7 +61,7 @@ divisor.
 ### Import JSON from the game API
 
 - **Status:** in progress (research, buildings, ranking, galaxy list, systems, solar system with
-  geo scans and file upload done, 2026-12-10)
+  geo scans and file upload done, 2026-12-10; shipyard catalogue done, 2026-12-16)
 - **Source:** user, 2026-12-10, based on observations of the game front end
 - **Area:** `ingest/parsers/api_json.py`, `techtree` (`TechItem.game_id`)
 
@@ -77,7 +77,11 @@ Open:
   `reparse`).
 - The level of detail may change at any time (alpha); the parsers are tolerant, but expect to
   bump their versions.
-- Not yet: `/planet`, `/planets`, `/shipyard`.
+- Not yet: `/planet`, `/planets`.
+- Shipyard (`api_shipyard`, 2026-12-16): the first sample only has five civil ships and no
+  shipyard of its own (`yards` empty). Open: check that `kosten`/`dauer` are neutral values
+  (sample government Demokratie: −5 % ship costs, −10 % build time, yet the values are round);
+  the build queue in `yards`; personal ship costs per government on the detail page.
 - Solar system JSON: the text label for colonies other than the home world is assumed to be
   "Kolonie"; check against a system view with a colony.
 - Done 2026-12-13: summary page "Techtree-Änderungen" (`/techtree/aenderungen/`) lists the
@@ -158,8 +162,8 @@ failed survey in IceUniverse.
 - **Area:** new app
 
 - Fleet overview of the alliance: ships per member and planet from the fleet page are done
-  (see "Fleet overview" in Done); warships, the shipyard (`/shipyard` JSON) and foreign fleets
-  are still open.
+  (see "Fleet overview" in Done); the ship catalogue from the shipyard JSON is in the tech tree
+  (2026-12-16); warships, the shipyard build queue and foreign fleets are still open.
 - Own and foreign fleet movements *(GitHub)*.
 - Coordinate attacks: list incoming attacks on members, a member takes over the defense and
   releases it again *(GitHub)*.
