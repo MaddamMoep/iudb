@@ -65,6 +65,10 @@ PROPERTY_FIELDS = ("iron_density", "chem_density", "ice_density", "gravity", "ha
 # "Goldi": property name with the info icon glued to it
 TRAILING_INFO_RE = re.compile(r"(?<=[a-zäöüß])i$")
 SPECIALS_NONE_RE = re.compile(r"besonderen?\s+Eigenschaft", re.IGNORECASE)
+# An open tooltip gets copied too: name, info icon and description run together
+# ("AsteroidengürteliEin Asteroidengürtel ermöglicht ..."), followed by a footer line.
+GLUED_TOOLTIP_RE = re.compile(r"^(.+?[a-zäöüß])i(?=[A-ZÄÖÜ])")
+TOOLTIP_FOOTER_RE = re.compile(r"^Aktuelle Balancingwerte\b", re.IGNORECASE)
 
 
 def _parse_specials(lines: list[str], start: int) -> tuple[str, set[int]]:
@@ -81,7 +85,11 @@ def _parse_specials(lines: list[str], start: int) -> tuple[str, set[int]]:
     details: list[tuple[int, str, str]] = []
     for index in range(start, len(lines)):
         line = lines[index]
-        if SPECIALS_NONE_RE.search(line):
+        if SPECIALS_NONE_RE.search(line) or TOOLTIP_FOOTER_RE.match(line):
+            continue
+        glued = GLUED_TOOLTIP_RE.match(line)
+        if glued:
+            names.append((index, glued.group(1).strip()))
             continue
         match = re.match(r"^(.+?)\s*:\s*(.+)$", line)
         if match:
@@ -135,13 +143,12 @@ def _parse_block(coords, block: str) -> ParsedRecord | None:
             data["specials"] = specials
             used_lines.update(special_lines)
 
-    # line like "Keine weiteren besonderen Eigenschaften." without a label before it
-    if "specials" not in data:
-        for index, line in enumerate(lines):
-            if re.search(r"besonderen?\s+Eigenschaft", line, re.IGNORECASE):
-                data["specials"] = line
-                used_lines.add(index)
-                break
+    # "Keine weiteren besonderen Eigenschaften." means there are none: store nothing, like the API
+    if SPECIALS_NONE_RE.search(data.get("specials", "")):
+        del data["specials"]
+    for index, line in enumerate(lines):
+        if SPECIALS_NONE_RE.search(line) or TOOLTIP_FOOTER_RE.match(line):
+            used_lines.add(index)
 
     if not data:
         return None  # heading only, e.g. from the message list
@@ -187,7 +194,7 @@ def _parse_block(coords, block: str) -> ParsedRecord | None:
 class GeoReportParser(Parser):
     key = "geo_report"
     label = "Geologischer Sondierungsbericht"
-    version = 4
+    version = 5
 
     def recognize(self, text: str) -> float:
         if not HEADER_RE.search(text):

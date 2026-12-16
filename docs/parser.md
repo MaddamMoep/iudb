@@ -24,7 +24,7 @@ A parser recognizes a specific game page in pasted text and turns it into record
 
 | Key | File | Recognizes | Status |
 |---|---|---|---|
-| `geo_report` | `ingest/parsers/geo_report.py` | message "Geologischer Sondierungsbericht: 3-42-3" (opened) | format since 2026-12-07, verified with a real report from 2026-12-09; percentages are read with a decimal comma even with three decimals (`159,355 %`, since version 4); the older format is deliberately dropped |
+| `geo_report` | `ingest/parsers/geo_report.py` | message "Geologischer Sondierungsbericht: 3-42-3" (opened) | format since 2026-12-07, verified with a real report from 2026-12-09; percentages are read with a decimal comma even with three decimals (`159,355 %`, since version 4); "Keine weiteren besonderen Eigenschaften." gives no specials and an open tooltip (property name glued to its description, footer "Aktuelle Balancingwerte …") gives the name only (version 5); the older format is deliberately dropped |
 | `research_info` | `ingest/parsers/research_info.py` | Forschung → click on a technology (dialog with "· EVO n"), including prototypes | verified with real copies from 2026-12-09; status lines ("Forschung abgeschlossen") and "Keine Angaben hinterlegt." are not read as names (v2) |
 | `research_overview` | `ingest/parsers/research_overview.py` | research overview (cards "category / EVO n / name / status") | verified with a real copy from 2026-12-09 |
 | `building_info` | `ingest/parsers/building_info.py` | buildings page: full list and/or expanded entries | verified with real copies from 2026-12-09 |
