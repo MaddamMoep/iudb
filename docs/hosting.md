@@ -50,10 +50,10 @@ This is Docker's official install script. Details: <https://docs.docker.com/engi
 
 ### 3. Get iudb
 
-Use the newest release from <https://github.com/n4cer/iudb/releases> (here `0.1.0`):
+Use the newest release from <https://github.com/n4cer/iudb/releases> (here `0.2.0`):
 
 ```bash
-git clone --branch v0.1.0 https://github.com/n4cer/iudb.git /opt/iudb
+git clone --branch v0.2.0 https://github.com/n4cer/iudb.git /opt/iudb
 cd /opt/iudb
 cp .env.example .env
 ```
@@ -74,7 +74,7 @@ IUDB_ALLOWED_HOSTS=iudb.example.de
 IUDB_CSRF_TRUSTED_ORIGINS=https://iudb.example.de
 IUDB_HTTPS=true
 IUDB_PROXY_COUNT=1
-IUDB_IMAGE_TAG=0.1.0
+IUDB_IMAGE_TAG=0.2.0
 ```
 
 Use your own domain. Keep the key secret; Django uses it to sign cookies and other data. Save with

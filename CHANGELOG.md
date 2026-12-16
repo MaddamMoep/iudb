@@ -8,6 +8,16 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
+### Updating from 0.1.0
+
+- Migrations run on start as usual.
+- Add `manage.py repeat_orders` to the daily cron job (see docs/operations.md), otherwise
+  recurring orders are not created.
+- Run `manage.py reparse --parser galaxy_system` once to fill in the central objects of the
+  solar systems.
+
 ### Added
 
 - **Universe:** map colouring "Scanfortschritt": per system, how many of the free planets that
@@ -21,7 +31,6 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 - **Recurring orders:** an order can repeat every few days with the same lines. **Needs a
   daily cron job** `manage.py repeat_orders` (see docs/operations.md); add it to the existing
   backup and cleanup job.
-
 - **Transfer ranking:** the transfer page ranks senders and receivers by points (amount ×
   weight of the resource); admins set the weights in the settings.
 - Pasted transport reports mark matching offer claims as sent (same provider, receiver and
@@ -77,4 +86,6 @@ every pasted text raw and can parse it again after an update (`manage.py reparse
   lines, layout for phones.
 - **Documentation:** hosting guide for first-time operators, installation, operations, parsers.
 
+[Unreleased]: https://github.com/n4cer/iudb/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/n4cer/iudb/releases/tag/v0.2.0
 [0.1.0]: https://github.com/n4cer/iudb/releases/tag/v0.1.0
