@@ -124,6 +124,41 @@ def save_solar_system(record, paste):
     return Outcome(status, ", ".join(parts), url)
 
 
+@handles("planet_detail")
+def save_planet_detail(record, paste):
+    """One planet from its detail view: type, owner, alliance and planet name."""
+    data = record.data
+    when = paste.submitted_at
+    planet, _ = Planet.objects.get_or_create(galaxy=data["galaxy"], system=data["system"], position=data["position"])
+    url = planet.get_absolute_url()
+    occupation = Occupation.objects.filter(planet=planet).select_related("owner").first()
+    if occupation is not None and _newer(occupation.seen_at, when):
+        return Outcome("skipped", "Es gibt schon neuere Angaben zu diesem Planeten.", url)
+
+    if data["planet_type"]:
+        _update_planet_types(planet, {"planet_type": data["planet_type"], "object_type": planet.object_type})
+    if data["occupied"] is None:
+        return Outcome("updated", "Planetentyp übernommen; Besitz unklar, nicht geändert.", url)
+
+    owner = _owner(data, when) if data["occupied"] else None
+    same_owner = occupation is not None and occupation.owner_id == (owner.pk if owner else None)
+    entry = {
+        "planet_name": data["planet_name"] if owner else "",
+        "points": occupation.points if same_owner else None,  # the detail view shows no points
+    }
+    event = _apply_occupation(planet, owner, entry, paste, when)
+    released = _release_reservations(planet, owner, when) if owner else 0
+    if owner is None:
+        parts = ["unbesetzt"]
+    else:
+        parts = [f"{owner.name} [{owner.alliance.tag}]" if owner.alliance else owner.name]
+    if event:
+        parts.append(event)
+    if released:
+        parts.append(f"{released} Reservierung(en) beendet")
+    return Outcome("created" if occupation is None else "updated", ", ".join(parts), url)
+
+
 def _update_planet_types(planet, entry):
     fields = []
     if entry["planet_type"] and planet.planet_type != entry["planet_type"][:50]:

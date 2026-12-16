@@ -8,6 +8,11 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ## [Unreleased]
 
+### Added
+
+- **Pasting:** the detail view of a planet is recognised; it updates the planet type, owner,
+  alliance, HP/HC rank and planet name like a row of the system view.
+
 ## [0.2.0] - 2026-12-16
 
 ### Updating from 0.1.0

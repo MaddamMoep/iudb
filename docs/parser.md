@@ -39,6 +39,7 @@ A parser recognizes a specific game page in pasted text and turns it into record
 | `government` | `ingest/parsers/government.py` | Herrscherinfo → Staatsform ("Gewählte Staatsform: …", cards with effects) | verified with a real copy from 2026-12-14 |
 | `genetics` | `ingest/parsers/genetics.py` | Herrscherinfo → Genetik ("Zulässige Kolonisationsgravitation: 0,5 g – 2 g", genetic points, trait cards) | verified with a real copy from 2026-12-14 (no trait acquired yet, so how the page marks an acquired trait is unknown) |
 | `fleet_overview` | `ingest/parsers/fleet_overview.py` | Flotte → Einheiten verwalten ("Schiffsbestand: …", "Aktive Flotten", planet blocks with ships) | verified with a real copy from 2026-12-14 (own planet, transporters, two outgoing geo surveys); other missions, return flights and foreign planets not seen yet |
+| `planet_detail` | `ingest/parsers/planet_detail.py` | detail view of one planet ("Darstellung von 3-42-3", "Besetzungsstatus", owner block, "Detailansicht schließen") | verified with a real copy from 2026-12-16 (own planet); free and foreign planets not seen yet |
 | `api_research` | `ingest/parsers/api_json.py` | JSON of the game API `/research` (object with a `research` list) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_buildings` | `ingest/parsers/api_json.py` | JSON of the game API `/buildings?planetId=…` (object with a `buildings` list) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_ranking` | `ingest/parsers/api_json.py` | JSON of the game API `/ranking/overview` (`playerRankings`, `allianceRankings`) | **unofficial**, verified with a real response from 2026-12-10 |
@@ -102,6 +103,11 @@ entry, or the base values of the building JSON.
   scout arrives, so nobody sends a second one. "Schiffe der Mitglieder" (`/flotte/`) lists
   ships per member and the active flights; like economy data it is hidden from guests unless
   the site settings allow it.
+- **Planet detail:** click a planet (e.g. in the solar system view) so its detail view is open
+  → copy. Stores the planet type, owner, alliance with HP/HC rank and the planet name, like one
+  row of the system view; the points stay as they are (the view shows none). An unknown
+  "Besetzungsstatus" leaves the owner unchanged. The geological summary (status, life
+  conditions) is kept in the paste but not stored; it does not replace a geo scan.
 - **Resources and production:** nothing extra to do; every copied page carries the sidebar of
   the planet that was active while copying. To update a colony, switch to it in the game and
   copy any page.

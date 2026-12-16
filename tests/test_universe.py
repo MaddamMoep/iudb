@@ -39,6 +39,7 @@ NEBULA = "galaxy_system_nebula_2026-12-15.txt"
 PLAYERS = "highscore_players_2026-12-09.txt"
 ALLIANCES = "highscore_alliances_2026-12-09.txt"
 DIPLOMACY = "diplomacy_2026-12-09.txt"
+DETAIL = "planet_detail_2026-12-16.txt"
 
 
 def parse(name):
@@ -592,3 +593,87 @@ def test_scan_list_occupancy_filter(member_client, member, universe):
     assert "★ mitglied" in body
     assert planet.coords not in member_client.get(url, {"occupancy": "unreserved"}).content.decode()
     assert "reserviert" in member_client.get(planet.get_absolute_url()).content.decode()
+
+
+# --- planet detail view -------------------------------------------------------------------------
+
+
+def detail_text(**replace):
+    text = fixture_text(DETAIL)
+    for old, new in replace.items():
+        text = text.replace(old.replace("_", " "), new)
+    return text
+
+
+def test_planet_detail_parser():
+    key, result = parse(DETAIL)
+    assert key == "planet_detail"
+    (record,) = result.records
+    data = record.data
+    assert (data["galaxy"], data["system"], data["position"]) == (3, 42, 3)
+    assert (data["planet_name"], data["planet_type"], data["occupied"], data["own"]) == (
+        "Homeworld",
+        "Gesteinsplanet",
+        True,
+        True,
+    )
+    assert (data["owner"], data["alliance_tag"], data["alliance_rank"]) == ("SpielerM", "TAG", "hc")
+    assert data["geo"] == {
+        "status": "Erkundet",
+        "life_conditions": 100.0,
+        "chemische_elemente": "Kein begrenztes Vorkommen",
+    }
+    assert not record.warnings and not data["extra"]
+
+
+def test_planet_detail_stores_owner_and_keeps_points(member):
+    submit(fixture_text(SYSTEM), member)  # SpielerM [TAG] owns 3:42:3 with 1.066 points
+    result = submit(fixture_text(DETAIL), member)
+    assert result.paste.result[0]["status"] == "updated"
+    home = Occupation.objects.get(planet__galaxy=3, planet__system=42, planet__position=3)
+    assert (home.owner.name, home.planet_name, home.points) == ("SpielerM", "Homeworld", 1066)
+    assert home.owner.alliance_rank == "hc" and home.paste == result.paste
+    assert not PlanetEvent.objects.exists()
+
+
+def test_planet_detail_of_unknown_planet(member):
+    result = submit(fixture_text(DETAIL), member)
+    assert result.paste.result[0]["status"] == "created"
+    planet = Planet.objects.get(galaxy=3, system=42, position=3)
+    assert planet.planet_type == "Gesteinsplanet" and planet.occupation.owner.alliance.tag == "TAG"
+    assert planet.occupation.points is None
+
+
+def test_planet_detail_owner_change_and_free_planet(member):
+    submit(fixture_text(SYSTEM), member)
+    other = detail_text(SpielerM="Spieler007", **{"[TAG]\nHC": "[ALA]"})
+    submit(other.replace("🏠 Dein Planet\n", ""), member)
+    occupation = Occupation.objects.get(planet__galaxy=3, planet__system=42, planet__position=3)
+    assert occupation.owner.name == "Spieler007" and occupation.points is None
+    assert PlanetEvent.objects.get().kind == "changed"
+
+    free = fixture_text(DETAIL).replace("Besetzungsstatus: Besetzt", "Besetzungsstatus: Unbesetzt")
+    free = free.split("🏠")[0] + "Detailansicht schließen\n"
+    submit(free, member)
+    occupation.refresh_from_db()
+    assert occupation.owner is None and occupation.planet_name == ""
+    assert PlanetEvent.objects.filter(kind="abandoned").exists()
+
+
+def test_planet_detail_unclear_status_keeps_owner(member):
+    submit(fixture_text(SYSTEM), member)
+    text = fixture_text(DETAIL).replace("Besetzungsstatus: Besetzt", "Besetzungsstatus: Umkämpft")
+    result = submit(text, member)
+    assert "Unbekannter Besetzungsstatus" in str(result.paste.result)
+    home = Occupation.objects.get(planet__galaxy=3, planet__system=42, planet__position=3)
+    assert home.owner.name == "SpielerM"
+
+
+def test_older_planet_detail_does_not_override(member):
+    detail = submit(fixture_text(DETAIL), member)
+    backdate(detail, 2)
+    submit(system_text("Spieler007\n[ALA]\nKolonie\n50"), member)
+    process(detail.paste)
+    occupation = Occupation.objects.get(planet__galaxy=3, planet__system=42, planet__position=3)
+    assert occupation.owner.name == "Spieler007"
+    assert detail.paste.result[0]["status"] == "skipped"
