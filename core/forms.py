@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import SiteSettings, parse_points
+from .models import SiteSettings, parse_points, parse_weights
 
 
 class SiteSettingsForm(forms.ModelForm):
@@ -17,9 +17,13 @@ class SiteSettingsForm(forms.ModelForm):
             "scan_fresh_days",
             "scan_old_days",
             "reservation_days",
+            "transfer_weights",
             "guests_see_economy",
         ]
-        widgets = {"rating_special_points": forms.Textarea(attrs={"rows": 4})}
+        widgets = {
+            "rating_special_points": forms.Textarea(attrs={"rows": 4}),
+            "transfer_weights": forms.Textarea(attrs={"rows": 4}),
+        }
 
     def clean(self):
         data = super().clean()
@@ -30,6 +34,14 @@ class SiteSettingsForm(forms.ModelForm):
             if data["scan_fresh_days"] >= data["scan_old_days"]:
                 self.add_error("scan_fresh_days", "Muss kleiner als „veraltet ab“ sein.")
         return data
+
+    def clean_transfer_weights(self):
+        text = self.cleaned_data["transfer_weights"]
+        try:
+            parse_weights(text)
+        except ValueError as error:
+            raise forms.ValidationError(str(error)) from error
+        return text
 
     def clean_rating_special_points(self):
         text = self.cleaned_data["rating_special_points"]

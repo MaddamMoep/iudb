@@ -66,7 +66,7 @@
       <td><a href="{% url 'system_detail' claim.galaxy claim.system %}">{{ claim.coords }}</a></td>
       <td class="num">{{ claim.quantity|de_number }}</td>
       <td>{{ claim.line.item }}</td>
-      <td>{% if claim.sent_at %}{{ claim.sent_at|date:"d.m. H:i" }}{% elif claim.sendable %}
+      <td>{% if claim.sent_at %}{{ claim.sent_at|date:"d.m. H:i" }}{% if claim.transfer %} <small class="muted" title="aus einem eingefügten Transportbericht">(Bericht)</small>{% endif %}{% elif claim.sendable %}
         <form method="post" action="{% url 'claim_sent' claim.pk %}" class="inline-form">{% csrf_token %}<button class="outline secondary">verschickt</button></form>
         {% else %}<span class="muted">offen</span>{% endif %}</td>
       <td>{% if claim.deletable %}

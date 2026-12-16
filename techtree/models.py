@@ -41,6 +41,12 @@ class Resource(models.Model):
     }
 
     @classmethod
+    def key_for(cls, raw_name: str) -> str:
+        """Canonical key of a resource name without touching the database: "Chem. Elemente" -> "chemie"."""
+        normalized = raw_name.strip().lower()
+        return cls.ALIASES[normalized][0] if normalized in cls.ALIASES else make_slug(raw_name)[:50]
+
+    @classmethod
     def for_name(cls, raw_name: str) -> "Resource":
         normalized = raw_name.strip().lower()
         key, name, order = cls.ALIASES.get(normalized, (make_slug(raw_name)[:50], raw_name.strip()[:50], 100))

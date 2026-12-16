@@ -10,7 +10,9 @@ from django.views.decorators.http import require_POST
 
 from accounts.models import AuditEvent
 from accounts.permissions import economy_required, submit_required
+from core.models import SiteSettings
 from ingest.parsers.util import parse_coords
+from techtree.models import Resource
 
 from .forms import ClaimForm, DeliveryForm, OfferFilterForm, OfferForm, OrderFilterForm, OrderForm
 from .models import Delivery, Offer, OfferClaim, OfferLine, Order, OrderLine, Transfer, TransferItem
@@ -483,15 +485,27 @@ def offer_reopen(request, pk):
     return _offer_status(request, pk, Offer.Status.OPEN, "wieder geöffnet")
 
 
-def _pivot(items, name_field):
-    """Rows of (name, [sum per resource column]) sorted by total, and the resource columns."""
+def transfer_weights(site) -> dict[str, float]:
+    """Resource key -> factor for the transfer ranking (settings); unnamed resources count 1."""
+    return {Resource.key_for(name): factor for name, factor in site.transfer_weight_list()}
+
+
+def _pivot(items, name_field, weights):
+    """Ranking rows of (name, [sum per resource column], points) and the resource columns.
+
+    Points are the amounts times the factor of their resource; the rows are sorted by them."""
     columns: dict[int, tuple[int, str]] = {}
     sums: dict[str, dict[int, int]] = {}
+    factors: dict[int, float] = {}
     for item in items:
         columns[item["resource"]] = (item["resource__order"], item["resource__name"])
+        factors[item["resource"]] = weights.get(item["resource__key"], 1.0)
         sums.setdefault(item[name_field], {})[item["resource"]] = item["total"]
     ordered = sorted(columns, key=lambda pk: columns[pk])
-    rows = [(name, [values.get(pk, 0) for pk in ordered], sum(values.values())) for name, values in sums.items()]
+    rows = [
+        (name, [values.get(pk, 0) for pk in ordered], round(sum(v * factors[pk] for pk, v in values.items())))
+        for name, values in sums.items()
+    ]
     rows.sort(key=lambda row: (-row[2], row[0].lower()))
     return [columns[pk][1] for pk in ordered], rows
 
@@ -508,12 +522,16 @@ def transfer_list(request):
         transfers = transfers.filter(sent_at__gte=since)
         items = items.filter(transfer__sent_at__gte=since)
 
+    site = SiteSettings.load()
+    weights = transfer_weights(site)
+
     def grouped(field):
         return _pivot(
-            items.values(field, "resource", "resource__order", "resource__name")
+            items.values(field, "resource", "resource__order", "resource__name", "resource__key")
             .annotate(total=Sum("delivered"))
             .order_by(),
             field,
+            weights,
         )
 
     sender_columns, senders = grouped("transfer__sender_name")
@@ -530,5 +548,6 @@ def transfer_list(request):
         "receiver_columns": receiver_columns,
         "receivers": receivers,
         "recent": recent,
+        "weights": [(name, f"{factor:g}".replace(".", ",")) for name, factor in site.transfer_weight_list()],
     }
     return render(request, "logistics/transfer_list.html", context)

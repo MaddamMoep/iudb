@@ -18,6 +18,7 @@ def items():
         "eisen": Resource.for_name("Eisen"),
         "stahl": Resource.for_name("Stahl"),
         "energie": Resource.for_name("Energie"),
+        "volk": Resource.for_name("Bevölkerung"),
         "ship": TechItem.objects.create(name="Systrans", slug="systrans", kind=TechItem.Kind.SHIP),
     }
 
@@ -55,7 +56,8 @@ def test_create_offer(member_client, member, items):
     member.save()
     form = member_client.get(reverse("offer_create")).content.decode()
     assert 'value="3:42:3"' in form and "Systrans" in form
-    assert f'name="res_{items["energie"].pk}"' not in form  # not transportable
+    assert f'name="res_{items["energie"].pk}"' in form
+    assert f'name="res_{items["volk"].pk}"' not in form  # not transportable
     response = member_client.post(
         reverse("offer_create"),
         {"origin": "3:42:3", "note": "", f"res_{items['eisen'].pk}": "5000", f"ship_{items['ship'].pk}": "1"},

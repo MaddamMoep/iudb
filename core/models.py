@@ -4,8 +4,10 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 DEFAULT_SPECIAL_POINTS = "Gold = 30\nNatürliche Quelle = 5\nWenig Rohstoffe = -25"
+DEFAULT_TRANSFER_WEIGHTS = "Eisen = 1\nStahl = 2\nVV4A = 5\nChemie = 3\nEis = 2\nWasser = 2\nCredits = 1"
 # The name ends with a non-space character, so it cannot compete with "\s*" for spaces (no ReDoS).
 POINTS_LINE_RE = re.compile(r"^(.*\S)\s*[=:]\s*([+-]?\d+)$")
+WEIGHT_LINE_RE = re.compile(r"^(.*\S)\s*[=:]\s*(\d+(?:[.,]\d+)?)$")
 
 
 def parse_points(text: str) -> list[tuple[str, int]]:
@@ -22,6 +24,20 @@ def parse_points(text: str) -> list[tuple[str, int]]:
         if not match:
             raise ValueError(f"Zeile {number}: erwartet „Name = Punkte“, z. B. „Gold = 30“.")
         result.append((match.group(1).strip(), int(match.group(2))))
+    return result
+
+
+def parse_weights(text: str) -> list[tuple[str, float]]:
+    """Parse lines like "Stahl = 2" or "Energie = 0,5" into (name, factor); like ``parse_points``."""
+    result = []
+    for number, line in enumerate((text or "").splitlines(), start=1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        match = WEIGHT_LINE_RE.match(line)
+        if not match:
+            raise ValueError(f"Zeile {number}: erwartet „Ressource = Faktor“, z. B. „Stahl = 2“ oder „Eis = 1,5“.")
+        result.append((match.group(1).strip(), float(match.group(2).replace(",", "."))))
     return result
 
 
@@ -62,6 +78,13 @@ class SiteSettings(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(365)],
         help_text="Danach verfällt eine Reservierung, wenn sie nicht verlängert wird.",
     )
+    transfer_weights = models.TextField(
+        "Wertigkeit der Ressourcen für Transfers",
+        default=DEFAULT_TRANSFER_WEIGHTS,
+        blank=True,
+        help_text="Eine Ressource pro Zeile: „Name = Faktor“, z. B. „Stahl = 2“. Daraus werden die Punkte "
+        "im Transfer-Ranking berechnet (Menge × Faktor). Nicht genannte Ressourcen zählen mit Faktor 1.",
+    )
     guests_see_economy = models.BooleanField(
         "Gäste sehen Wirtschaftsdaten",
         default=False,
@@ -83,6 +106,13 @@ class SiteSettings(models.Model):
         """Configured points per special property; invalid settings count as none."""
         try:
             return parse_points(self.rating_special_points)
+        except ValueError:
+            return []
+
+    def transfer_weight_list(self) -> list[tuple[str, float]]:
+        """Configured factor per resource name for the transfer ranking; invalid settings count as none."""
+        try:
+            return parse_weights(self.transfer_weights)
         except ValueError:
             return []
 

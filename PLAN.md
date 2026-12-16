@@ -173,15 +173,14 @@ failed survey in IceUniverse.
   `m_lieferung`, `m_kasse`, `m_transferliste`
 - **Area:** `economy`, `logistics`
 
-Done: orders (also recurring), offers ("Angebote", the trade ads), production and resources,
-transfers, alliance treasury (see Done). Open:
+Done: orders (also recurring), offers ("Angebote", the trade ads; transport reports mark
+claims as sent), production and resources, transfers with a weighted ranking, alliance
+treasury (see Done). Open:
 
 - Incoming deliveries *(GitHub)*: they could come from the fleet page ("Flotte"); its parser
   exists, but no copy with a transport flight and its cargo yet.
-- Book transports on offer claims as they are booked on orders (a claim is marked as sent by
-  hand so far).
-- Transfer ranking (most sent / received, optionally weighted per resource; weights in
-  `SiteSettings`). Idea from the fork, see "Ideas from a fork".
+- Ship transfers ("Schiffsübergabebericht"): ships are not in transport reports, so claims and
+  orders of ships are still booked by hand. Needs a real copy of that report.
 
 ### Visibility range
 
@@ -247,9 +246,9 @@ deleting a stored paste on resubmission (the raw text must stay).
 
 Second review (2026-12-16), taken over: pasting a known text processes it again (restores
 deleted scans), offers with claims, recurring orders (daily job instead of a side effect of
-opening the order list). Open: transfer ranking (see "Economy and logistics"), ship transfer
-reports ("Schiffsübergabebericht", needs a real copy), visibility range (see "Visibility
-range"). Not taken over: a parser for a "Planetenübersicht" from a PDF or another tool (not a
+opening the order list), transfer ranking (weights in the settings, not in the audit log),
+energy as transportable (confirmed by the maintainer). Open: ship transfer reports
+("Schiffsübergabebericht", needs a real copy), visibility range (see "Visibility range"). Not taken over: a parser for a "Planetenübersicht" from a PDF or another tool (not a
 game page; it queried the database and filled missing scan values with 0 %), and dropping the
 booking of transports on orders. The fork's migrations used SQLite-only SQL.
 

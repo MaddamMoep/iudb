@@ -46,12 +46,13 @@ The user interface is in German, like the game. Code, comments and documentation
   orders can be edited (target, priority, quantities; not below what was already delivered).
   An order can repeat every few days with the same lines (daily job `repeat_orders`).
 - **Offers:** members offer resources or ships they have to spare. Others claim part of it for
-  one of their planets; the provider marks claims as sent. An offer is given away when
+  one of their planets; the provider marks claims as sent, or a pasted transport report does. An offer is given away when
   everything is claimed, or when the provider closes or withdraws it.
 - **Economy:** every pasted game page updates the stock and production per hour of the planet
   that was active while copying (sidebar "Planetenstatus"): overview per member and colony
   with totals and nearly full storage marked. Pasted transport reports give transfer
-  statistics (who sent what to whom) and are booked automatically on a matching open order.
+  rankings (who sent and received what; points weighted per resource in the settings), mark
+  matching offer claims as sent and are booked automatically on a matching open order.
   The pasted alliance treasury page shows the balance, the alliance tax, deposits and
   withdrawals per member and each member's tax statement.
   Guests see this only if the site settings allow it.

@@ -9,10 +9,13 @@
     <a href="{% url 'treasury' %}">Allianzkasse</a>
   </nav>
 </div>
-<p class="muted"><small>Aus eingefügten Transportberichten (Nachrichten → Flottenberichte). Absender und Empfänger können denselben Bericht einfügen, er zählt nur einmal. Passt ein Transport zu genau einer offenen Bestellung des Empfängers am Zielplaneten, wird er dort als Lieferung gebucht.</small></p>
+<p class="muted"><small>Aus eingefügten Transportberichten (Nachrichten → Flottenberichte). Absender und Empfänger können denselben Bericht einfügen, er zählt nur einmal. Passt ein Transport zu Annahmen des Empfängers an einem Angebot des Absenders (gleicher Zielplanet, volle Menge), werden sie als verschickt markiert; was übrig bleibt, wird als Lieferung gebucht, wenn genau eine offene Bestellung des Empfängers am Zielplaneten passt.</small></p>
 <nav class="subnav">
   {% for key, label in periods %}<a href="?period={{ key }}" {% if period == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 </nav>
+<p class="muted"><small>Die Ranglisten sind nach Punkten sortiert: gelieferte Menge × Wertigkeit der Ressource
+  ({% for name, factor in weights %}{{ name }} {{ factor }}{% if not forloop.last %} · {% endif %}{% empty %}alle 1{% endfor %}; andere Ressourcen 1).
+  {% if user.is_alliance_admin %}<a href="{% url 'site_settings' %}">Wertigkeit ändern</a>{% endif %}</small></p>
 <div class="grid">
   <section><h4>Geliefert von</h4>{% include "logistics/_transfer_pivot.html" with heading="Absender" columns=sender_columns rows=senders %}</section>
   <section><h4>Erhalten von</h4>{% include "logistics/_transfer_pivot.html" with heading="Empfänger" columns=receiver_columns rows=receivers %}</section>

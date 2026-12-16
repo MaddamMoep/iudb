@@ -13,7 +13,7 @@ from ingest.parsers.base import detect
 from ingest.parsers.planet_status import parse_status
 from ingest.parsers.transport_report import TransportReportParser
 from ingest.services import process, submit
-from logistics.models import Delivery, Order, OrderLine, Transfer
+from logistics.models import Delivery, Offer, OfferClaim, OfferLine, Order, OrderLine, Transfer
 from techtree.models import Resource
 
 from .helpers import fixture_text
@@ -184,6 +184,41 @@ def test_transport_not_booked_when_ambiguous_or_unknown_sender(make_user):
     assert not Delivery.objects.exists()  # sender is no member, and two orders match
 
 
+def _claim(provider, claimer, quantity, galaxy=3, system=42, position=3):
+    offer = Offer.objects.create(provider=provider, galaxy=3, system=94, position=3)
+    line = OfferLine.objects.create(offer=offer, resource=Resource.for_name("Chemie"), quantity=2000)
+    return OfferClaim.objects.create(
+        line=line, claimer=claimer, galaxy=galaxy, system=system, position=position, quantity=quantity
+    )
+
+
+def test_transport_marks_claim_sent_before_booking_orders(make_user):
+    """SpielerA sends 1000 Chemie to SpielerB at 3:42:3: a claim of 400 uses that first."""
+    sender, receiver = make_user("SpielerA"), make_user("SpielerB")
+    fits = _claim(sender, receiver, 400)
+    too_big = _claim(sender, receiver, 900)  # the 600 left do not cover it
+    elsewhere = _claim(sender, receiver, 100, position=4)  # another planet
+    order = _order(receiver)
+    paste = submit(fixture_text(TRANSPORT), receiver).paste
+    for claim in (fits, too_big, elsewhere):
+        claim.refresh_from_db()
+    transfer = Transfer.objects.get()
+    assert fits.sent_at == transfer.sent_at and fits.transfer == transfer
+    assert too_big.sent_at is None and elsewhere.sent_at is None
+    assert Delivery.objects.get(line__order=order).quantity == 600  # only what the claim left
+    assert "als verschickt markiert: 400 Chemie" in paste.result[0]["message"]
+    process(paste)  # reparse marks and books nothing more
+    assert OfferClaim.objects.filter(sent_at__isnull=False).count() == 1 and Delivery.objects.count() == 1
+
+
+def test_transport_from_someone_else_does_not_mark_claim(make_user):
+    make_user("SpielerA")
+    claim = _claim(make_user("anbieter"), make_user("SpielerB"), 400)
+    submit(fixture_text(TRANSPORT), claim.claimer)
+    claim.refresh_from_db()
+    assert claim.sent_at is None
+
+
 def test_deleted_booking_is_not_recreated_by_reparse(client, make_user):
     sender, receiver = make_user("SpielerA"), make_user("SpielerB")
     _order(receiver)
@@ -201,3 +236,25 @@ def test_transfer_list(member_client, make_user):
     assert "SpielerA" in content and "1.000" in content and "Chemie" in content
     recent = member_client.get(reverse("transfer_list"), {"period": "7"})
     assert recent.status_code == 200
+
+
+def test_transfer_ranking_weights_resources(member_client, make_user):
+    """Points are amount × factor of the resource; the ranking is sorted by them."""
+    make_user("SpielerA"), make_user("SpielerB")
+    submit(fixture_text(TRANSPORT), make_user("dritter"))  # SpielerA → SpielerB: 1000 Chemie
+    other = fixture_text(TRANSPORT).replace("SpielerA", "SpielerC").replace("Chemische Elemente\t1.000", "Eisen\t2.500")
+    submit(other, make_user("vierter"))  # SpielerC → SpielerB: 2500 Eisen
+    site = SiteSettings.load()
+    site.transfer_weights = "Eisen = 1\nChemie = 3"
+    site.save()
+    response = member_client.get(reverse("transfer_list"), {"period": "all"})
+    senders = response.context["senders"]
+    assert [(name, points) for name, _, points in senders] == [("SpielerA", 3000), ("SpielerC", 2500)]
+    receivers = response.context["receivers"]
+    assert receivers[0][0] == "SpielerB" and receivers[0][2] == 5500
+    body = response.content.decode()
+    assert "Chemie 3" in body and "Punkte" in body
+    site.transfer_weights = "Chemie = 0,5"
+    site.save()
+    senders = member_client.get(reverse("transfer_list"), {"period": "all"}).context["senders"]
+    assert [name for name, _, _ in senders] == ["SpielerC", "SpielerA"]  # Eisen counts 1 when unnamed

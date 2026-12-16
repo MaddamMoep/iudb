@@ -12,8 +12,8 @@ from django.db.models import Q, Sum
 from django.urls import reverse
 from django.utils import timezone
 
-# Resources that cannot be sent to another planet.
-NOT_TRANSPORTABLE = {"energie", "bevoelkerung"}
+# Resources that cannot be sent to another planet (energy can, as of 2026-12-16).
+NOT_TRANSPORTABLE = {"bevoelkerung"}
 
 
 class Order(models.Model):
@@ -365,6 +365,14 @@ class OfferClaim(models.Model):
     quantity = models.PositiveBigIntegerField("Menge")
     created_at = models.DateTimeField("Angenommen", auto_now_add=True)
     sent_at = models.DateTimeField("Verschickt", null=True, blank=True)
+    transfer = models.ForeignKey(
+        "Transfer",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="claims",
+        help_text="Gesetzt, wenn ein eingefügter Transportbericht die Annahme als verschickt markiert hat.",
+    )
 
     class Meta:
         verbose_name = "Annahme"

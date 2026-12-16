@@ -23,6 +23,7 @@ def items():
         "eisen": Resource.for_name("Eisen"),
         "stahl": Resource.for_name("Stahl"),
         "energie": Resource.for_name("Energie"),
+        "volk": Resource.for_name("Bevölkerung"),
         "ship": TechItem.objects.create(name="Systrans", slug="systrans", kind=TechItem.Kind.SHIP),
     }
 
@@ -54,7 +55,8 @@ def test_create_form_lists_transportable_resources_and_ships(member_client, memb
     content = response.content.decode()
     assert response.status_code == 200
     assert "Eisen" in content and "Systrans" in content
-    assert f'name="res_{items["energie"].pk}"' not in content
+    assert f'name="res_{items["energie"].pk}"' in content  # energy can be transported
+    assert f'name="res_{items["volk"].pk}"' not in content
     assert 'value="3:42:3"' in content
 
 

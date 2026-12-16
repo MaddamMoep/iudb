@@ -22,8 +22,14 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   daily cron job** `manage.py repeat_orders` (see docs/operations.md); add it to the existing
   backup and cleanup job.
 
+- **Transfer ranking:** the transfer page ranks senders and receivers by points (amount ×
+  weight of the resource); admins set the weights in the settings.
+- Pasted transport reports mark matching offer claims as sent (same provider, receiver and
+  target planet, full quantity) before the rest is booked on an order.
+
 ### Changed
 
+- **Orders and offers:** energy can be ordered and offered; it can be transported in the game.
 - **Pasting:** a text that was pasted before is processed again instead of only being reported
   as known. This restores deleted scans and records whose handler did not exist yet.
 
