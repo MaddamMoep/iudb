@@ -108,3 +108,16 @@ def test_decimal_percentages_with_three_digits():
     assert data["gravity"] == 1.87
     assert data["has_moon"] is False
     assert data["specials"] == "Natürliche Quelle (36 / h), Wenig Rohstoffe, Radioaktiv"
+
+
+def test_open_tooltip_is_not_a_special():
+    """Copied with the tooltip open: "AsteroidengürteliEin Asteroidengürtel ermöglicht ..." and the
+    footer "Aktuelle Balancingwerte. ..." must give the property name only."""
+    (record,) = parse("geo_report_tooltip_2026-12-13.txt").records
+    assert (record.data["system"], record.data["position"]) == (98, 3)
+    assert record.data["specials"] == "Asteroidengürtel"
+    assert record.data["extra"] == {}
+    (record,) = parse("geo_report_tooltip_2026-12-15.txt").records
+    assert record.data["specials"] == "Ureinwohner"
+    assert "ice_amount" not in record.data  # the game no longer reports "Natürliches Eisvorkommen"
+    assert record.data["extra"] == {"Wasser durch Ureinwohner": "i 24 / h"}
