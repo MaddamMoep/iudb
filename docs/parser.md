@@ -45,7 +45,7 @@ A parser recognizes a specific game page in pasted text and turns it into record
 | `api_ranking` | `ingest/parsers/api_json.py` | JSON of the game API `/ranking/overview` (`playerRankings`, `allianceRankings`) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_galaxies` | `ingest/parsers/api_json.py` | JSON of the game API galaxy list (`galaxies` with `galaxy_number`) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_systems` | `ingest/parsers/api_json.py` | JSON of the game API systems of one galaxy (`galaxy`, `systems`) | **unofficial**, verified with a real response from 2026-12-10 |
-| `api_system` | `ingest/parsers/api_json.py` | JSON of the game API solar system (`galaxy_number`, `system_number`, `positions`) | **unofficial**, verified with real responses from 2026-12-10 and 2026-12-14 |
+| `api_system` | `ingest/parsers/api_json.py` | JSON of the game API solar system (`galaxy_number`, `system_number`, `positions`) | **unofficial**, verified with real responses from 2026-12-10, 2026-12-14 and 2026-12-16 |
 
 What to copy (in-game menu names are German):
 
@@ -188,8 +188,9 @@ once, each a UTF-8 JSON object within `IUDB_MAX_PASTE_CHARS`). Every file become
   planet type, owner, alliance tag and HP/HC, planet name and building points. Body types get
   the names of the solar system page: `rocky` → Gesteinsplanet, `ice` → Eisplanet, `gas` →
   Gasriese, `asteroid` → Asteroidenfeld, `empty` → Nichts, `electric_storm` → Elektrosturm,
-  `space_distortion` → Raumverzerrung (checked against text copies of the same positions on
-  2026-12-14). The scans' `bodyName` ("Gasplanet", "Asteroid") only names types missing there;
+  `space_distortion` → Raumverzerrung, `ion_storm` → Ionensturm, `gravitational_anomaly` →
+  Gravitative Anomalie (checked against text copies of the same positions, 2026-12-14/16).
+  The scans' `bodyName` ("Gasplanet", "Asteroid") only names types missing there;
   others are left empty with a warning. Occupied positions are "Heimatplanet"
   or "Kolonie". The response also contains the submitter's **geo scan results**
   (`geology_scan_findings`); each becomes a `geo_scan` record with the values of the text

@@ -633,6 +633,8 @@ BODY_TYPES = {
     "empty": "Nichts",
     "electric_storm": "Elektrosturm",
     "space_distortion": "Raumverzerrung",
+    "ion_storm": "Ionensturm",
+    "gravitational_anomaly": "Gravitative Anomalie",
 }
 NEBULAE = {"yellow": "Gelber Nebel", "green": "Grüner Nebel", "red": "Roter Nebel", "blue": "Blauer Nebel"}
 
