@@ -1,0 +1,30 @@
+{% comment %}Quantities of an order or offer: a compact grid for resources, rows for ships.{% endcomment %}
+<fieldset class="item-fields">
+  <legend>Ressourcen</legend>
+  <div class="amounts">
+    {% for field in form.bound_resource_fields %}
+    <label class="amount" for="{{ field.id_for_label }}"><span>{{ field.label }}</span>{{ field }}{% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}{{ field.errors }}</label>
+    {% endfor %}
+  </div>
+</fieldset>
+<fieldset class="item-fields">
+  <legend>Schiffe</legend>
+  {% if form.ships %}
+  {% if form.ship_fields %}
+  <div class="amounts">
+    {% for field in form.bound_ship_fields %}
+    <label class="amount" for="{{ field.id_for_label }}"><span>{{ field.label }}</span>{{ field }}<small class="muted">{{ field.help_text }}</small>{{ field.errors }}</label>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <div class="ship-rows" id="ship-rows" data-next="{{ form.ship_row_count }}">
+    {% for ship, quantity in form.ship_rows %}
+    <div class="ship-row">{{ ship }}{{ quantity }}{{ ship.errors }}{{ quantity.errors }}</div>
+    {% endfor %}
+  </div>
+  <template id="ship-row-template"><div class="ship-row">{{ form.empty_ship_row }}</div></template>
+  <button type="button" class="outline secondary add-row" data-add-row="ship-rows" data-template="ship-row-template" hidden>+ weiteres Schiff</button>
+  {% else %}
+  <p class="muted"><small>Im Techtree sind noch keine Schiffe erfasst. Füge die Schiffsseiten aus dem Spiel ein, dann lassen sie sich hier auswählen.</small></p>
+  {% endif %}
+</fieldset>

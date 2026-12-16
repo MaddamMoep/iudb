@@ -70,7 +70,8 @@ def test_create_order(member_client, member, items):
             "note": "",
             f"res_{items['eisen'].pk}": "5000",
             f"res_{items['stahl'].pk}": "",
-            f"ship_{items['ship'].pk}": "3",
+            "ship_row_0": str(items["ship"].pk),
+            "ship_qty_0": "3",
         },
     )
     order = Order.objects.get()
@@ -86,6 +87,37 @@ def test_create_order_needs_quantity_and_coords(member_client, items):
     assert response.status_code == 200
     assert "Koordinaten wie 3:42:3" in content and "mindestens eine Menge" in content
     assert not Order.objects.exists()
+
+
+def test_create_form_offers_ships_as_rows(member_client, items):
+    Resource.objects.create(key="mengenabhaengig-eisen", name="Mengenabhängig Eisen")  # orphan of an old parser
+    TechItem.objects.create(name="atombomber", slug="atombomber", kind=TechItem.Kind.SHIP)
+    content = member_client.get(reverse("order_create")).content.decode()
+    assert f'name="ship_{items["ship"].pk}"' not in content  # no input per ship
+    assert 'name="ship_row_0"' in content and 'name="ship_row_2"' in content and "Schiff wählen" in content
+    assert "Atombomber" in content and "ship-row-template" in content and "__N__" in content
+    assert "Mengenabhängig Eisen" not in content
+
+
+def test_create_order_adds_up_rows_of_the_same_ship(member_client, items):
+    data = {"target": "3:42:3", "priority": "1", "purpose": "Flotte"}
+    data.update({"ship_row_0": str(items["ship"].pk), "ship_qty_0": "2"})
+    data.update({"ship_row_4": str(items["ship"].pk), "ship_qty_4": "3"})  # rows added by the page script
+    assert member_client.post(reverse("order_create"), data).status_code == 302
+    assert {str(line.item): line.quantity for line in Order.objects.get().lines.all()} == {"Systrans": 5}
+
+
+def test_ship_row_needs_a_ship(member_client, items):
+    data = {"target": "3:42:3", "priority": "1", "ship_row_0": "", "ship_qty_0": "4"}
+    content = member_client.post(reverse("order_create"), data).content.decode()
+    assert "Bitte ein Schiff wählen." in content and "mindestens eine Menge" not in content
+    assert not Order.objects.exists()
+
+
+def test_edit_form_shows_open_ship_lines_as_rows(member_client, order, items):
+    content = member_client.get(reverse("order_edit", args=[order.pk])).content.decode()
+    assert f'<option value="{items["ship"].pk}" selected>' in content
+    assert 'name="ship_row_3"' in content and 'name="ship_row_4"' not in content  # one line + three blank rows
 
 
 def test_guest_can_read_but_not_order(client, guest, order):
@@ -195,7 +227,14 @@ def test_only_requester_or_manager_may_cancel(client, make_user, admin_user, ord
 
 def edit_data(items, **overrides):
     data = {"target": "3:42:3", "priority": "1", "purpose": "Ausbau Werft", "note": ""}
-    data.update({f"res_{items['eisen'].pk}": "1000", f"ship_{items['ship'].pk}": "2"})
+    data.update({f"res_{items['eisen'].pk}": "1000", "ship_row_0": str(items["ship"].pk), "ship_qty_0": "2"})
+    data.update(overrides)
+    return data
+
+
+def delivered_edit_data(items, ships=2, **overrides):
+    """Edit data once the ship line has deliveries: it is then a fixed field, not a row."""
+    data = edit_data(items, ship_row_0="", ship_qty_0="", **{f"ship_{items['ship'].pk}": str(ships)})
     data.update(overrides)
     return data
 
@@ -208,7 +247,7 @@ def test_requester_edits_order(member_client, order, items):
         items,
         target="3:42:4",
         priority="2",
-        **{f"res_{items['eisen'].pk}": "1500", f"ship_{items['ship'].pk}": "", f"res_{items['stahl'].pk}": "50"},
+        **{f"res_{items['eisen'].pk}": "1500", "ship_qty_0": "", f"res_{items['stahl'].pk}": "50"},
     )
     response = member_client.post(reverse("order_edit", args=[order.pk]), data)
     assert response.status_code == 302
@@ -223,9 +262,9 @@ def test_edit_cannot_go_below_delivered(client, make_user, member, order, items)
     deliver(client, order, Eisen=400, Systrans=1)
     client.force_login(member)
     url = reverse("order_edit", args=[order.pk])
-    response = client.post(url, edit_data(items, **{f"res_{items['eisen'].pk}": "300"}))
+    response = client.post(url, delivered_edit_data(items, **{f"res_{items['eisen'].pk}": "300"}))
     assert response.status_code == 200 and "Nicht weniger als schon geliefert" in response.content.decode()
-    response = client.post(url, edit_data(items, **{f"ship_{items['ship'].pk}": ""}))
+    response = client.post(url, delivered_edit_data(items, **{f"ship_{items['ship'].pk}": ""}))
     assert response.status_code == 200 and "kann nicht entfernt werden" in response.content.decode()
     assert lines(order)["Eisen"].quantity == 1000 and "Systrans" in lines(order)
 
@@ -234,7 +273,9 @@ def test_lowering_to_delivered_completes_order(client, make_user, member, order,
     client.force_login(make_user("lieferant"))
     deliver(client, order, Eisen=400, Systrans=2)
     client.force_login(member)
-    client.post(reverse("order_edit", args=[order.pk]), edit_data(items, **{f"res_{items['eisen'].pk}": "400"}))
+    client.post(
+        reverse("order_edit", args=[order.pk]), delivered_edit_data(items, **{f"res_{items['eisen'].pk}": "400"})
+    )
     order.refresh_from_db()
     assert order.status == Order.Status.DONE and order.closed_by is None
 

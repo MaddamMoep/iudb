@@ -30,6 +30,9 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 ### Changed
 
 - **Orders and offers:** energy can be ordered and offered; it can be transported in the game.
+- **Order and offer forms:** resources sit in a compact grid; ships are chosen from a list,
+  one row per ship, and "+ weiteres Schiff" adds rows. Resources that only old parser versions
+  left behind no longer appear.
 - **Pasting:** a text that was pasted before is processed again instead of only being reported
   as known. This restores deleted scans and records whose handler did not exist yet.
 

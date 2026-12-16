@@ -48,10 +48,29 @@
     });
   }
 
+  // "+ weiteres Schiff": copies a <template> row into a container, numbering it with the next
+  // free index ("__N__"). Without JavaScript the form shows a few blank rows instead.
+  function initAddRowButtons() {
+    document.querySelectorAll("[data-add-row]").forEach((button) => {
+      const container = document.getElementById(button.dataset.addRow);
+      const template = document.getElementById(button.dataset.template);
+      if (!container || !template) return;
+      button.hidden = false;
+      button.addEventListener("click", () => {
+        const index = Number(container.dataset.next || container.children.length);
+        container.dataset.next = String(index + 1);
+        container.insertAdjacentHTML("beforeend", template.innerHTML.replaceAll("__N__", String(index)));
+        const select = container.lastElementChild && container.lastElementChild.querySelector("select");
+        if (select) select.focus();
+      });
+    });
+  }
+
   function init() {
     initNav();
     initFilterPanels();
     initClipboardButtons();
+    initAddRowButtons();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

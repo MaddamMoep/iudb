@@ -394,6 +394,20 @@ details.reserve input, details.reserve select, details.reserve button { width: a
 
 /* orders */
 .qty-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0 1rem; }
+/* quantities of an order or offer: label and input on one line, ships as rows */
+fieldset.item-fields { margin-bottom: 1.25rem; }
+fieldset.item-fields > legend { font-weight: 600; margin-bottom: .4rem; }
+.amounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .35rem 1.25rem; }
+label.amount { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .6rem; margin: 0; font-size: .9rem; }
+label.amount > span { flex: 1; }
+label.amount > input { width: 8rem; margin: 0; padding: .3rem .5rem; height: auto; text-align: right; }
+label.amount > small, label.amount > .errorlist { flex-basis: 100%; text-align: right; margin: 0; }
+.ship-rows { display: grid; gap: .4rem; max-width: 34rem; }
+.ship-row { display: grid; grid-template-columns: minmax(0, 1fr) 8rem; gap: .5rem; align-items: start; }
+.ship-row select, .ship-row input { margin: 0; padding-top: .3rem; padding-bottom: .3rem; height: auto; }
+.ship-row input { text-align: right; }
+.ship-row .errorlist { grid-column: 1 / -1; margin: 0; }
+button.add-row { width: auto; margin-top: .5rem; padding: .25rem .8rem; font-size: .85rem; }
 .badge.style-buddler { background: #5a4a1f; color: #f3d27a; }
 .badge.style-fleeter { background: #4a1f1f; color: #f3a6a3; }
 .badge.style-forscher { background: #1f3a5a; color: #a8cff5; }

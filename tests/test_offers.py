@@ -60,7 +60,13 @@ def test_create_offer(member_client, member, items):
     assert f'name="res_{items["volk"].pk}"' not in form  # not transportable
     response = member_client.post(
         reverse("offer_create"),
-        {"origin": "3:42:3", "note": "", f"res_{items['eisen'].pk}": "5000", f"ship_{items['ship'].pk}": "1"},
+        {
+            "origin": "3:42:3",
+            "note": "",
+            f"res_{items['eisen'].pk}": "5000",
+            "ship_row_0": str(items["ship"].pk),
+            "ship_qty_0": "1",
+        },
     )
     offer = Offer.objects.get()
     assert response.status_code == 302 and response.url == offer.get_absolute_url()
@@ -153,11 +159,17 @@ def test_provider_closes_cancels_reopens(member_client, taker, offer):
 
 def test_edit_cannot_go_below_claimed(member_client, taker, offer, items):
     claim(taker, offer, Eisen=400)
-    data = {"origin": "3:42:3", "note": "", f"res_{items['eisen'].pk}": "300", f"ship_{items['ship'].pk}": "2"}
+    data = {
+        "origin": "3:42:3",
+        "note": "",
+        f"res_{items['eisen'].pk}": "300",
+        "ship_row_0": str(items["ship"].pk),
+        "ship_qty_0": "2",
+    }
     response = member_client.post(reverse("offer_edit", args=[offer.pk]), data)
     assert "Nicht weniger als schon vergeben" in response.content.decode()
     data[f"res_{items['eisen'].pk}"] = "400"
-    data[f"ship_{items['ship'].pk}"] = ""
+    data["ship_qty_0"] = ""
     member_client.post(reverse("offer_edit", args=[offer.pk]), data)
     offer.refresh_from_db()
     assert {name: line.quantity for name, line in lines(offer).items()} == {"Eisen": 400}
