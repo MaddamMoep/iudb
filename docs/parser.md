@@ -45,7 +45,7 @@ A parser recognizes a specific game page in pasted text and turns it into record
 | `api_ranking` | `ingest/parsers/api_json.py` | JSON of the game API `/ranking/overview` (`playerRankings`, `allianceRankings`) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_galaxies` | `ingest/parsers/api_json.py` | JSON of the game API galaxy list (`galaxies` with `galaxy_number`) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_systems` | `ingest/parsers/api_json.py` | JSON of the game API systems of one galaxy (`galaxy`, `systems`) | **unofficial**, verified with a real response from 2026-12-10 |
-| `api_system` | `ingest/parsers/api_json.py` | JSON of the game API solar system (`galaxy_number`, `system_number`, `positions`) | **unofficial**, verified with a real response from 2026-12-10 |
+| `api_system` | `ingest/parsers/api_json.py` | JSON of the game API solar system (`galaxy_number`, `system_number`, `positions`) | **unofficial**, verified with real responses from 2026-12-10, 2026-12-14 and 2026-12-16 |
 | `api_shipyard` | `ingest/parsers/api_json.py` | JSON of the game API `/shipyard` (object with a `catalog` list) | **unofficial**, verified with a real response from 2026-12-16 |
 
 What to copy (in-game menu names are German):
@@ -195,9 +195,13 @@ once, each a UTF-8 JSON object within `IUDB_MAX_PASTE_CHARS`). Every file become
   the feature ("Gelber Nebel"). Invisible systems only mean the submitter has not discovered
   them.
 - **Solar system (`positions`):** like the solar system page (`galaxy_system` records) with
-  planet type, owner, alliance tag and HP/HC, planet name and building points. Body types are
-  named from the scans in the same response (`bodyName`), otherwise `rocky` → Gesteinsplanet,
-  `ice` → Eisplanet; others are left empty with a warning. Occupied positions are "Heimatplanet"
+  planet type, owner, alliance tag and HP/HC, planet name and building points. Body types get
+  the names of the solar system page: `rocky` → Gesteinsplanet, `ice` → Eisplanet, `gas` →
+  Gasriese, `asteroid` → Asteroidenfeld, `empty` → Nichts, `electric_storm` → Elektrosturm,
+  `space_distortion` → Raumverzerrung, `ion_storm` → Ionensturm, `gravitational_anomaly` →
+  Gravitative Anomalie (checked against text copies of the same positions, 2026-12-14/16).
+  The scans' `bodyName` ("Gasplanet", "Asteroid") only names types missing there;
+  others are left empty with a warning. Occupied positions are "Heimatplanet"
   or "Kolonie". The response also contains the submitter's **geo scan results**
   (`geology_scan_findings`); each becomes a `geo_scan` record with the values of the text
   report. The scan time is cut to seconds, so a scan pasted before as a text report counts as
