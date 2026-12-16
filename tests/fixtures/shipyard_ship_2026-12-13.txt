@@ -1,0 +1,175 @@
+IceUniverse Pinguin-Logo
+◈ KOMMANDOZENTRALE
+🚪 Logout
+KOMMANDO
+AKTIVER PLANET
+1 eigene Planeten
+◈
+Heimatwelt
+Homeworld
+▦
+Gebäude
+Planeten ausbauen
+▥
+Wirtschaft
+Produktion & Verbrauch
+⌬
+Forschung
+Technologien entwickeln
+♛
+Herrscherinfo
+Staatsform & Genetik
+△
+Werft
+Schiffe konstruieren
+✦
+Flotte
+Einheiten verwalten
+UNIVERSUM
+◎
+Galaxie
+Universum erkunden
+🏆
+Rangliste
+Gesamt · Gebäude · Forschung
+◇
+Allianzen
+Diplomatie & Gemeinschaft
+✧
+IU News
+Ereignisse im Universum
+✉
+Nachrichten
+Kommunikation
+☷
+Forum
+IceUniverse Community
+Discord
+Chat & Community
+📖
+Starthilfe
+Mission Eiszeit · 10 Kapitel
+PLANETENSTATUS
+⛓️ Eisen(+386/h)
+12644
+🔩 Stahl(+252/h)
+3366
+🧪 Chemie(+218/h)
+17534
+🔷 VV4A(0/h)
+0
+👥 Bevölkerung(+63,1/h)
+3123
+Frei: 82 / Gesamt: 3123 / Maximal: 3500
+😊 Zufriedenheit(-0,01/h)
+99,95 %
+🧊 Eis0,9% Eisabbau(+9,9/h)
+2319
+💧 Wasser(+16,4/h)
+1005
+⚡ Energie(+103,5/h)
+1730
+💰 Credits(+26,2/h)
+30020
+🔬 Forschungspunkte
+581,95 FP/h
+🧪 Wo bekomme ich was zu essen her?
+3.807,2 / 4.800 FP
+LAGER
+🧪 Chemie 20.000🧊💧 Eis/Wasser 5.000⚡ Energie 20.000
+BUNKER
+⛓️ Eisen 500🔩 Stahl 250🔷 VV4A 0🧪 Chemie 500🧊💧 Eis/Wasser 500⚡ Energie 500👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+Werft
+
+Schiffe konstruieren und Produktionskapazitäten verwalten
+Aktualisieren
+Aktiver Planet
+Homeworld
+Werftplätze
+1
+Credits
+30.020,14
+Bauaufträge
+0 im Bau · 0 wartend
+
+Keine offenen Schiffbauaufträge.
+
+Die Produktion läuft automatisch weiter, auch wenn du nicht angemeldet bist.
+Schiffbau
+Scout
+Scout
+ErforschtSchon die alten Hasen wussten, dass man besser nachschaut, bevor man irgendwo landet. Die Pinguine haben dieses Konzept übernommen und mit moderner Sensortechnik ausgestattet. Die Scout-Drohne untersucht fremde Planeten auf ihre Rohstoffvorkommen und ermöglicht eine gezielte Auswahl zukünftiger Kolonien. Denn nicht jeder Planet, der hübsch aussieht, ist auch etwas wert.
+Bauzeit: 01:24:00 · Besatzung: 5
+−
+←Zurück zur Schiffsübersicht
+Scout
+Scout
+
+Schon die alten Hasen wussten, dass man besser nachschaut, bevor man irgendwo landet. Die Pinguine haben dieses Konzept übernommen und mit moderner Sensortechnik ausgestattet. Die Scout-Drohne untersucht fremde Planeten auf ihre Rohstoffvorkommen und ermöglicht eine gezielte Auswahl zukünftiger Kolonien. Denn nicht jeder Planet, der hübsch aussieht, ist auch etwas wert.
+Forschung abgeschlossen
+Baukosten
+Eisen100
+Stahl250
+Chemie250
+Energie500
+Besatzung5
+Bauzeit
+01:24:00
+Voraussetzungen
+Forschungen
+Scout
+Werften
+Kleine orbitale Werft
+Kleine planetare Werft
+Technische Daten
+Geschwindigkeit sol450
+Geschwindigkeit gal1.800
+Verbrauch chemische elemente15
+Verbrauch energie0
+Unterhaltn / a
+Kampfdaten
+Angriff2
+Waffenklassekinetisch
+Verteidigung20
+Panzerung kinetisch75
+Panzerung elektrisch75
+Panzerung gravimetrisch50
+Schilde0
+Wendigkeit50
+Zielgenauigkeit45
+Effektivität
+Sonden100
+Zivile schiffe100
+Jaeger100
+Bomber100
+Korvetten100
+Zerstoerer100
+Kreuzer100
+Schlachtschiffe100
+Dreads100
+Spezielle schiffe100
+Planetare def100
+Orbitale def100
+Spionagefähigkeiten
+Geologisches Scannen1,5
+Gebaeudespionage0,5
+Schiffspionage0,5
+Vorgesehene Aktionen
+Transport
+Sondieren
+Übergebbar
+Stationierbar
+
+Katalogwerte ohne individuelle Baukosten- und Bauzeitboni.
+Schiff bauen
+
+Wähle die Bauplaneten, Werften und Stückzahlen. Belegte Werften nehmen weitere Schiffe in die Warteschlange auf.
+Homeworld
+Kleine planetare Werft
+1 Bauplätze · 0 belegt · 1 frei
+Freie Bevölkerung: 82
+Stückzahl
+Gesamt: 0 Schiffe
+Kosten berechnen

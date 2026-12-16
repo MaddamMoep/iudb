@@ -79,9 +79,13 @@ Open:
   bump their versions.
 - Not yet: `/planet`, `/planets`.
 - Shipyard (`api_shipyard`, 2026-12-16): the first sample only has five civil ships and no
-  shipyard of its own (`yards` empty). Open: check that `kosten`/`dauer` are neutral values
-  (sample government Demokratie: −5 % ship costs, −10 % build time, yet the values are round);
-  the build queue in `yards`; personal ship costs per government on the detail page.
+  shipyard of its own (`yards` empty). Open: are `kosten`/`dauer` neutral values? Only
+  Kommunismus has ship bonuses (−10 % Schiffsbauzeit, −5 % Schiffsbaukosten, see the
+  government page); Demokratie (the first sample) and Diktatur (a second JSON) have none, and
+  both show the same costs and build times for all five ships. The text copy of an opened ship
+  (`ship_info`) shows the same numbers and says "Katalogwerte ohne individuelle Baukosten- und
+  Bauzeitboni.". A JSON from a Kommunismus member would settle it. Also open: the build queue
+  in `yards`; personal ship costs per government on the detail page.
 - Solar system JSON: the text label for colonies other than the home world is assumed to be
   "Kolonie"; check against a system view with a colony.
 - Done 2026-12-13: summary page "Techtree-Änderungen" (`/techtree/aenderungen/`) lists the
@@ -162,8 +166,9 @@ failed survey in IceUniverse.
 - **Area:** new app
 
 - Fleet overview of the alliance: ships per member and planet from the fleet page are done
-  (see "Fleet overview" in Done); the ship catalogue from the shipyard JSON is in the tech tree
-  (2026-12-16); warships, the shipyard build queue and foreign fleets are still open.
+  (see "Fleet overview" in Done); the ship catalogue from the shipyard JSON or a text copy of an
+  opened ship is in the tech tree (2026-12-16); warships, the shipyard build queue and foreign
+  fleets are still open.
 - Own and foreign fleet movements *(GitHub)*.
 - Coordinate attacks: list incoming attacks on members, a member takes over the defense and
   releases it again *(GitHub)*.

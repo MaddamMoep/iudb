@@ -23,6 +23,7 @@ MODULES = [
     "ingest.parsers.genetics",
     "ingest.parsers.fleet_overview",
     "ingest.parsers.planet_detail",
+    "ingest.parsers.ship_info",
 ]
 
 
