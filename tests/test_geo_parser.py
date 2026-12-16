@@ -21,7 +21,7 @@ def test_new_format_all_fields():
     assert data["ice_density"] == 40
     assert data["gravity"] == 0.89
     assert data["has_moon"] is False
-    assert data["specials"] == "Keine weiteren besonderen Eigenschaften."
+    assert "specials" not in data  # "Keine weiteren besonderen Eigenschaften." means none
     assert data["extra"] == {}
     assert result.records[0].warnings == []
 
@@ -41,7 +41,7 @@ def test_real_report_with_page_frame_and_info_icons():
     assert data["ice_density"] == 94
     assert data["gravity"] == 2.68
     assert data["has_moon"] is False
-    assert data["specials"] == "Keine weiteren besonderen Eigenschaften."
+    assert "specials" not in data  # "Keine weiteren besonderen Eigenschaften." means none
     assert data["extra"] == {}
     assert record.warnings == []
 

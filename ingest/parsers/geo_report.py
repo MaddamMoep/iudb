@@ -135,13 +135,12 @@ def _parse_block(coords, block: str) -> ParsedRecord | None:
             data["specials"] = specials
             used_lines.update(special_lines)
 
-    # line like "Keine weiteren besonderen Eigenschaften." without a label before it
-    if "specials" not in data:
-        for index, line in enumerate(lines):
-            if re.search(r"besonderen?\s+Eigenschaft", line, re.IGNORECASE):
-                data["specials"] = line
-                used_lines.add(index)
-                break
+    # "Keine weiteren besonderen Eigenschaften." means there are none: store nothing, like the API
+    if SPECIALS_NONE_RE.search(data.get("specials", "")):
+        del data["specials"]
+    for index, line in enumerate(lines):
+        if SPECIALS_NONE_RE.search(line):
+            used_lines.add(index)
 
     if not data:
         return None  # heading only, e.g. from the message list
@@ -187,7 +186,7 @@ def _parse_block(coords, block: str) -> ParsedRecord | None:
 class GeoReportParser(Parser):
     key = "geo_report"
     label = "Geologischer Sondierungsbericht"
-    version = 4
+    version = 5
 
     def recognize(self, text: str) -> float:
         if not HEADER_RE.search(text):
