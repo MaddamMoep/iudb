@@ -280,6 +280,17 @@ IceUniverse gets rounds.
 
 ## Done
 
+### Planets without a geo scan
+
+- **Status:** done (2026-12-17)
+- **Source:** user, 2026-12-17
+- **Area:** `scans` (view `unscanned_list`, `UnscannedFilterForm`)
+
+Page "Noch nicht gescannt" next to the scan list: known planets of a type that offers a geo
+survey (`scannable_types`, shared with the map colouring "Scanfortschritt") without any geo
+scan, filtered by galaxy, system range, planet type and occupancy. Shows owner, reservation,
+surveys on their way and the age of the system view, so members can pick the next targets.
+
 ### Ideas from a fork (Frighty91/iudb)
 
 - **Status:** done (2026-12-15, second review 2026-12-16, third review 2026-12-17)

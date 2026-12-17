@@ -26,8 +26,9 @@ The user interface is in German, like the game. Code, comments and documentation
   page with the score and bars for each density, history per planet, CSV export, saved
   personal filters (one can be the default), a filter on the gravity range a member can
   colonize (game default 0.5 g to 2 g, taken from the pasted
-  Genetik page or set in the profile), and a highscore of who submitted how many geo
-  scans and system views.
+  Genetik page or set in the profile), a highscore of who submitted how many geo
+  scans and system views, and a list of known planets that still need a geo scan (filters on
+  galaxy, system range, planet type and occupancy).
 - **Tech tree:** paste research and building pages. They build up the tech tree with costs,
   requirements and unlocks, as a list and as a graph. The **path planner** shows the way to a
   goal in the right order, with the total research points and resources, and the research

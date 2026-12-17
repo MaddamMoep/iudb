@@ -6,6 +6,17 @@ from .filters import ScanFilterForm
 from .models import Planet
 from .rating import rate, score_info
 
+# Body types that offer "Geosondierung" in the system view (as of 2026-12-15). Types seen in any
+# geo scan count as well, so a new planet type needs no change here once someone has scanned one.
+SCANNABLE_TYPES = {"Gesteinsplanet", "Eisplanet", "Gasriese", "Asteroidenfeld"}
+
+
+def scannable_types() -> set[str]:
+    """Planet types that can be geo-scanned."""
+    return SCANNABLE_TYPES | set(
+        Planet.objects.filter(latest_geoscan__isnull=False).values_list("latest_geoscan__planet_type", flat=True)
+    )
+
 
 def best_free_planets(user, limit: int = 5) -> list[tuple]:
     """Free, unreserved planets with the highest score of their latest scan.

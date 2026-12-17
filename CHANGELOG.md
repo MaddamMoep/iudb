@@ -10,6 +10,9 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ### Added
 
+- **Geo scans:** page "Noch nicht gescannt" (link above the scan list) lists the known planets
+  that can be geo-scanned but have no scan yet, with filters on galaxy, system range, planet
+  type and occupancy, plus owner, reservation, survey on its way and the age of the system view.
 - **Universe:** orange nebulae get their own colour.
 - **Pasting:** the detail view of a planet is recognised; it updates the planet type, owner,
   alliance, HP/HC rank and planet name like a row of the system view.

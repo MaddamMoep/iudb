@@ -18,6 +18,7 @@ from accounts.permissions import manager_required, submit_required
 from core.models import SiteSettings
 from fleet.models import surveys_by_coords
 from scans.models import Planet
+from scans.queries import scannable_types
 from scans.rating import rate
 
 from .forms import PLAYER_SORTS, AllianceStatusForm, PlayerFilterForm, ReservationForm
@@ -39,16 +40,10 @@ def age_bucket(dt, site) -> str:
 POLITICAL_ORDER = ["war", "own", "ally", "nap", "neutral"]
 OVERVIEW_MODES = [("alter", "Alter"), ("scans", "Scanfortschritt"), ("politik", "Diplomatie")]
 
-# Body types that offer "Geosondierung" in the system view (as of 2026-12-15). Types seen in any
-# geo scan count as well, so a new planet type needs no change here once someone has scanned one.
-SCANNABLE_TYPES = {"Gesteinsplanet", "Eisplanet", "Gasriese", "Asteroidenfeld"}
-
 
 def scan_progress():
     """(galaxy, system) -> [scanned, total] over the free planets that can be geo-scanned."""
-    scannable = SCANNABLE_TYPES | set(
-        Planet.objects.filter(latest_geoscan__isnull=False).values_list("latest_geoscan__planet_type", flat=True)
-    )
+    scannable = scannable_types()
     progress = defaultdict(lambda: [0, 0])
     rows = Planet.objects.filter(Q(occupation__isnull=True) | Q(occupation__owner__isnull=True)).values_list(
         "galaxy", "system", "planet_type", "latest_geoscan"

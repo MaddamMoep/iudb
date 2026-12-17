@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head">
   <h2>Geo-Sondierungen</h2>
-  <nav><a href="{% url 'scan_highscore' %}">Highscore</a></nav>
+  <nav><a href="{% url 'scan_unscanned' %}">Noch nicht gescannt</a> <a href="{% url 'scan_highscore' %}">Highscore</a></nav>
 </div>
 <details class="filter-panel"{% if filter_active %} open{% endif %}>
   <summary>Filter{% if filter_active %} (aktiv){% endif %}</summary>
