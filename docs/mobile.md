@@ -10,7 +10,7 @@ same server-rendered pages adapt through CSS (`core/static/iudb/css/app.css`) an
 |---|---|---|
 | Top navigation | Collapses into a "☰ Menü" button; the user menu opens inline | `core/base.html`, `app.js` |
 | Tables | Every table sits in `<div class="overflow-auto">` (or `table-scroll`) and scrolls sideways; the first column stays visible | all list and detail templates |
-| Filter forms | Wrapped in `<details class="filter-panel">`; closed unless a filter is active, always open on wide screens | scan list, player list, tech tree list |
+| Filter forms | Wrapped in `<details class="filter-panel">`; closed unless a filter is active, always open on wide screens | scan list, unscanned planets, player list, tech tree list |
 | Tech tree map | Pans with one finger, zooms with two (pinch); smaller minimap; the info box spans the width | `techmap.js`, `app.css` |
 | Small map on a tech page | Vertical swipes scroll the page instead of panning the map | `app.css` (`touch-action: pan-y`) |
 | Touch targets | On touch screens (`pointer: coarse`) inline buttons, chips, subnav links and zoom buttons get bigger | `app.css` |

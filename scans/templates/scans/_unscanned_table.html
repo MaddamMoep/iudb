@@ -1,0 +1,25 @@
+{% load iudb %}
+<p class="muted"><small>{{ page.paginator.count }} Planeten ohne Geoscan</small></p>
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead>
+    <tr><th>Koord.</th><th>Typ</th><th>Besitzer</th><th>Allianz</th><th>Reservierung</th><th>Systemansicht</th></tr>
+  </thead>
+  <tbody>
+  {% for planet in page %}{% with owner=planet.occupation.owner %}
+    <tr>
+      <td><a href="{{ planet.get_absolute_url }}" class="coords"><span class="orb mini t-{{ planet.planet_type|slugify }}" aria-hidden="true"></span>{{ planet.coords }}</a></td>
+      <td>{% include "universe/_planet_type.html" with type=planet.planet_type nebula=planet.nebula %}</td>
+      <td>{% if owner %}<a href="{{ owner.get_absolute_url }}">{{ owner.name }}</a>{% elif planet.occupation %}<span class="muted">frei</span>{% else %}<span class="muted" title="noch keine Systemansicht">?</span>{% endif %}
+        {% include "fleet/_survey_badge.html" with surveys=planet.surveys %}</td>
+      <td>{% if owner.alliance %}<small class="muted">[{{ owner.alliance.tag }}]</small>{% endif %}</td>
+      <td>{% for r in planet.active_reservations %}<span class="badge reserved-badge" title="reserviert bis {{ r.expires_at|date:'d.m.' }}">★ {{ r.user }}</span>{% endfor %}</td>
+      <td>{% if planet.system_seen_at %}<a href="{% url 'system_detail' planet.galaxy planet.system %}" class="{{ planet.system_seen_at|age_class }}">{{ planet.system_seen_at|date:"d.m.y" }}</a>{% else %}<a href="{% url 'system_detail' planet.galaxy planet.system %}" class="muted">–</a>{% endif %}</td>
+    </tr>
+  {% endwith %}{% empty %}
+    <tr><td colspan="6" class="muted">Keine Planeten ohne Geoscan gefunden.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "core/_pagination.html" %}

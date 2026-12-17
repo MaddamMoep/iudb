@@ -19,8 +19,9 @@ from fleet.models import surveys_by_coords
 from ingest.models import Paste
 from universe.models import Reservation, SolarSystem
 
-from .filters import PresetForm, ScanFilterForm, preset_query
+from .filters import PresetForm, ScanFilterForm, UnscannedFilterForm, preset_query
 from .models import FilterPreset, GeoScan, Planet
+from .queries import scannable_types
 from .rating import WEIGHTS, rate, score_info
 
 
@@ -84,6 +85,47 @@ def scan_list(request):
         **_preset_context(request),
     }
     template = "scans/_scan_table.html" if request.headers.get("HX-Request") else "scans/scan_list.html"
+    return render(request, template, context)
+
+
+def unscanned_list(request):
+    """Known planets of a type that can be geo-scanned, without any geo scan yet."""
+    types = scannable_types()
+    planets = (
+        Planet.objects.filter(latest_geoscan__isnull=True, planet_type__in=types)
+        .select_related("occupation__owner__alliance")
+        .prefetch_related(
+            Prefetch(
+                "reservations",
+                queryset=Reservation.objects.active().select_related("user"),
+                to_attr="active_reservations",
+            )
+        )
+    )
+    present = set(planets.values_list("planet_type", flat=True).distinct())
+    form = UnscannedFilterForm(request.GET or None, types=present)
+    page = Paginator(form.filter(planets), 100).get_page(request.GET.get("page"))
+    systems = {(p.galaxy, p.system) for p in page}
+    surveys = surveys_by_coords((p.galaxy, p.system, p.position) for p in page)
+    nebulae = _nebulae(systems)
+    views = {
+        (s.galaxy, s.system): s.scanned_at
+        for s in SolarSystem.objects.filter(
+            galaxy__in={g for g, _ in systems}, system__in={n for _, n in systems}, scanned_at__isnull=False
+        )
+    }
+    for planet in page:
+        key = (planet.galaxy, planet.system)
+        planet.surveys = surveys.get((planet.galaxy, planet.system, planet.position), [])
+        planet.nebula = nebulae.get(key)
+        planet.system_seen_at = views.get(key)
+    context = {
+        "form": form,
+        "page": page,
+        "filter_active": any(request.GET.get(name) for name in UnscannedFilterForm.base_fields),
+        "htmx": bool(request.headers.get("HX-Request")),
+    }
+    template = "scans/_unscanned_table.html" if context["htmx"] else "scans/unscanned_list.html"
     return render(request, template, context)
 
 

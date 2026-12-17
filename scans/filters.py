@@ -235,3 +235,33 @@ def preset_query(params) -> str:
 class PresetForm(forms.Form):
     name = forms.CharField(label="Name", max_length=50)
     is_default = forms.BooleanField(label="als Standard", required=False)
+
+
+class UnscannedFilterForm(forms.Form):
+    """Filters of the list of known planets without a geo scan."""
+
+    galaxy = forms.IntegerField(label="Galaxie", required=False, min_value=0)
+    system_from = forms.IntegerField(label="System von", required=False, min_value=0)
+    system_to = forms.IntegerField(label="bis", required=False, min_value=0)
+    planet_type = forms.ChoiceField(label="Planetentyp", required=False)
+    occupancy = forms.ChoiceField(
+        label="Besiedlung", required=False, choices=ScanFilterForm.base_fields["occupancy"].choices
+    )
+
+    def __init__(self, *args, types=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["planet_type"].choices = [("", "alle")] + [(t, t) for t in sorted(types)]
+
+    def filter(self, queryset):
+        if self.is_valid():
+            data = self.cleaned_data
+            if data["galaxy"] is not None:
+                queryset = queryset.filter(galaxy=data["galaxy"])
+            if data["system_from"] is not None:
+                queryset = queryset.filter(system__gte=data["system_from"])
+            if data["system_to"] is not None:
+                queryset = queryset.filter(system__lte=data["system_to"])
+            if data["planet_type"]:
+                queryset = queryset.filter(planet_type=data["planet_type"])
+            queryset = ScanFilterForm._filter_occupancy(queryset, data["occupancy"])
+        return queryset.order_by("galaxy", "system", "position")
