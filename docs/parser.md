@@ -33,7 +33,7 @@ A parser recognizes a specific game page in pasted text and turns it into record
 | `galaxy_system` | `ingest/parsers/galaxy.py` | Galaxie → one solar system ("Sonnensystem g-s", planet table or "✦ Sternentor") | verified with real copies from 2026-12-09; ship count and "(HC)" rank cells from 2026-12-10; cells copied without line breaks from 2026-12-11; nebula and central object from 2026-12-15 (version 4) |
 | `highscore` | `ingest/parsers/highscore.py` | Rangliste, players or alliances (tab-separated table starting with "Rang") | verified with real copies from 2026-12-09 |
 | `diplomacy` | `ingest/parsers/diplomacy.py` | Allianzen → Diplomatie ("Bestehende Beziehungen") | verified with a real copy from 2026-12-09 |
-| `planet_status` | `ingest/parsers/planet_status.py` | sidebar "PLANETENSTATUS" of almost every page (active planet, stock and production per hour, storage, bunker) | verified with real copies from 2026-12-09 and 2026-12-10; added to every paste |
+| `planet_status` | `ingest/parsers/planet_status.py` | sidebar "PLANETENSTATUS" of almost every page (active planet, stock and production per hour, storage, bunker) | verified with real copies from 2026-12-09 and 2026-12-10; compact layout without the active planet from 2026-12-16 (version 3); added to every paste |
 | `transport_report` | `ingest/parsers/transport_report.py` | message "Transportbericht: 3-42-3" (opened) with sender, receiver, coordinates and cargo | verified with a real report from 2026-12-09 |
 | `alliance_treasury` | `ingest/parsers/alliance_treasury.py` | Allianzen → Allianzkasse ("Aktueller Kassenstand", tax settings, own tax statement, "Transaktionshistorie") | verified with real copies from 2026-12-14 (no tax history yet) and 2026-12-15 (first settlement in "Meine Steuerhistorie": date, model, status, amount, "Fällig: …"; transactions of kind "Allianzsteuer"); tax history parsed since version 2 |
 | `government` | `ingest/parsers/government.py` | Herrscherinfo → Staatsform ("Gewählte Staatsform: …", cards with effects) | verified with a real copy from 2026-12-14 |
@@ -112,7 +112,11 @@ entry, or the base values of the building JSON.
   conditions) is kept in the paste but not stored; it does not replace a geo scan.
 - **Resources and production:** nothing extra to do; every copied page carries the sidebar of
   the planet that was active while copying. To update a colony, switch to it in the game and
-  copy any page.
+  copy any page. Since about 2026-12-11 the sidebar no longer names the active planet. iudb
+  then takes the planet a page names ("Wirtschaftsübersicht von …", i.e. Planetenverwaltung →
+  Wirtschaft) among the member's planets known from earlier pastes; a member with exactly one
+  known planet (or only the home planet from the profile) needs nothing else. Members with
+  several planets copy the Wirtschaft page of each colony.
 
 - **Galaxy map:** Galaxie → choose a galaxy → copy. Records every system of the galaxy, marks
   discovered systems, stargates and features such as nebulae. "Unbekannt" only means the

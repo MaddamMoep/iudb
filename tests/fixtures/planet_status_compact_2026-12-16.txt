@@ -1,0 +1,105 @@
+
+IceUniverse Pinguin-Logo
+◈ KOMMANDOZENTRALE
+
+🚪 Logout
+☰ Menü
+PLANETENSTATUS
+⛓️ Eisen
+(+246/h)
+3880
+🔩 Stahl
+(+168/h)
+2648
+🧪 Chemie
+(+248/h)
+24402
+🔷 VV4A
+(0/h)
+1
+👥 Bevölkerung
+(0/h)
+64 / 2550 / 2550
+Frei / Gesamt / Maximal
+😊 Zufriedenheit
+(+0,20/h)
+100,00 %
+🧊 Eis
+98,37% Eisdichte
+(+93,1/h)
+13236
+💧 Wasser
+(+18/h)
+7342
+⚡ Energie
+(+316/h)
+26518
+💰 Credits
+(+4,9/h)
+20350
+🔬 Forschungspunkte
+432 FP/h
+🧪 Robotik
+1.111 / 30.000 FP
+LAGER
+🧪 Chemie 45.000
+🧊💧 Eis/Wasser 25.000
+⚡ Energie 45.000
+BUNKER
+⛓️ Eisen 500
+🔩 Stahl 250
+🔷 VV4A 0
+🧪 Chemie 500
+🧊💧 Eis/Wasser 500
+⚡ Energie 500
+👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+PLANETENVERWALTUNG
+Wirtschaft
+Wirtschaftsübersicht von Homeworld
+
+Aktueller Planet
+Gesamtwirtschaft aller Kolonien folgt später.
+🏗️ Gebäudeübersicht
+Gesamtgebäude
+138
+Aktiv
+138
+Deaktiviert
+0
+Im Bau
+1
+⛓️ Eisen
+3.880
++246/h
+🔩 Stahl
+2.648
++168/h
+🔷 VV4A
+1
+0/h
+🧪 Chemie
+24.402
++248/h
+🧊 Eis
+13.236
++93,1/h
+💧 Wasser
+7.342
++18/h
+⚡ Energie
+26.518
++316/h
+👥 Bevölkerung
+2.550
+0/h
+💰 Credits
+20.350
++4,9/h
+🧊 Natürliche Eisdichte
+Aktuelle Eisdichte: 98,37 %
+
+Eisdichteabbau: 1,63 Prozentpunkte
+
+Die Eisdichte beeinflusst die Eisförderung. Sie sinkt durch tatsächlichen Eisabbau. An ihrer natürlichen Untergrenze bleibt die Eisförderung dauerhaft möglich.

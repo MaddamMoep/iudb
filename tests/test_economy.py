@@ -23,6 +23,7 @@ pytestmark = pytest.mark.django_db
 OVERVIEW = "research_overview_2026-12-09.txt"
 OWN_SYSTEM = "galaxy_system_own_2026-12-10.txt"
 TRANSPORT = "transport_report_2026-12-09.txt"
+COMPACT = "planet_status_compact_2026-12-16.txt"
 
 
 # --- planet status parser -----------------------------------------------------------------------
@@ -46,6 +47,25 @@ def test_planet_status_parser_decimal_rates():
     assert data["resources"]["Energie"]["per_hour"] == 181.7
     assert data["resources"]["Eis"]["per_hour"] == 5.9
     assert data["fp_per_hour"] == 508.5
+
+
+def test_planet_status_parser_compact_layout():
+    data = parse_status(fixture_text(COMPACT))
+    assert "galaxy" not in data and data["page_planet_name"] == "Homeworld"
+    assert len(data["resources"]) == 9
+    assert data["resources"]["Eisen"] == {"amount": 3880, "per_hour": 246.0}
+    assert data["resources"]["Eis"] == {"amount": 13236, "per_hour": 93.1, "percent": 98.37}
+    assert data["resources"]["Credits"] == {"amount": 20350, "per_hour": 4.9}
+    assert data["resources"]["Bevölkerung"]["amount"] == 2550
+    assert data["population"] == {"free": 64, "total": 2550, "max": 2550}
+    assert (data["satisfaction"], data["satisfaction_per_hour"], data["fp_per_hour"]) == (100.0, 0.2, 432.0)
+    assert data["storage"]["Eis/Wasser"] == 25000 and data["bunker"]["Stahl"] == 250
+
+
+def compact_without_page_name():
+    """The compact sidebar on a page that does not name the planet (e.g. a transport report)."""
+    text = fixture_text(COMPACT)
+    return text[: text.index("PLANETENVERWALTUNG")]
 
 
 def test_text_without_sidebar_has_no_status():
@@ -75,6 +95,49 @@ def test_page_without_parser_is_kept_as_planet_status(member):
     paste = submit(sidebar_only, member).paste
     assert (paste.parser_key, paste.status) == ("planet_status", Paste.Status.OK)
     assert PlanetStatus.objects.filter(user=member).exists()
+
+
+def test_compact_sidebar_finds_planet_by_name(member):
+    submit(fixture_text(OVERVIEW), member)  # old layout: 3:42:3 "Homeworld"
+    backdate_all(1)
+    submit(fixture_text(OWN_SYSTEM), member)  # old layout: 3:42:8, a second planet
+    PlanetStatus.objects.filter(position=8).update(planet_name="Kolonie")  # both copies say "Homeworld"
+    backdate_all(1)
+    result = submit(fixture_text(COMPACT), member)
+    entry = result.paste.result[-1]
+    assert entry["status"] == "created" and "über den Planetennamen" in entry["message"]
+    status = PlanetStatus.objects.get(paste=result.paste)
+    assert (status.coords, status.planet_name, status.is_latest) == ("3:42:3", "Homeworld", True)
+    assert status.resources["eisen"]["amount"] == 3880
+
+
+def test_compact_sidebar_uses_the_only_known_planet(member):
+    member.home_planet = "3:42:5"
+    member.save()
+    result = submit(compact_without_page_name() + "\nTransportbericht\n", member)
+    assert "einziger bekannter Planet" in result.paste.result[-1]["message"]
+    assert PlanetStatus.objects.get().coords == "3:42:5"
+
+
+def test_compact_sidebar_with_several_planets_is_skipped(member):
+    submit(fixture_text(OVERVIEW), member)
+    submit(fixture_text(OWN_SYSTEM), member)
+    backdate_all(1)
+    result = submit(compact_without_page_name(), member)
+    assert result.paste.result[-1]["status"] == "skipped"
+    assert "mehrere Planeten" in result.paste.result[-1]["message"]
+    assert PlanetStatus.objects.count() == 2
+
+
+def test_compact_sidebar_without_known_planet_asks_for_home_planet(member):
+    result = submit(fixture_text(COMPACT), member)
+    assert result.paste.result[-1]["status"] == "skipped"
+    assert PlanetStatus.objects.count() == 0
+
+
+def backdate_all(days):
+    """Move every stored snapshot back in time, so the next paste is newer."""
+    PlanetStatus.objects.update(seen_at=timezone.now() - timedelta(days=days))
 
 
 def test_latest_snapshot_wins(member):

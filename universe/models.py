@@ -9,7 +9,14 @@ from django.urls import reverse
 from django.utils import timezone
 
 # Colour words of nebulae as the game names them ("Grüner Nebel"), mapped to CSS class suffixes.
-NEBULA_COLORS = {"grün": "green", "gelb": "yellow", "blau": "blue", "rot": "red", "violett": "violet"}
+NEBULA_COLORS = {
+    "grün": "green",
+    "gelb": "yellow",
+    "blau": "blue",
+    "rot": "red",
+    "violett": "violet",
+    "orange": "orange",
+}
 
 
 def nebula_of(feature: str) -> tuple[str, str] | None:

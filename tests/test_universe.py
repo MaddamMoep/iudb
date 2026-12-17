@@ -145,6 +145,7 @@ def test_older_system_view_fills_missing_center(member):
 def test_nebula_of():
     assert nebula_of("Grüner Nebel") == ("Grüner Nebel", "green")
     assert nebula_of("Sternentor, Violetter Nebel") == ("Violetter Nebel", "violet")
+    assert nebula_of("Oranger Nebel") == ("Oranger Nebel", "orange")
     assert nebula_of("Rosa Nebel") == ("Rosa Nebel", "other")
     assert nebula_of("Sternentor") is None and nebula_of("") is None
 

@@ -6,6 +6,7 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 
 from ingest.handlers import Outcome, handles
+from ingest.parsers.util import parse_coords
 from techtree.models import Resource
 
 from .models import PlanetStatus, TreasurySnapshot, TreasuryTransaction
@@ -32,14 +33,54 @@ def _resources(data: dict) -> dict:
     return merged
 
 
+def _known_planets(user, before) -> dict[tuple, str]:
+    """The member's planets known before ``before``: coordinates -> newest name. From their
+    earlier snapshots (which named the planet) and the home planet in their profile."""
+    planets: dict[tuple, str] = {}
+    snapshots = PlanetStatus.objects.filter(user=user, seen_at__lt=before).order_by("seen_at", "pk")
+    for galaxy, system, position, name in snapshots.values_list("galaxy", "system", "position", "planet_name"):
+        planets[(galaxy, system, position)] = name or planets.get((galaxy, system, position), "")
+    home = parse_coords(user.home_planet)
+    if home and home not in planets:
+        planets[home] = ""
+    return planets
+
+
+def _find_planet(data: dict, user, when) -> tuple[tuple | None, str, str]:
+    """(coordinates, planet name, how they were found) for a sidebar without coordinates.
+
+    The compact sidebar (since about 2026-12-11) names no planet. A page may name it
+    ("Wirtschaftsübersicht von …"); otherwise a member with exactly one known planet is on it.
+    """
+    planets = _known_planets(user, when)
+    name = data.get("page_planet_name", "")
+    if name:
+        found = [coords for coords, known in planets.items() if known.lower() == name.lower()]
+        if len(found) == 1:
+            return found[0], name, "über den Planetennamen"
+        if len(planets) == 1 and not next(iter(planets.values())):
+            return next(iter(planets)), name, "einziger bekannter Planet"
+        return None, name, f"Planet „{name}“ ist unter deinen bekannten Planeten nicht eindeutig."
+    if len(planets) == 1:
+        ((coords, known),) = planets.items()
+        return coords, known, "einziger bekannter Planet"
+    if not planets:
+        return None, "", "Aktiver Planet nicht erkannt; trag deinen Heimatplaneten im Profil ein."
+    return None, "", "Aktiver Planet nicht erkannt; du hast mehrere Planeten."
+
+
 @handles("planet_status")
 def save_planet_status(record, paste):
     data = record.data
-    if "galaxy" not in data:
-        return Outcome("skipped", "Aktiver Planet nicht erkannt.")
     if paste.submitted_by is None:
         return Outcome("skipped", "Unbekannt, wer den Text eingefügt hat.")
-    coords = (data["galaxy"], data["system"], data["position"])
+    how = ""
+    if "galaxy" in data:
+        coords, planet_name = (data["galaxy"], data["system"], data["position"]), data.get("planet_name", "")
+    else:
+        coords, planet_name, how = _find_planet(data, paste.submitted_by, paste.submitted_at)
+        if coords is None:
+            return Outcome("skipped", how)
     population = data.get("population") or {}
     _, created = PlanetStatus.objects.update_or_create(
         paste=paste,
@@ -48,7 +89,7 @@ def save_planet_status(record, paste):
             "galaxy": coords[0],
             "system": coords[1],
             "position": coords[2],
-            "planet_name": data.get("planet_name", ""),
+            "planet_name": planet_name,
             "resources": _resources(data),
             "satisfaction": data.get("satisfaction"),
             "fp_per_hour": data.get("fp_per_hour"),
@@ -57,7 +98,8 @@ def save_planet_status(record, paste):
         },
     )
     PlanetStatus.mark_latest(*coords)
-    return Outcome("created" if created else "updated", f"Rohstoffe von {coords[0]}:{coords[1]}:{coords[2]}")
+    message = f"Rohstoffe von {coords[0]}:{coords[1]}:{coords[2]}" + (f" ({how})" if how else "")
+    return Outcome("created" if created else "updated", message)
 
 
 def _decimal(value) -> Decimal | None:

@@ -10,8 +10,17 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ### Added
 
+- **Universe:** orange nebulae get their own colour.
 - **Pasting:** the detail view of a planet is recognised; it updates the planet type, owner,
   alliance, HP/HC rank and planet name like a row of the system view.
+
+### Fixed
+
+- **Resources and production:** the game shows the sidebar in a compact layout since about
+  2026-12-11 (name, rate and amount on separate lines, no active planet). iudb read only one
+  resource from it and dropped the rest. The planet is now taken from the page ("Wirtschafts-
+  übersicht von …") or, for a member with a single known planet, from that planet. After
+  updating, run `manage.py reparse --all` once (or only the pastes since 2026-12-11).
 
 ## [0.2.0] - 2026-12-16
 

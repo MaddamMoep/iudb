@@ -282,7 +282,7 @@ IceUniverse gets rounds.
 
 ### Ideas from a fork (Frighty91/iudb)
 
-- **Status:** done (2026-12-15, second review 2026-12-16)
+- **Status:** done (2026-12-15, second review 2026-12-16, third review 2026-12-17)
 - **Source:** fork github.com/Frighty91/iudb, reviewed 2026-12-15 and 2026-12-16; reimplemented,
   not merged
 - **Area:** `ingest/parsers/galaxy.py`, `universe` (overview, system page), `scans` (filters,
@@ -302,6 +302,14 @@ energy as transportable (confirmed by the maintainer). Open: ship transfer repor
 ("Schiffsübergabebericht", needs a real copy), visibility range (see "Visibility range"). Not taken over: a parser for a "Planetenübersicht" from a PDF or another tool (not a
 game page; it queried the database and filled missing scan values with 0 %), and dropping the
 booking of transports on orders. The fork's migrations used SQLite-only SQL.
+
+Third review (2026-12-17), taken over: the compact sidebar layout of the game (the fork read it;
+iudb also finds the planet, which the new layout no longer names) and the orange nebula. Not
+taken over: configurable roles with permission switches (its migrations would strip members of
+their rights, a role with "Rechteverwaltung" could grant itself everything, no rank order when
+editing members, deleting raw texts as a permission), the parser history page, per-member
+limits for orders, offers and reservations, free-text ranks with colours, HP/HC no longer
+closing orders. The maintainer does not need these.
 
 ### Hosting guide and first release
 

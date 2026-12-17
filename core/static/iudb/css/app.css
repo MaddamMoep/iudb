@@ -423,6 +423,7 @@ button.add-row { width: auto; margin-top: .5rem; padding: .25rem .8rem; font-siz
 .badge.nebula-blue { background: #1f3f66; color: #b0d4fa; }
 .badge.nebula-red { background: #5a1f22; color: #f5b0b2; }
 .badge.nebula-violet { background: #45285e; color: #dcc2f7; }
+.badge.nebula-orange { background: #6b3a14; color: #fbcfa4; }
 .badge.nebula-other { background: #3a3f47; color: #d8dde4; }
 .badge.priority-0 { background: var(--pico-muted-border-color); }
 .badge.priority-1 { background: color-mix(in srgb, var(--pico-primary-background) 35%, transparent); }
