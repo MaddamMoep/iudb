@@ -7,6 +7,10 @@ iudb, which parses them and makes the data available to all members.
 The user interface is in German, like the game. Code, comments and documentation are in English
 (see [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md)).
 
+![Start page of iudb with demo data: stats, best free planets, latest geo scans and recent pastes](docs/images/home.png)
+
+*Start page with demo data from the anonymized test fixtures.*
+
 > **Status: early version.** The game is in alpha and its pages still change. That is why iudb
 > stores every pasted text raw and can parse it again after a parser update.
 
