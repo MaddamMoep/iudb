@@ -129,6 +129,47 @@ Still open:
 - Cards instead of tables for the widest lists, if horizontal scrolling turns out to be
   unpleasant in practice.
 
+### Send a game page to iudb with one click
+
+- **Status:** idea (prototype tested on the desktop, 2026-12-17)
+- **Source:** member suggestion on Discord, 2026-12-16, modelled on a tool of their former guild
+- **Area:** `ingest` (new upload endpoint), `accounts` (personal token), `docs/`
+
+Original idea: run the game in an iframe inside iudb, parse pages such as the galaxy view
+automatically while playing, and click through sitter orders next to the game in one window.
+The old iwdb had nothing like this (copy & paste and XML links only; sitter logins opened the
+game in a new tab).
+
+Findings (2026-12-17, throwaway prototype outside the repo):
+
+- **Game in an iframe does not work.** The game does not forbid framing (no `X-Frame-Options`,
+  no frame-busting code), but its login is a cookie that browsers do not send in an embedded
+  cross-site frame: the game in the iframe is logged out on every load. Only the game could
+  change that (`SameSite=None; Secure`), and Safari and Firefox would still block it in part.
+- **iudb cannot read the game page anyway** (same-origin policy), so automatic parsing from an
+  iudb page is impossible without a browser extension or the game's help.
+- **A bookmarklet "An iudb senden" works.** Clicked on a game page in a normal tab, it posts
+  `document.body.innerText` and the page URL to iudb in a new tab. The game's CSP did not block
+  it; the existing parsers recognised the text. It is the same as Ctrl+A, Ctrl+C, Ctrl+V in one
+  click, triggered by the member, so it fits design rule 8.
+
+To build:
+
+- Upload endpoint that accepts the bookmarklet's POST, stores a `Paste` and runs the handlers
+  like the paste page. Authenticate with a personal token per member (shown on the profile,
+  revocable, logged with `AuditEvent`), since the POST comes from the game's origin and the iudb
+  session cookie is not sent cross-site.
+- Result page in German showing what was recognised, with a link to the paste.
+- Profile page with the bookmarklet (token embedded) and instructions for desktop, Android
+  (Chrome/Firefox: open by typing its name in the address bar) and iOS Safari.
+- Check whether `innerText` and a manual Ctrl+A copy differ for each supported page; add
+  fixtures if they do.
+- Optional later: userscript variant (Tampermonkey/Violentmonkey, Firefox for Android, Safari
+  "Userscripts" app) if the bookmarklet is too fiddly on phones.
+
+Not planned: sending every visited page automatically. That is automated reading of the game
+and needs the game developer's approval first (design rule 8).
+
 **Features from the old iwdb.** The topics below come from a comparison with the old iwdb (local archive r281 and the newer
 GitHub version Olias/iwdb, 2012) on 2026-12-11. Marks: *(GitHub)* only in the GitHub version,
 *(removed in GitHub)* in r281 but removed later, reason unknown. Topics that depend on game
