@@ -1,0 +1,427 @@
+IceUniverse Pinguin-Logo
+◈ KOMMANDOZENTRALE
+
+5
+
+🚪 Logout
+
+♙
+Mein Profil
+SpielerA · Profil bearbeiten
+KOMMANDO
+AKTIVER PLANET
+
+[1:1:1] Heimatplanet
+1 eigene Planeten
+
+◈
+Heimatwelt
+Heimatplanet
+
+▦
+Gebäude
+Planeten ausbauen
+
+▥
+Wirtschaft
+Produktion & Verbrauch
+
+⌬
+Forschung
+Technologien entwickeln
+
+♛
+Herrscherinfo
+Staatsform & Genetik
+
+△
+Werft
+Schiffe konstruieren
+
+✦
+Flotte
+Einheiten verwalten
+UNIVERSUM
+
+◎
+Galaxie
+Universum erkunden
+
+🏆
+Rangliste
+Gesamt · Gebäude · Forschung
+
+◇
+Allianzen
+Diplomatie & Gemeinschaft
+
+✧
+IU News
+Ereignisse im Universum
+
+✉
+Nachrichten
+Kommunikation
+5
+☷
+Forum
+IceUniverse Community
+Discord
+Chat & Community
+
+📖
+Starthilfe
+Mission Eiszeit · 10 Kapitel
+PLANETENSTATUS
+⛓️ Eisen(+170/h)
+1004
+🔩 Stahl(+300/h)
+3456
+🧪 Chemie(+165/h)
+12470
+🔷 VV4A(0/h)
+1
+👥 Bevölkerung(+73,1/h)
+3444
+Frei: 254 / Gesamt: 3444 / Maximal: 3700
+😊 Zufriedenheit(+0,04/h)
+100,00 %
+🧊 Eis98,67% Eisdichte(+22,5/h)
+3004
+💧 Wasser(+10,4/h)
+950
+⚡ Energie(+750/h)
+44007
+💰 Credits(+31,9/h)
+37281
+🔬 Forschungspunkte
+648,9 FP/h
+🧪 Kolonie auf felsigen Planeten
+19.562,1 / 32.000 FP
+LAGER
+🧪 Chemie 20.000
+🧊💧 Eis/Wasser 5.000
+⚡ Energie 45.000
+BUNKER
+⛓️ Eisen 500
+🔩 Stahl 250
+🔷 VV4A 0
+🧪 Chemie 500
+🧊💧 Eis/Wasser 500
+⚡ Energie 500
+👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+ICE UNIVERSE · KOMMUNIKATION
+Nachrichten
+Private Nachrichten und Flottenberichte.
+
++ Neue Nachricht
+Posteingang
+Flottenberichte5
+Gesendet
+Archiv Eingang
+Archiv Gesendet
+Schreiben
+Blockiert
+← Zur Übersicht
+Geologischer Sondierungsbericht: 2-91-2
+Sondierungszentrale · 14.12.2026, 14:01:45
+Die Sonde meldet Vollzug. Wissenschaft kann so einfach sein.
+
+Koordinaten: 2-91-2
+
+Himmelskörper: Gesteinsplanet
+
+Lebensbedingungen: i 112 %
+
+Rohstoffdichten
+Eisendichte: i 76 %
+
+Chemiedichte: i 92 %
+
+Eisdichte: i 119 %
+
+Planeteneigenschaften
+Gravitation: i 1,3 g
+
+Mond vorhanden: i Nein
+
+Keine weiteren besonderen Eigenschaften.IceUniverse Pinguin-Logo
+◈ KOMMANDOZENTRALE
+
+4
+
+🚪 Logout
+
+♙
+Mein Profil
+SpielerA · Profil bearbeiten
+KOMMANDO
+AKTIVER PLANET
+
+[1:1:1] Heimatplanet
+1 eigene Planeten
+
+◈
+Heimatwelt
+Heimatplanet
+
+▦
+Gebäude
+Planeten ausbauen
+
+▥
+Wirtschaft
+Produktion & Verbrauch
+
+⌬
+Forschung
+Technologien entwickeln
+
+♛
+Herrscherinfo
+Staatsform & Genetik
+
+△
+Werft
+Schiffe konstruieren
+
+✦
+Flotte
+Einheiten verwalten
+UNIVERSUM
+
+◎
+Galaxie
+Universum erkunden
+
+🏆
+Rangliste
+Gesamt · Gebäude · Forschung
+
+◇
+Allianzen
+Diplomatie & Gemeinschaft
+
+✧
+IU News
+Ereignisse im Universum
+
+✉
+Nachrichten
+Kommunikation
+4
+☷
+Forum
+IceUniverse Community
+Discord
+Chat & Community
+
+📖
+Starthilfe
+Mission Eiszeit · 10 Kapitel
+PLANETENSTATUS
+⛓️ Eisen(+170/h)
+1004
+🔩 Stahl(+300/h)
+3457
+🧪 Chemie(+165/h)
+12470
+🔷 VV4A(0/h)
+1
+👥 Bevölkerung(+73,1/h)
+3444
+Frei: 254 / Gesamt: 3444 / Maximal: 3700
+😊 Zufriedenheit(+0,04/h)
+100,00 %
+🧊 Eis98,67% Eisdichte(+22,5/h)
+3004
+💧 Wasser(+10,4/h)
+950
+⚡ Energie(+750/h)
+44009
+💰 Credits(+31,9/h)
+37281
+🔬 Forschungspunkte
+648,9 FP/h
+🧪 Kolonie auf felsigen Planeten
+19.563,9 / 32.000 FP
+LAGER
+🧪 Chemie 20.000
+🧊💧 Eis/Wasser 5.000
+⚡ Energie 45.000
+BUNKER
+⛓️ Eisen 500
+🔩 Stahl 250
+🔷 VV4A 0
+🧪 Chemie 500
+🧊💧 Eis/Wasser 500
+⚡ Energie 500
+👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+ICE UNIVERSE · KOMMUNIKATION
+Nachrichten
+Private Nachrichten und Flottenberichte.
+
++ Neue Nachricht
+Posteingang
+Flottenberichte4
+Gesendet
+Archiv Eingang
+Archiv Gesendet
+Schreiben
+Blockiert
+← Zur Übersicht
+Geologischer Sondierungsbericht: 2-91-3
+Sondierungszentrale · 14.12.2026, 13:59:05
+Das Flottenkommando hat die Messwerte erhalten. Kaffee war nicht dabei.
+
+Koordinaten: 2-91-3
+
+Himmelskörper: Gesteinsplanet
+
+Lebensbedingungen: i 108 %
+
+Rohstoffdichten
+Eisendichte: i 122 %
+
+Chemiedichte: i 91 %
+
+Eisdichte: i 175 %
+
+Planeteneigenschaften
+Gravitation: i 1,99 g
+
+Mond vorhanden: i Nein
+
+Asteroidengürteli
+Goldi
+Planetarer RingiIceUniverse Pinguin-Logo
+◈ KOMMANDOZENTRALE
+
+4
+
+🚪 Logout
+
+♙
+Mein Profil
+SpielerA · Profil bearbeiten
+KOMMANDO
+AKTIVER PLANET
+
+[1:1:1] Heimatplanet
+1 eigene Planeten
+
+◈
+Heimatwelt
+Heimatplanet
+
+▦
+Gebäude
+Planeten ausbauen
+
+▥
+Wirtschaft
+Produktion & Verbrauch
+
+⌬
+Forschung
+Technologien entwickeln
+
+♛
+Herrscherinfo
+Staatsform & Genetik
+
+△
+Werft
+Schiffe konstruieren
+
+✦
+Flotte
+Einheiten verwalten
+UNIVERSUM
+
+◎
+Galaxie
+Universum erkunden
+
+🏆
+Rangliste
+Gesamt · Gebäude · Forschung
+
+◇
+Allianzen
+Diplomatie & Gemeinschaft
+
+✧
+IU News
+Ereignisse im Universum
+
+✉
+Nachrichten
+Kommunikation
+4
+☷
+Forum
+IceUniverse Community
+Discord
+Chat & Community
+
+📖
+Starthilfe
+Mission Eiszeit · 10 Kapitel
+PLANETENSTATUS
+⛓️ Eisen(+170/h)
+1005
+🔩 Stahl(+300/h)
+3458
+🧪 Chemie(+165/h)
+12471
+🔷 VV4A(0/h)
+1
+👥 Bevölkerung(+73,1/h)
+3444
+Frei: 254 / Gesamt: 3444 / Maximal: 3700
+😊 Zufriedenheit(+0,04/h)
+100,00 %
+🧊 Eis98,67% Eisdichte(+22,5/h)
+3004
+💧 Wasser(+10,4/h)
+950
+⚡ Energie(+750/h)
+44012
+💰 Credits(+31,9/h)
+37281
+🔬 Forschungspunkte
+648,9 FP/h
+🧪 Kolonie auf felsigen Planeten
+19.567,1 / 32.000 FP
+LAGER
+🧪 Chemie 20.000
+🧊💧 Eis/Wasser 5.000
+⚡ Energie 45.000
+BUNKER
+⛓️ Eisen 500
+🔩 Stahl 250
+🔷 VV4A 0
+🧪 Chemie 500
+🧊💧 Eis/Wasser 500
+⚡ Energie 500
+👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+ICE UNIVERSE · KOMMUNIKATION
+Nachrichten
+Private Nachrichten und Flottenberichte.
+
++ Neue Nachricht
+Posteingang
+Flottenberichte4
+Gesendet
+Archiv Eingang
+Archiv Gesendet
+Schreiben
+Blockiert
+← Zur Übersicht

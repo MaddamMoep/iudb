@@ -36,6 +36,10 @@ HEADER_RE = re.compile(
 
 # End of a report, in case page navigation was copied after it.
 STOP_RE = re.compile(r"^(?:←\s*)?Zur(?:ück zur)? Übersicht|^Antworten$|^Löschen$|^Weiterleiten$", re.IGNORECASE)
+# Start of the page frame (logo, sidebar, planet status). When several open reports are copied
+# in a row, the frame follows each report and is glued to its last line without a line break:
+# "Planetarer RingiIceUniverse Pinguin-Logo".
+PAGE_FRAME_RE = re.compile(r"IceUniverse\s+Pinguin-Logo|^\s*◈\s*KOMMANDOZENTRALE", re.IGNORECASE | re.MULTILINE)
 
 # (field, label regex, converter)
 FIELDS = [
@@ -115,6 +119,9 @@ def _split_blocks(text: str):
 
 
 def _parse_block(coords, block: str) -> ParsedRecord | None:
+    frame = PAGE_FRAME_RE.search(block)
+    if frame:
+        block = block[: frame.start()]
     lines = clean_lines(block)
     for index, line in enumerate(lines):
         if STOP_RE.search(line):
@@ -194,7 +201,7 @@ def _parse_block(coords, block: str) -> ParsedRecord | None:
 class GeoReportParser(Parser):
     key = "geo_report"
     label = "Geologischer Sondierungsbericht"
-    version = 5
+    version = 6
 
     def recognize(self, text: str) -> float:
         if not HEADER_RE.search(text):

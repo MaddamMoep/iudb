@@ -121,3 +121,18 @@ def test_open_tooltip_is_not_a_special():
     assert record.data["specials"] == "Ureinwohner"
     assert "ice_amount" not in record.data  # the game no longer reports "Natürliches Eisvorkommen"
     assert record.data["extra"] == {"Wasser durch Ureinwohner": "i 24 / h"}
+
+
+def test_page_frame_glued_to_last_line_is_cut_off():
+    """Several open reports copied in a row: the page frame follows each report, glued to its last
+    line ("Planetarer RingiIceUniverse Pinguin-Logo"). Sidebar and planet status must not end up
+    in the specials or in extra."""
+    records = parse("geo_report_glued_frame_2026-12-16.txt").records
+    by_position = {record.data["position"]: record.data for record in records}
+    assert sorted(by_position) == [2, 3]
+    assert "specials" not in by_position[2]  # "Keine weiteren besonderen Eigenschaften."
+    assert by_position[2]["gravity"] == 1.3
+    assert by_position[3]["specials"] == "Asteroidengürtel, Gold, Planetarer Ring"
+    assert by_position[3]["gravity"] == 1.99
+    for data in by_position.values():
+        assert data["extra"] == {}
