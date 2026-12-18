@@ -1,0 +1,393 @@
+{
+"success": true,
+"playerId": 1,
+"roundId": 1,
+"governmentType": "demokratie",
+"catalog": [
+{
+"id": "crux",
+"name": "Crux (Systemtransporter Kolonisten)",
+"kosten": {
+"stahl": 1200,
+"chemische_elemente": 500,
+"wasser": 150,
+"energie": 750,
+"credits": 50,
+"bevoelkerung": 15
+},
+"dauer": "06:00:00",
+"voraussetzungen": {
+"forschungen": [
+"crux_systemtransporter_kolonisten"
+]
+},
+"werften": [
+"kleine_orbitale_werft",
+"kleine_planetare_werft"
+],
+"aktionen": [
+"Transport",
+"Übergebbar",
+"Stationierbar"
+],
+"daten": {
+"geschwindigkeit_sol": 400,
+"geschwindigkeit_gal": 3000,
+"verbrauch_chemische_elemente": 10,
+"verbrauch_energie": 0,
+"unterhalt": "n / a"
+},
+"zivile_daten": {
+"ladekapazitaet_bevoelkerung": 500
+},
+"kampfdaten": {
+"angriff": 0,
+"waffenklasse": "keine",
+"verteidigung": 100,
+"panzerung_kinetisch": 100,
+"panzerung_elektrisch": 100,
+"panzerung_gravimetrisch": 100,
+"schilde": 0,
+"wendigkeit": 30,
+"zielgenauigkeit": 0
+},
+"effektivitaet": {
+"sonden": 100,
+"zivile_schiffe": 100,
+"jaeger": 100,
+"bomber": 100,
+"korvetten": 100,
+"zerstoerer": 100,
+"kreuzer": 100,
+"schlachtschiffe": 100,
+"dreads": 100,
+"spezielle_schiffe": 100,
+"planetare_def": 100,
+"orbitale_def": 100
+},
+"unlocked": false,
+"buildAvailable": false,
+"missingResearch": [
+"crux_systemtransporter_kolonisten"
+],
+"temporarilyDisabled": false,
+"temporaryLockReason": null
+},
+{
+"id": "kis_01_systemkolonieschiff",
+"name": "KIS-01 (Systemkolonieschiff)",
+"kosten": {
+"eisen": 30000,
+"stahl": 15000,
+"chemische_elemente": 15000,
+"eis": 1000,
+"wasser": 1000,
+"energie": 25000,
+"credits": 5000,
+"bevoelkerung": 50
+},
+"dauer": "2 Tage 00:00:00",
+"voraussetzungen": {
+"forschungen": [
+"kis_01_systemkolonieschiff"
+]
+},
+"werften": [
+"kleine_orbitale_werft",
+"kleine_planetare_werft"
+],
+"aktionen": [
+"Kolonisieren",
+"Transport",
+"Übergebbar",
+"Stationierbar"
+],
+"daten": {
+"geschwindigkeit_sol": 450,
+"geschwindigkeit_gal": 3000,
+"verbrauch_chemische_elemente": 15,
+"verbrauch_energie": 0,
+"unterhalt": "n / a"
+},
+"zivile_daten": {
+"ladekapazitaet_klasse_1": 10000,
+"ladekapazitaet_klasse_2": 1000,
+"ladekapazitaet_bevoelkerung": 150
+},
+"kampfdaten": {
+"angriff": 0,
+"waffenklasse": "keine",
+"verteidigung": 350,
+"panzerung_kinetisch": 100,
+"panzerung_elektrisch": 100,
+"panzerung_gravimetrisch": 100,
+"schilde": 0,
+"wendigkeit": 15,
+"zielgenauigkeit": 0
+},
+"effektivitaet": {
+"sonden": 100,
+"zivile_schiffe": 100,
+"jaeger": 100,
+"bomber": 100,
+"korvetten": 100,
+"zerstoerer": 100,
+"kreuzer": 100,
+"schlachtschiffe": 100,
+"dreads": 100,
+"spezielle_schiffe": 100,
+"planetare_def": 100,
+"orbitale_def": 100
+},
+"besonderheiten": [
+"normaler"
+],
+"unlocked": true,
+"buildAvailable": true,
+"missingResearch": [],
+"temporarilyDisabled": false,
+"temporaryLockReason": null
+},
+{
+"id": "lurch_systemtransporter_klasse_2",
+"name": "Lurch (Systemtransporter Klasse 2)",
+"kosten": {
+"stahl": 1250,
+"chemische_elemente": 300,
+"eis": 50,
+"wasser": 50,
+"energie": 800,
+"credits": 75,
+"bevoelkerung": 15
+},
+"dauer": "06:00:00",
+"voraussetzungen": {
+"forschungen": [
+"lurch_systemtransporter_klasse_2"
+]
+},
+"werften": [
+"kleine_orbitale_werft",
+"kleine_planetare_werft"
+],
+"aktionen": [
+"Transport",
+"Übergebbar",
+"Stationierbar"
+],
+"daten": {
+"geschwindigkeit_sol": 400,
+"geschwindigkeit_gal": 3900,
+"verbrauch_chemische_elemente": 10,
+"verbrauch_energie": 0,
+"unterhalt": "n / a"
+},
+"zivile_daten": {
+"ladekapazitaet_klasse_2": 2000
+},
+"kampfdaten": {
+"angriff": 0,
+"waffenklasse": "keine",
+"verteidigung": 100,
+"panzerung_kinetisch": 100,
+"panzerung_elektrisch": 100,
+"panzerung_gravimetrisch": 100,
+"schilde": 0,
+"wendigkeit": 30,
+"zielgenauigkeit": 0
+},
+"effektivitaet": {
+"sonden": 100,
+"zivile_schiffe": 100,
+"jaeger": 100,
+"bomber": 100,
+"korvetten": 100,
+"zerstoerer": 100,
+"kreuzer": 100,
+"schlachtschiffe": 100,
+"dreads": 100,
+"spezielle_schiffe": 100,
+"planetare_def": 100,
+"orbitale_def": 100
+},
+"unlocked": false,
+"buildAvailable": false,
+"missingResearch": [
+"lurch_systemtransporter_klasse_2"
+],
+"temporarilyDisabled": false,
+"temporaryLockReason": null
+},
+{
+"id": "scout",
+"name": "Scout",
+"kosten": {
+"eisen": 100,
+"stahl": 250,
+"chemische_elemente": 250,
+"energie": 500,
+"bevoelkerung": 5
+},
+"dauer": "01:24:00",
+"voraussetzungen": {
+"forschungen": [
+"scout"
+]
+},
+"werften": [
+"kleine_orbitale_werft",
+"kleine_planetare_werft"
+],
+"aktionen": [
+"Transport",
+"Sondieren",
+"Übergebbar",
+"Stationierbar"
+],
+"daten": {
+"geschwindigkeit_sol": 450,
+"geschwindigkeit_gal": 1800,
+"verbrauch_chemische_elemente": 15,
+"verbrauch_energie": 0,
+"unterhalt": "n / a"
+},
+"kampfdaten": {
+"angriff": 2,
+"waffenklasse": "kinetisch",
+"verteidigung": 20,
+"panzerung_kinetisch": 75,
+"panzerung_elektrisch": 75,
+"panzerung_gravimetrisch": 50,
+"schilde": 0,
+"wendigkeit": 50,
+"zielgenauigkeit": 45
+},
+"effektivitaet": {
+"sonden": 100,
+"zivile_schiffe": 100,
+"jaeger": 100,
+"bomber": 100,
+"korvetten": 100,
+"zerstoerer": 100,
+"kreuzer": 100,
+"schlachtschiffe": 100,
+"dreads": 100,
+"spezielle_schiffe": 100,
+"planetare_def": 100,
+"orbitale_def": 100
+},
+"spionagefaehigkeiten": {
+"geologisches_scannen": 1.5,
+"gebaeudespionage": 0.5,
+"schiffspionage": 0.5
+},
+"unlocked": false,
+"buildAvailable": false,
+"missingResearch": [
+"scout"
+],
+"temporarilyDisabled": false,
+"temporaryLockReason": null
+},
+{
+"id": "systrans",
+"name": "Systrans (Systemtransporter Klasse 1)",
+"kosten": {
+"stahl": 1000,
+"chemische_elemente": 500,
+"energie": 500,
+"bevoelkerung": 15
+},
+"dauer": "03:00:00",
+"voraussetzungen": {
+"forschungen": [
+"systrans1"
+]
+},
+"werften": [
+"kleine_orbitale_werft",
+"kleine_planetare_werft"
+],
+"aktionen": [
+"Transport",
+"Übergebbar",
+"Stationierbar"
+],
+"daten": {
+"geschwindigkeit_sol": 370,
+"geschwindigkeit_gal": 3900,
+"verbrauch_chemische_elemente": 10,
+"verbrauch_energie": 0,
+"unterhalt": "n / a"
+},
+"zivile_daten": {
+"ladekapazitaet_klasse_1": 5000
+},
+"kampfdaten": {
+"angriff": 0,
+"waffenklasse": "keine",
+"verteidigung": 100,
+"panzerung_kinetisch": 100,
+"panzerung_elektrisch": 100,
+"panzerung_gravimetrisch": 100,
+"schilde": 0,
+"wendigkeit": 25,
+"zielgenauigkeit": 0
+},
+"effektivitaet": {
+"sonden": 100,
+"zivile_schiffe": 100,
+"jaeger": 100,
+"bomber": 100,
+"korvetten": 100,
+"zerstoerer": 100,
+"kreuzer": 100,
+"schlachtschiffe": 100,
+"dreads": 100,
+"spezielle_schiffe": 100,
+"planetare_def": 100,
+"orbitale_def": 100
+},
+"unlocked": false,
+"buildAvailable": false,
+"missingResearch": [
+"systrans1"
+],
+"temporarilyDisabled": false,
+"temporaryLockReason": null
+}
+],
+"planets": [
+{
+"planetId": 1,
+"name": "Homeworld",
+"population": 3201.572623,
+"freePopulation": 131,
+"buildingEmployment": 3060,
+"reservedBuildingEmployment": 10,
+"resources": {
+"iron": 15.18783,
+"steel": 36.489518,
+"vv4a": 1,
+"chemicals": 1698.978761,
+"ice": 2320.683225,
+"water": 688.66597,
+"energy": 10173.818716
+},
+"yards": [
+{
+"planetId": 1,
+"yardType": "kleine_planetare_werft",
+"slots": 1,
+"occupied": 1,
+"available": 0
+}
+]
+}
+],
+"credits": {
+"exists": true,
+"balance": 19232.72531
+},
+"preview": true
+}

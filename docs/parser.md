@@ -40,7 +40,8 @@ A parser recognizes a specific game page in pasted text and turns it into record
 | `genetics` | `ingest/parsers/genetics.py` | Herrscherinfo → Genetik ("Zulässige Kolonisationsgravitation: 0,5 g – 2 g", genetic points, trait cards) | verified with a real copy from 2026-12-14 (no trait acquired yet, so how the page marks an acquired trait is unknown) |
 | `fleet_overview` | `ingest/parsers/fleet_overview.py` | Flotte → Einheiten verwalten ("Schiffsbestand: …", "Aktive Flotten", planet blocks with ships) | verified with a real copy from 2026-12-14 (own planet, transporters, two outgoing geo surveys); other missions, return flights and foreign planets not seen yet |
 | `planet_detail` | `ingest/parsers/planet_detail.py` | detail view of one planet ("Darstellung von 3-42-3", "Besetzungsstatus", owner block, "Detailansicht schließen") | verified with a real copy from 2026-12-16 (own planet); free and foreign planets not seen yet |
-| `ship_info` | `ingest/parsers/ship_info.py` | Werft → one ship opened ("←Zurück zur Schiffsübersicht", "Baukosten", "Technische Daten", "Kampfdaten", …) | verified with one real copy from 2026-12-13 (Scout); gives the same record as `api_shipyard` (labels turned into the JSON keys, `ship_tables`, shipyards by game id), checked against the JSON of the same ship; label and value run together ("Geschwindigkeit gal1.800"), unknown lines are kept |
+| `ship_info` | `ingest/parsers/ship_info.py` | Werft → one ship opened ("←Zurück zur Schiffsübersicht", "Baukosten", "Technische Daten", "Kampfdaten", …) | verified with real copies from 2026-12-13 (Scout) and 2026-12-18 (KIS-01, build queue above); gives the same record as `api_shipyard` (labels turned into the JSON keys, `ship_tables`, shipyards by game id), checked against the JSON of the same ship; label and value run together ("Geschwindigkeit gal1.800") or stand on two lines ("Eisen", "30.000"), both are read (version 2); unknown lines are kept |
+| `shipyard` | `ingest/parsers/shipyard.py` | Werft → Schiffe konstruieren, block "Bauaufträge" ("1 im Bau · 0 wartend", "Auftrag #21", Bestellt/Fertig/Im Bau/Wartend, "Schiff 1" with the time left "1 T 23:57:50") | verified with real copies from 2026-12-13 (no orders) and 2026-12-18 (one KIS-01 in production); waiting ships and members with several planets not seen yet. The page alone is `shipyard`; with an opened ship `ship_info` wins and adds the same `ship_orders` record. Handler in `fleet`: one `ShipyardSnapshot` per member replaces all their orders; times left count from the paste time (the page has no clock time) |
 | `api_research` | `ingest/parsers/api_json.py` | JSON of the game API `/research` (object with a `research` list) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_buildings` | `ingest/parsers/api_json.py` | JSON of the game API `/buildings?planetId=…` (object with a `buildings` list) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_ranking` | `ingest/parsers/api_json.py` | JSON of the game API `/ranking/overview` (`playerRankings`, `allianceRankings`) | **unofficial**, verified with a real response from 2026-12-10 |
@@ -103,8 +104,12 @@ entry, or the base values of the building JSON.
   bottom of the page (on the day of the paste). Geo surveys on their way show a 🔭 mark with
   member and arrival time in the system view, the scan list and on the planet page until the
   scout arrives, so nobody sends a second one. "Schiffe der Mitglieder" (`/flotte/`) lists
-  ships per member and the active flights; like economy data it is hidden from guests unless
-  the site settings allow it.
+  ships per member, the active flights and the open build orders; like economy data it is
+  hidden from guests unless the site settings allow it.
+- **Shipyard build orders:** Werft → Schiffe konstruieren, copy the whole page (with or
+  without an opened ship). Replaces the member's build orders (`fleet.ShipOrder`); the end of
+  production is counted from the paste time, so paste soon after copying. Orders whose ships
+  are all finished and none waiting drop off "Schiffe der Mitglieder".
 - **Planet detail:** click a planet (e.g. in the solar system view) so its detail view is open
   → copy. Stores the planet type, owner, alliance with HP/HC rank and the planet name, like one
   row of the system view; the points stay as they are (the view shows none). An unknown

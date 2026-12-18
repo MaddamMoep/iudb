@@ -24,6 +24,7 @@ MODULES = [
     "ingest.parsers.fleet_overview",
     "ingest.parsers.planet_detail",
     "ingest.parsers.ship_info",
+    "ingest.parsers.shipyard",
 ]
 
 

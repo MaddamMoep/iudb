@@ -6,7 +6,7 @@ from django.utils import timezone
 from ingest.handlers import Outcome, handles
 from techtree.models import TechItem
 
-from .models import FleetSnapshot, Flight, ShipStock
+from .models import FleetSnapshot, Flight, ShipOrder, ShipStock, ShipyardSnapshot
 
 
 def reference_time(stand: str, submitted_at: datetime) -> datetime:
@@ -112,3 +112,50 @@ def save_fleet_overview(record, paste):
     if not stored and not flights:
         return Outcome("unchanged", "Neuere Flottenübersicht vorhanden.")
     return Outcome("updated", f"{ships} Schiffe, {flights} Flugaufträge", reverse("member_ships"))
+
+
+@handles("ship_orders")
+def save_ship_orders(record, paste):
+    """Replace the member's build orders, unless a newer shipyard page is stored.
+
+    The page shows no clock time; the remaining times count from the paste time.
+    """
+    user = paste.submitted_by
+    if user is None:
+        return Outcome("skipped", "Ohne Mitglied nicht zuzuordnen.")
+    data = record.data
+    observed_at = paste.submitted_at
+    snapshot = ShipyardSnapshot.objects.filter(user=user).first()
+    if snapshot is not None and snapshot.observed_at > observed_at:
+        return Outcome("unchanged", "Neuere Werftseite vorhanden.")
+    if snapshot is None:
+        snapshot = ShipyardSnapshot(user=user)
+    snapshot.planet_name = (data.get("active_planet") or "")[:100]
+    snapshot.running, snapshot.waiting = data.get("running"), data.get("waiting")
+    snapshot.observed_at, snapshot.paste = observed_at, paste
+    snapshot.save()
+    snapshot.orders.all().delete()
+
+    orders = data.get("orders") or []
+    for order in orders:
+        finish = [
+            observed_at + timedelta(seconds=ship["remaining_seconds"])
+            for ship in order.get("ships") or []
+            if ship.get("remaining_seconds") is not None
+        ]
+        ShipOrder.objects.create(
+            snapshot=snapshot,
+            number=order["number"],
+            ship=order["ship"][:150],
+            item=_ship_item(order["ship"]),
+            planet_name=(order.get("planet") or "")[:100],
+            shipyard=(order.get("shipyard") or "")[:100],
+            ordered=order.get("ordered"),
+            done=order.get("done"),
+            in_progress=order.get("in_progress"),
+            waiting=order.get("waiting"),
+            next_finish_at=min(finish) if finish else None,
+            last_finish_at=max(finish) if finish else None,
+        )
+    ships = sum(order.get("ordered") or 0 for order in orders)
+    return Outcome("updated", f"{len(orders)} Bauaufträge, {ships} Schiffe bestellt", reverse("member_ships"))

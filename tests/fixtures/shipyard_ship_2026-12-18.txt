@@ -1,0 +1,265 @@
+IceUniverse Pinguin-Logo
+◈ KOMMANDOZENTRALE
+
+🚪 Logout
+
+♙
+Mein Profil
+SpielerM · Profil bearbeiten
+KOMMANDO
+AKTIVER PLANET
+
+[3:42:3] Homeworld
+1 eigene Planeten
+
+◈
+Heimatwelt
+Homeworld
+
+▦
+Gebäude
+Planeten ausbauen
+
+▥
+Wirtschaft
+Produktion & Verbrauch
+
+⌬
+Forschung
+Technologien entwickeln
+
+♛
+Herrscherinfo
+Staatsform & Genetik
+
+△
+Werft
+Schiffe konstruieren
+
+✦
+Flotte
+Einheiten verwalten
+UNIVERSUM
+
+◎
+Galaxie
+Universum erkunden
+
+🏆
+Rangliste
+Gesamt · Gebäude · Forschung
+
+◇
+Allianzen
+Diplomatie & Gemeinschaft
+
+✧
+IU News
+Ereignisse im Universum
+
+✉
+Nachrichten
+Kommunikation
+☷
+Forum
+IceUniverse Community
+Discord
+Chat & Community
+
+📖
+Starthilfe
+Mission Eiszeit · 10 Kapitel
+PLANETENSTATUS
+⛓️ Eisen(+350/h)
+19
+🔩 Stahl(+320/h)
+40
+🧪 Chemie(+155/h)
+1700
+🔷 VV4A(0/h)
+1
+👥 Bevölkerung(+47,6/h)
+3202
+Frei: 132 / Gesamt: 3202 / Maximal: 3250
+😊 Zufriedenheit(-0,09/h)
+93,58 %
+🧊 Eis98,56% Eisdichte(+17,1/h)
+2320
+💧 Wasser(+10,3/h)
+688
+⚡ Energie(−69/h)
+10172
+💰 Credits(+1,4/h)
+19232
+🔬 Forschungspunkte
+691,17 FP/h
+🧪 Microwellen
+10.340,6 / 25.000 FP
+LAGER
+🧪 Chemie 45.000
+🧊💧 Eis/Wasser 5.000
+⚡ Energie 45.000
+BUNKER
+⛓️ Eisen 500
+🔩 Stahl 250
+🔷 VV4A 0
+🧪 Chemie 500
+🧊💧 Eis/Wasser 500
+⚡ Energie 500
+👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+Werft
+Schiffe konstruieren und Produktionskapazitäten verwalten
+
+Aktualisieren
+Schiffbauauftrag erfolgreich bestätigt.
+Aktiver Planet
+Homeworld
+Werftplätze
+1
+Credits
+19.232,68
+Bauaufträge
+1 im Bau · 0 wartend
+KIS-01 (Systemkolonieschiff)
+Homeworld · Kleine planetare Werft
+Auftrag #21
+Abbruch
+×
+Bestellt
+1
+Fertig
+0
+Im Bau
+1
+Wartend
+0
+Schiff 1
+1 T 23:57:50
+Kleine planetare Werft
+Die Produktion läuft automatisch weiter, auch wenn du nicht angemeldet bist.
+
+Schiffbau
+
+KIS-01 (Systemkolonieschiff)
+KIS-01 (Systemkolonieschiff)
+Erforscht
+Bereits die alten Hasen nutzten das KIS-01, um ihren Lebensraum auf andere Planeten auszuweiten. Die Pinguine übernahmen die bewährten Baupläne und passten die Inneneinrichtung ihren etwas anderen körperlichen Voraussetzungen an. Das KIS-01 ermöglicht die Gründung neuer Kolonien innerhalb derselben Galaxie und legt damit den Grundstein für ein wachsendes Imperium. Ein kleiner Schritt für einen Pinguin, ein gewaltiger Watschelgang für die Zivilisation.
+Bauzeit: 2 Tage 00:00:00 · Besatzung: 50
+−
+
+←
+Zurück zur Schiffsübersicht
+KIS-01 (Systemkolonieschiff)
+KIS-01 (Systemkolonieschiff)
+Bereits die alten Hasen nutzten das KIS-01, um ihren Lebensraum auf andere Planeten auszuweiten. Die Pinguine übernahmen die bewährten Baupläne und passten die Inneneinrichtung ihren etwas anderen körperlichen Voraussetzungen an. Das KIS-01 ermöglicht die Gründung neuer Kolonien innerhalb derselben Galaxie und legt damit den Grundstein für ein wachsendes Imperium. Ein kleiner Schritt für einen Pinguin, ein gewaltiger Watschelgang für die Zivilisation.
+
+Forschung abgeschlossen
+Baukosten
+Eisen
+30.000
+Stahl
+15.000
+Chemie
+15.000
+Eis
+1.000
+Wasser
+1.000
+Energie
+25.000
+Credits
+5.000
+Besatzung
+50
+Bauzeit
+2 Tage 00:00:00
+Voraussetzungen
+Forschungen
+Kis 01 systemkolonieschiff
+Werften
+Kleine orbitale Werft
+Kleine planetare Werft
+Technische Daten
+Geschwindigkeit sol
+450
+Geschwindigkeit gal
+3.000
+Verbrauch chemische elemente
+15
+Verbrauch energie
+0
+Unterhalt
+n / a
+Zivile Daten
+Ladekapazitaet klasse 1
+10.000
+Ladekapazitaet klasse 2
+1.000
+Ladekapazitaet bevoelkerung
+150
+Kampfdaten
+Angriff
+0
+Waffenklasse
+keine
+Verteidigung
+350
+Panzerung kinetisch
+100
+Panzerung elektrisch
+100
+Panzerung gravimetrisch
+100
+Schilde
+0
+Wendigkeit
+15
+Zielgenauigkeit
+0
+Effektivität
+Sonden
+100
+Zivile schiffe
+100
+Jaeger
+100
+Bomber
+100
+Korvetten
+100
+Zerstoerer
+100
+Kreuzer
+100
+Schlachtschiffe
+100
+Dreads
+100
+Spezielle schiffe
+100
+Planetare def
+100
+Orbitale def
+100
+Besonderheiten
+Normaler
+Vorgesehene Aktionen
+Kolonisieren
+Transport
+Übergebbar
+Stationierbar
+Katalogwerte ohne individuelle Baukosten- und Bauzeitboni.
+
+Schiff bauen
+Wähle die Bauplaneten, Werften und Stückzahlen. Belegte Werften nehmen weitere Schiffe in die Warteschlange auf.
+
+Homeworld
+Kleine planetare Werft
+1 Bauplätze · 1 belegt · 0 frei
+Freie Bevölkerung: 130
+Stückzahl
+0
+Gesamt: 0 Schiffe
+Kosten berechnen

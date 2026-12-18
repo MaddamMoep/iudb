@@ -2,12 +2,12 @@ from django.shortcuts import render
 
 from accounts.permissions import economy_required
 
-from .models import FleetSnapshot, Flight
+from .models import FleetSnapshot, Flight, ShipOrder
 
 
 @economy_required
 def member_ships(request):
-    """Ships of the active members (sum over their planets) and their active flights."""
+    """Ships of the active members (sum over their planets), their flights and build orders."""
     snapshots = list(
         FleetSnapshot.objects.filter(user__is_active=True).select_related("user").prefetch_related("ships__item")
     )
@@ -24,10 +24,12 @@ def member_ships(request):
         for name in sorted(totals, key=str.lower)
     ]
     flights = Flight.objects.active().filter(user__is_active=True).select_related("user")
+    orders = ShipOrder.objects.open().filter(snapshot__user__is_active=True).select_related("snapshot__user", "item")
     context = {
         "members": members,
         "rows": rows,
         "snapshots": snapshots,
         "flights": flights,
+        "orders": orders,
     }
     return render(request, "fleet/member_ships.html", context)

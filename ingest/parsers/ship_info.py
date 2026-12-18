@@ -30,9 +30,12 @@ As of 2026-12-13 (only the Scout seen so far)::
     Katalogwerte ohne individuelle Baukosten- und Bauzeitboni.
 
 Labels and values run together ("Geschwindigkeit sol450"). Numbers are split off the end of
-the line; text values only for the labels in ``TEXT_LABELS``. A label is turned into the key
+the line; text values only for the labels in ``TEXT_LABELS``. Since 2026-12-18 copies also
+come with label and value on separate lines ("Eisen", "30.000"; "Ladekapazitaet klasse 1",
+"10.000"); a label line followed by a bare value line is read as one pair. A label is turned into the key
 the JSON uses ("Verbrauch chemische elemente" -> ``verbrauch_chemische_elemente``) and named
-like there ("Verbrauch Chemie"). Unknown lines are kept as they are.
+like there ("Verbrauch Chemie"). Unknown lines are kept as they are. The build orders of the
+same page come as a second record (see ``shipyard``).
 """
 
 from __future__ import annotations
@@ -41,6 +44,7 @@ import re
 
 from .api_json import SHIP_SECTIONS, _de, _duration, _hms_hours, _key_label
 from .base import ParsedRecord, Parser, ParseResult, register
+from .shipyard import parse_orders
 from .tech_common import parse_names
 from .util import parse_int
 
@@ -48,6 +52,8 @@ START_RE = re.compile(r"^\W*Zurück zur Schiffsübersicht\s*$", re.IGNORECASE)
 END_RE = re.compile(r"^(?:Katalogwerte\b|Schiff bauen$)", re.IGNORECASE)
 # label and number run together: "Geschwindigkeit gal1.800", "Geologisches Scannen1,5"
 NUMBER_RE = re.compile(r"^(.*?[^\d.,\s-])\s*(-?\d[\d.]*(?:,\d+)?)$")
+# a value on its own line: "30.000", "1,5"
+BARE_NUMBER_RE = re.compile(r"^-?\d[\d.]*(?:,\d+)?$")
 # labels with a text value: "Waffenklassekinetisch", "Unterhaltn / a"
 TEXT_LABELS = ("Waffenklasse", "Unterhalt")
 # player-specific status lines
@@ -95,6 +101,31 @@ def split_value(line: str) -> tuple[str, object]:
         if value is not None:
             return match.group(1).strip(), value
     return line, None
+
+
+def entries(lines: list[str]) -> list[tuple[str, object]]:
+    """Label/value pairs of a section, run together or on two lines; value None for other lines.
+
+    ['Eisen', '30.000', 'Stahl250', 'Waffenklasse', 'keine'] ->
+    [('Eisen', 30000), ('Stahl', 250), ('Waffenklasse', 'keine')]
+    """
+    pairs: list[tuple[str, object]] = []
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        following = lines[index + 1] if index + 1 < len(lines) else None
+        if following is not None and not BARE_NUMBER_RE.match(line):
+            if BARE_NUMBER_RE.match(following) and _number(following) is not None:
+                pairs.append((line, _number(following)))
+                index += 2
+                continue
+            if line in TEXT_LABELS:
+                pairs.append((line, following))
+                index += 2
+                continue
+        pairs.append(split_value(line))
+        index += 1
+    return pairs
 
 
 def game_key(label: str) -> str:
@@ -147,7 +178,7 @@ def _lines(text: str) -> list[str]:
 class ShipInfoParser(Parser):
     key = "ship_info"
     label = "Schiff (Werft, aufgeklappt)"
-    version = 1
+    version = 2
 
     def recognize(self, text: str) -> float:
         if "Zurück zur Schiffsübersicht" not in text:
@@ -175,14 +206,13 @@ class ShipInfoParser(Parser):
         warnings: list[str] = []
         attributes: dict = {}
         costs: dict[str, int] = {}
-        for line in sections.get("costs", []):
-            label, value = split_value(line)
+        for label, value in entries(sections.get("costs", [])):
             if label.lower() == "besatzung":
                 attributes["crew"] = value
             elif isinstance(value, int):
                 costs[label] = value
             else:
-                warnings.append(f"Unbekannte Kostenzeile „{line}“.")
+                warnings.append(f"Unbekannte Kostenzeile „{label}“.")
         hours = next((h for h in map(_hms_hours, sections.get("duration", [])) if h is not None), None)
 
         requires: list[dict] = []
@@ -201,10 +231,9 @@ class ShipInfoParser(Parser):
         tables = {}
         for group_key, title in SHIP_SECTIONS.items():  # same order and titles as the JSON import
             rows = []
-            for line in sections.get(group_key, []):
-                label, value = split_value(line)
+            for label, value in entries(sections.get(group_key, [])):
                 if value is None:
-                    rows.append([line, ""])  # unknown line: keep it
+                    rows.append([label, ""])  # unknown line: keep it
                 else:
                     rows.append([_key_label(game_key(label)), _table_value(value)])
             if rows:
@@ -233,4 +262,7 @@ class ShipInfoParser(Parser):
             "owned": None,
         }
         result.records.append(ParsedRecord(kind="tech_item", label=f"Schiff {name}", data=data, warnings=warnings))
+        orders = parse_orders(text)  # the build orders above the ship list
+        if orders is not None:
+            result.records.append(orders)
         return result

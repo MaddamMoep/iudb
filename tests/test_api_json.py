@@ -36,6 +36,7 @@ SYSTEM_TYPES = "api_system_types_2026-12-14.json"
 SYSTEM_ION_STORM = "api_system_ion_storm_2026-12-16.json"
 SYSTEM_ANOMALY = "api_system_anomaly_2026-12-16.json"
 SHIPYARD = "api_shipyard_2026-12-16.json"
+SHIPYARD_YARD = "api_shipyard_2026-12-18.json"
 
 
 @pytest.mark.parametrize(
@@ -48,6 +49,7 @@ SHIPYARD = "api_shipyard_2026-12-16.json"
         (SYSTEMS, "api_systems"),
         (SYSTEM, "api_system"),
         (SHIPYARD, "api_shipyard"),
+        (SHIPYARD_YARD, "api_shipyard"),
     ],
 )
 def test_detects_api_json(name, key):

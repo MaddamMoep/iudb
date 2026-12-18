@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import FleetSnapshot, Flight, ShipStock
+from .models import FleetSnapshot, Flight, ShipOrder, ShipStock, ShipyardSnapshot
 
 
 class ShipStockInline(admin.TabularInline):
@@ -23,3 +23,17 @@ class FlightAdmin(admin.ModelAdmin):
     list_filter = ["mission", "direction"]
     search_fields = ["user__username"]
     raw_id_fields = ["paste"]
+
+
+class ShipOrderInline(admin.TabularInline):
+    model = ShipOrder
+    extra = 0
+    raw_id_fields = ["item"]
+
+
+@admin.register(ShipyardSnapshot)
+class ShipyardSnapshotAdmin(admin.ModelAdmin):
+    list_display = ["user", "planet_name", "running", "waiting", "observed_at"]
+    search_fields = ["user__username"]
+    raw_id_fields = ["paste"]
+    inlines = [ShipOrderInline]

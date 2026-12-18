@@ -138,8 +138,17 @@ Open:
   government page); Demokratie (the first sample) and Diktatur (a second JSON) have none, and
   both show the same costs and build times for all five ships. The text copy of an opened ship
   (`ship_info`) shows the same numbers and says "Katalogwerte ohne individuelle Baukosten- und
-  Bauzeitboni.". A JSON from a Kommunismus member would settle it. Also open: the build queue
-  in `yards`; personal ship costs per government on the detail page.
+  Bauzeitboni.". A JSON from a Kommunismus member would settle it. Also open: personal ship
+  costs per government on the detail page.
+- Shipyard build queue (2026-12-18, a second Demokratie sample with KIS-01 in production): the
+  JSON only has the capacity per shipyard (`yards`: `planetId`, `yardType`, `slots`,
+  `occupied`, `available`), no orders. The orders are only on the text page above the ship list
+  ("Bauaufträge 1 im Bau · 0 wartend"; per order the ship, "planet · shipyard", "Auftrag #21",
+  Bestellt/Fertig/Im Bau/Wartend and the time left per ship, "1 T 23:57:50"). Parsed since
+  2026-12-18 (`shipyard`, and `ship_info` version 2 with an opened ship; shown on "Schiffe der
+  Mitglieder"). Open: how waiting ships and orders on other planets look (assumed: the page
+  lists the orders of all planets, so a newer page replaces all orders of the member; check
+  with a member who has several planets); the `yards` capacity of the JSON is not stored.
 - Solar system JSON: the text label for colonies other than the home world is assumed to be
   "Kolonie"; check against a system view with a colony.
 - Done 2026-12-13: summary page "Techtree-Änderungen" (`/techtree/aenderungen/`) lists the
@@ -262,7 +271,8 @@ failed survey in IceUniverse.
 
 - Fleet overview of the alliance: ships per member and planet from the fleet page are done
   (see "Fleet overview" in Done); the ship catalogue from the shipyard JSON or a text copy of an
-  opened ship is in the tech tree (2026-12-16); warships, the shipyard build queue and foreign
+  opened ship is in the tech tree (2026-12-16); the shipyard build orders are
+  on "Schiffe der Mitglieder" too (2026-12-18, see "Import JSON from the game API"); warships and foreign
   fleets are still open.
 - Own and foreign fleet movements *(GitHub)*.
 - Coordinate attacks: list incoming attacks on members, a member takes over the defense and

@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 
 GEO_SURVEY = "Geosondierung"
@@ -93,6 +94,63 @@ class Flight(models.Model):
     @property
     def ships_text(self):
         return ", ".join(f"{s.get('count')} × {s.get('name')}" for s in self.ships)
+
+
+class ShipyardSnapshot(models.Model):
+    """The newest copy of a member's shipyard page; replaces the build orders as a whole.
+
+    Kept also without orders, so that re-processing an older page does not bring back orders
+    that a newer page no longer shows.
+    """
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="shipyard_snapshot")
+    planet_name = models.CharField("Aktiver Planet", max_length=100, blank=True)
+    running = models.PositiveIntegerField("Im Bau", null=True, blank=True)
+    waiting = models.PositiveIntegerField("Wartend", null=True, blank=True)
+    observed_at = models.DateTimeField("Stand")
+    paste = models.ForeignKey("ingest.Paste", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        verbose_name = "Werftstand"
+        verbose_name_plural = "Werftstände"
+        ordering = ["user__username"]
+
+    def __str__(self):
+        return f"{self.user}: {self.observed_at:%d.%m. %H:%M}"
+
+
+class ShipOrderQuerySet(models.QuerySet):
+    def open(self):
+        """Orders with ships still waiting or in production (or without a known end)."""
+        now = timezone.now()
+        return self.filter(Q(waiting__gt=0) | Q(last_finish_at__gt=now) | Q(last_finish_at__isnull=True))
+
+
+class ShipOrder(models.Model):
+    """A build order in a member's shipyard."""
+
+    snapshot = models.ForeignKey(ShipyardSnapshot, on_delete=models.CASCADE, related_name="orders")
+    number = models.PositiveIntegerField("Auftrag")
+    ship = models.CharField("Schiff", max_length=150)
+    item = models.ForeignKey("techtree.TechItem", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    planet_name = models.CharField("Planet", max_length=100, blank=True)
+    shipyard = models.CharField("Werft", max_length=100, blank=True)
+    ordered = models.PositiveIntegerField("Bestellt", null=True, blank=True)
+    done = models.PositiveIntegerField("Fertig", null=True, blank=True)
+    in_progress = models.PositiveIntegerField("Im Bau", null=True, blank=True)
+    waiting = models.PositiveIntegerField("Wartend", null=True, blank=True)
+    next_finish_at = models.DateTimeField("Nächstes fertig", null=True, blank=True)
+    last_finish_at = models.DateTimeField("Letztes im Bau fertig", null=True, blank=True, db_index=True)
+
+    objects = ShipOrderQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "Bauauftrag"
+        verbose_name_plural = "Bauaufträge"
+        ordering = ["snapshot__user__username", "number"]
+
+    def __str__(self):
+        return f"#{self.number} {self.ordered or '?'} × {self.ship}"
 
 
 def surveys_by_coords(coords) -> dict[tuple[int, int, int], list[Flight]]:

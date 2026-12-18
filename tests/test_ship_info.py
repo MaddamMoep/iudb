@@ -5,7 +5,7 @@ from django.urls import reverse
 
 from ingest.parsers.api_json import ApiShipyardParser
 from ingest.parsers.base import detect
-from ingest.parsers.ship_info import ShipInfoParser, game_key, split_value
+from ingest.parsers.ship_info import ShipInfoParser, entries, game_key, split_value
 from ingest.services import process, submit
 from techtree.models import Requirement, TechItem, TechItemRevision
 from tests.helpers import fixture_text
@@ -13,12 +13,18 @@ from tests.helpers import fixture_text
 pytestmark = pytest.mark.django_db
 
 SCOUT = "shipyard_ship_2026-12-13.txt"
+KIS = "shipyard_ship_2026-12-18.txt"  # label and value on separate lines
 SHIPYARD_JSON = "api_shipyard_2026-12-16.json"
+SHIPYARD_JSON_YARD = "api_shipyard_2026-12-18.json"  # KIS-01 researched, one shipyard busy
+
+
+def _json_ship(name, fixture=SHIPYARD_JSON):
+    records = ApiShipyardParser().parse(fixture_text(fixture)).records
+    return next(r for r in records if r.data["name"] == name).data
 
 
 def _json_scout():
-    records = ApiShipyardParser().parse(fixture_text(SHIPYARD_JSON)).records
-    return next(r for r in records if r.data["name"] == "Scout").data
+    return _json_ship("Scout")
 
 
 @pytest.mark.parametrize(
@@ -36,6 +42,17 @@ def test_split_value(line, expected):
     assert split_value(line) == expected
 
 
+def test_entries_on_one_or_two_lines():
+    lines = ["Eisen", "30.000", "Stahl250", "Ladekapazitaet klasse 1", "10.000", "Waffenklasse", "keine", "Transport"]
+    assert entries(lines) == [
+        ("Eisen", 30000),
+        ("Stahl", 250),
+        ("Ladekapazitaet klasse 1", 10000),
+        ("Waffenklasse", "keine"),
+        ("Transport", None),
+    ]
+
+
 def test_game_key():
     assert game_key("Kleine orbitale Werft") == "kleine_orbitale_werft"
     assert game_key("Effektivität") == "effektivitaet"
@@ -49,7 +66,7 @@ def test_ship_page_is_recognized_instead_of_planet_status():
 
 def test_ship_page_gives_the_same_ship_as_the_json():
     """Text copy and shipyard JSON of the Scout fill the same attributes with the same values."""
-    (record,) = ShipInfoParser().parse(fixture_text(SCOUT)).records
+    record, _orders = ShipInfoParser().parse(fixture_text(SCOUT)).records
     text, json = record.data, _json_scout()
     assert record.warnings == []
     assert (text["kind"], text["name"]) == ("ship", "Scout")
@@ -64,6 +81,29 @@ def test_ship_page_gives_the_same_ship_as_the_json():
     assert text["attributes"]["shipyards"] == ["kleine_orbitale_werft", "kleine_planetare_werft"]
     assert text["requires"] == [{"name": "Scout", "level": None, "kind": "research"}]
     assert text["costs"] == {"Eisen": 100, "Stahl": 250, "Chemie": 250, "Energie": 500}
+
+
+def test_ship_page_with_values_on_separate_lines():
+    """The shipyard copy of 2026-12-18 (build queue above, KIS-01 opened) gives the JSON's values."""
+    assert detect(fixture_text(KIS)).key == "ship_info"
+    record, _orders = ShipInfoParser().parse(fixture_text(KIS)).records
+    text, json = record.data, _json_ship("KIS-01 (Systemkolonieschiff)", SHIPYARD_JSON_YARD)
+    assert record.warnings == []
+    assert text["name"] == "KIS-01 (Systemkolonieschiff)"
+    assert text["description"].startswith("Bereits die alten Hasen")
+    assert text["duration"] == json["duration"] == "48 Std."
+    assert text["costs"] == {
+        "Eisen": 30000,
+        "Stahl": 15000,
+        "Chemie": 15000,
+        "Eis": 1000,
+        "Wasser": 1000,
+        "Energie": 25000,
+        "Credits": 5000,
+    }
+    assert text["attributes"]["crew"] == json["attributes"]["crew"] == 50
+    assert text["attributes"]["ship_tables"] == json["attributes"]["ship_tables"]
+    assert text["attributes"]["actions"] == json["attributes"]["actions"]
 
 
 def test_ship_page_stores_ship_next_to_research_of_same_name(member, member_client):
@@ -108,3 +148,13 @@ def test_ship_page_again_is_unchanged(member):
     ship = TechItem.objects.get(kind=TechItem.Kind.SHIP, name="Scout")
     assert TechItem.objects.filter(kind=TechItem.Kind.SHIP, name="Scout").count() == 1
     assert ship.revisions.count() == 1
+
+
+def test_text_requirement_finds_research_of_the_json(member):
+    """The text names the research "Kis 01 systemkolonieschiff"; it is the JSON's research item."""
+    submit(fixture_text(SHIPYARD_JSON_YARD), member)
+    research = TechItem.objects.get(kind=TechItem.Kind.RESEARCH, game_id="kis_01_systemkolonieschiff")
+    submit(fixture_text(KIS), member)
+    ship = TechItem.objects.get(kind=TechItem.Kind.SHIP, name="KIS-01 (Systemkolonieschiff)")
+    assert list(Requirement.objects.filter(item=ship).values_list("requires", flat=True)) == [research.pk]
+    assert TechItem.objects.filter(kind=TechItem.Kind.RESEARCH).count() == 5

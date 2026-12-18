@@ -62,4 +62,29 @@
 {% else %}
 <p class="muted">Keine laufenden Flugaufträge bekannt.</p>
 {% endif %}
+
+<h3>Bauaufträge in den Werften</h3>
+<p class="muted"><small>Aus der eingefügten Werftseite (im Spiel Werft → Schiffe konstruieren kopieren), je Mitglied die neueste. Die Restzeiten zählen ab dem Einfügen. Wartende Schiffe haben noch keine Fertigstellungszeit.</small></p>
+{% if orders %}
+<table class="compact striped">
+  <thead><tr><th>Mitglied</th><th>Schiff</th><th>Planet · Werft</th><th class="num">Bestellt</th><th class="num">Fertig</th><th class="num">Im Bau</th><th class="num">Wartend</th><th>Nächstes fertig</th><th>Stand</th></tr></thead>
+  <tbody>
+  {% for o in orders %}
+    <tr>
+      <td>{{ o.snapshot.user.username }}</td>
+      <td>{% if o.item %}<a href="{{ o.item.get_absolute_url }}">{{ o.ship }}</a>{% else %}{{ o.ship }}{% endif %} <small class="muted">#{{ o.number }}</small></td>
+      <td>{{ o.planet_name }}{% if o.shipyard %} · {{ o.shipyard }}{% endif %}</td>
+      <td class="num">{{ o.ordered|default_if_none:"" }}</td>
+      <td class="num">{{ o.done|default_if_none:"" }}</td>
+      <td class="num">{{ o.in_progress|default_if_none:"" }}</td>
+      <td class="num">{{ o.waiting|default_if_none:"" }}</td>
+      <td>{% if o.next_finish_at %}{{ o.next_finish_at|date:"d.m. H:i" }}{% if o.last_finish_at != o.next_finish_at %} – {{ o.last_finish_at|date:"d.m. H:i" }}{% endif %}{% else %}<span class="muted">unbekannt</span>{% endif %}</td>
+      <td>{{ o.snapshot.observed_at|date:"d.m. H:i" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Keine offenen Bauaufträge bekannt.</p>
+{% endif %}
 {% endblock %}
