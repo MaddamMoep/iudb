@@ -153,6 +153,56 @@ class ShipOrder(models.Model):
         return f"#{self.number} {self.ordered or '?'} × {self.ship}"
 
 
+class YardSnapshot(models.Model):
+    """The shipyards of a member from their newest shipyard JSON; replaced as a whole.
+
+    Separate from ``ShipyardSnapshot``: the text page has the orders, the JSON the slots, and a
+    newer paste of one must not block the other.
+    """
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="yard_snapshot")
+    observed_at = models.DateTimeField("Stand")
+    paste = models.ForeignKey("ingest.Paste", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        verbose_name = "Werftplätze-Stand"
+        verbose_name_plural = "Werftplätze-Stände"
+        ordering = ["user__username"]
+
+    def __str__(self):
+        return f"{self.user}: {self.observed_at:%d.%m. %H:%M}"
+
+
+class Yard(models.Model):
+    """One shipyard on a member's planet with its build slots."""
+
+    snapshot = models.ForeignKey(YardSnapshot, on_delete=models.CASCADE, related_name="yards")
+    planet_game_id = models.PositiveIntegerField("Planet-ID im Spiel", null=True, blank=True)
+    planet_name = models.CharField("Planet", max_length=100, blank=True)
+    yard_type = models.CharField("Werft (Spiel-ID)", max_length=100)
+    building = models.ForeignKey(
+        "techtree.TechItem", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    slots = models.PositiveIntegerField("Bauplätze", null=True, blank=True)
+    occupied = models.PositiveIntegerField("Belegt", null=True, blank=True)
+    available = models.PositiveIntegerField("Frei", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Werft"
+        verbose_name_plural = "Werften"
+        ordering = ["snapshot__user__username", "planet_name", "yard_type"]
+
+    def __str__(self):
+        return f"{self.planet_name}: {self.name}"
+
+    @property
+    def name(self):
+        if self.building is not None:
+            return self.building.name
+        text = self.yard_type.replace("_", " ")
+        return text[:1].upper() + text[1:]
+
+
 def surveys_by_coords(coords) -> dict[tuple[int, int, int], list[Flight]]:
     """Active geo surveys to the given (galaxy, system, position) targets."""
     wanted = set(coords)

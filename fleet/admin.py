@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import FleetSnapshot, Flight, ShipOrder, ShipStock, ShipyardSnapshot
+from .models import FleetSnapshot, Flight, ShipOrder, ShipStock, ShipyardSnapshot, Yard, YardSnapshot
 
 
 class ShipStockInline(admin.TabularInline):
@@ -37,3 +37,17 @@ class ShipyardSnapshotAdmin(admin.ModelAdmin):
     search_fields = ["user__username"]
     raw_id_fields = ["paste"]
     inlines = [ShipOrderInline]
+
+
+class YardInline(admin.TabularInline):
+    model = Yard
+    extra = 0
+    raw_id_fields = ["building"]
+
+
+@admin.register(YardSnapshot)
+class YardSnapshotAdmin(admin.ModelAdmin):
+    list_display = ["user", "observed_at"]
+    search_fields = ["user__username"]
+    raw_id_fields = ["paste"]
+    inlines = [YardInline]

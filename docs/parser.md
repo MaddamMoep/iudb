@@ -48,7 +48,7 @@ A parser recognizes a specific game page in pasted text and turns it into record
 | `api_galaxies` | `ingest/parsers/api_json.py` | JSON of the game API galaxy list (`galaxies` with `galaxy_number`) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_systems` | `ingest/parsers/api_json.py` | JSON of the game API systems of one galaxy (`galaxy`, `systems`) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_system` | `ingest/parsers/api_json.py` | JSON of the game API solar system (`galaxy_number`, `system_number`, `positions`) | **unofficial**, verified with real responses from 2026-12-10, 2026-12-14 and 2026-12-16 |
-| `api_shipyard` | `ingest/parsers/api_json.py` | JSON of the game API `/shipyard` (object with a `catalog` list) | **unofficial**, verified with a real response from 2026-12-16 |
+| `api_shipyard` | `ingest/parsers/api_json.py` | JSON of the game API `/shipyard` (object with a `catalog` list) | **unofficial**, verified with real responses from 2026-12-16 (no shipyard) and 2026-12-18 (one busy shipyard); version 2 also gives the submitter's shipyards per planet (`planets[].yards`: slots, occupied, available) as a `shipyard_slots` record. Handler in `fleet`: one `YardSnapshot` per member replaces all their shipyards, separate from the orders of the text page; shown as "Werftplätze" on "Schiffe der Mitglieder" |
 
 What to copy (in-game menu names are German):
 

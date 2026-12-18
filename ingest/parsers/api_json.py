@@ -631,17 +631,51 @@ def _ship_record(entry: dict) -> ParsedRecord:
     return ParsedRecord(kind="tech_item", label=f"Schiff {name}", data=data, warnings=warnings)
 
 
+def _yards_record(data: dict) -> ParsedRecord | None:
+    """The submitter's shipyards per planet (``planets[].yards``): slots, occupied, available.
+
+    None when the response has no ``planets`` list; a planet without shipyards is kept, so the
+    handler knows its shipyards are gone.
+    """
+    if not isinstance(data.get("planets"), list):
+        return None
+    planets = []
+    for planet in _dicts(data["planets"]):
+        yards = []
+        for yard in _dicts(planet.get("yards")):
+            if not isinstance(yard.get("yardType"), str) or not yard["yardType"]:
+                continue
+            yards.append(
+                {
+                    "type": yard["yardType"],
+                    "slots": _number(yard.get("slots")),
+                    "occupied": _number(yard.get("occupied")),
+                    "available": _number(yard.get("available")),
+                }
+            )
+        planets.append(
+            {
+                "planet_id": _number(planet.get("planetId")),
+                "name": str(planet.get("name") or ""),
+                "yards": yards,
+            }
+        )
+    count = sum(len(p["yards"]) for p in planets)
+    return ParsedRecord(kind="shipyard_slots", label=f"Werftplätze ({count} Werften)", data={"planets": planets})
+
+
 @register
 class ApiShipyardParser(Parser):
     """The shipyard (``/shipyard``): ``catalog`` of ships with costs and ship data.
 
-    The response also holds the submitter's planets, resources, credits and build queues
-    (``planets``, ``yards``); they are ignored.
+    The response also holds the submitter's planets with their shipyards (``planets[].yards``:
+    slots, occupied, available), which become a ``shipyard_slots`` record. Resources and credits
+    are ignored; the build orders themselves are not in the response (only on the text page).
     """
 
     key = "api_shipyard"
     label = "Werft (JSON aus der Spiel-API, inoffiziell)"
-    version = 1
+    version = 2
 
     def recognize(self, text: str) -> float:
         data = load(text)
@@ -661,6 +695,9 @@ class ApiShipyardParser(Parser):
             result.records.append(_ship_record(entry))
         if not entries:
             result.warnings.append("Kein Schiff im JSON gefunden.")
+        yards = _yards_record(data)
+        if yards is not None:
+            result.records.append(yards)
         return result
 
 

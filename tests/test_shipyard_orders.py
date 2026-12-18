@@ -1,15 +1,17 @@
-"""Build orders of the shipyard ("Werft → Schiffe konstruieren", block "Bauaufträge")."""
+"""Build orders of the shipyard ("Werft → Schiffe konstruieren", block "Bauaufträge") and its slots (JSON)."""
 
 from datetime import timedelta
 
 import pytest
 from django.urls import reverse
 
-from fleet.models import ShipOrder, ShipyardSnapshot
+from fleet.models import ShipOrder, ShipyardSnapshot, Yard, YardSnapshot
+from ingest.parsers.api_json import ApiShipyardParser
 from ingest.parsers.base import detect
 from ingest.parsers.ship_info import ShipInfoParser
 from ingest.parsers.shipyard import ShipyardParser, parse_orders, remaining_seconds
 from ingest.services import process, submit
+from techtree.models import TechItem
 
 from .helpers import fixture_text
 
@@ -116,3 +118,63 @@ def test_finished_orders_are_not_open(member):
     paste = submit(fixture_text(KIS), member).paste
     ShipOrder.objects.update(last_finish_at=paste.submitted_at - timedelta(minutes=1))
     assert not ShipOrder.objects.open().exists()
+
+
+SHIPYARD_JSON = "api_shipyard_2026-12-18.json"  # one planet, one busy shipyard
+SHIPYARD_JSON_EMPTY = "api_shipyard_2026-12-16.json"  # no shipyard
+
+
+def test_shipyard_json_brings_the_slots():
+    records = ApiShipyardParser().parse(fixture_text(SHIPYARD_JSON)).records
+    (yards,) = [r for r in records if r.kind == "shipyard_slots"]
+    assert yards.data == {
+        "planets": [
+            {
+                "planet_id": 1,
+                "name": "Homeworld",
+                "yards": [{"type": "kleine_planetare_werft", "slots": 1, "occupied": 1, "available": 0}],
+            }
+        ]
+    }
+
+
+@pytest.mark.django_db
+def test_slots_are_stored_and_shown(member, member_client):
+    building = TechItem.objects.create(
+        name="Kleine planetare Werft",
+        slug="kleine-planetare-werft",
+        kind=TechItem.Kind.BUILDING,
+        game_id="kleine_planetare_werft",
+    )
+    submit(fixture_text(SHIPYARD_JSON), member)
+    (yard,) = Yard.objects.filter(snapshot__user=member)
+    assert (yard.planet_game_id, yard.planet_name, yard.yard_type, yard.building) == (
+        1,
+        "Homeworld",
+        "kleine_planetare_werft",
+        building,
+    )
+    assert (yard.slots, yard.occupied, yard.available) == (1, 1, 0)
+    body = member_client.get(reverse("member_ships")).content.decode()
+    assert "Werftplätze" in body and building.get_absolute_url() in body
+
+
+@pytest.mark.django_db
+def test_newer_json_without_shipyard_empties_the_slots_and_older_does_not_return(member):
+    old = submit(fixture_text(SHIPYARD_JSON), member).paste
+    new = submit(fixture_text(SHIPYARD_JSON_EMPTY), member).paste
+    assert not Yard.objects.filter(snapshot__user=member).exists()
+    type(old).objects.filter(pk=old.pk).update(submitted_at=new.submitted_at - timedelta(hours=1))
+    old.refresh_from_db()
+    process(old)
+    assert not Yard.objects.filter(snapshot__user=member).exists()
+    assert YardSnapshot.objects.get(user=member).paste == new
+
+
+@pytest.mark.django_db
+def test_slots_and_orders_do_not_block_each_other(member):
+    """A text page pasted after the JSON keeps the slots; the JSON keeps the orders."""
+    submit(fixture_text(SHIPYARD_JSON), member)
+    submit(fixture_text(KIS), member)
+    assert Yard.objects.filter(snapshot__user=member).count() == 1
+    assert ShipOrder.objects.filter(snapshot__user=member).count() == 1

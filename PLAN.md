@@ -148,7 +148,9 @@ Open:
   2026-12-18 (`shipyard`, and `ship_info` version 2 with an opened ship; shown on "Schiffe der
   Mitglieder"). Open: how waiting ships and orders on other planets look (assumed: the page
   lists the orders of all planets, so a newer page replaces all orders of the member; check
-  with a member who has several planets); the `yards` capacity of the JSON is not stored.
+  with a member who has several planets). The shipyard slots of the JSON (`yards`) are stored
+  and shown as "Werftplätze" since 2026-12-18 (`api_shipyard` version 2); the JSON names the
+  planet by id and name only, so the slots are not linked to coordinates.
 - Solar system JSON: the text label for colonies other than the home world is assumed to be
   "Kolonie"; check against a system view with a colony.
 - Done 2026-12-13: summary page "Techtree-Änderungen" (`/techtree/aenderungen/`) lists the

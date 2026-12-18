@@ -459,7 +459,8 @@ def _client_for(user):
 def test_shipyard_json_parse():
     result = ApiShipyardParser().parse(fixture_text(SHIPYARD))
     assert "Inoffizieller API-Import" in result.warnings[0]
-    by_id = {r.data["game_id"]: r.data for r in result.records}
+    assert [r.kind for r in result.records][-1] == "shipyard_slots"  # no shipyard in this sample
+    by_id = {r.data["game_id"]: r.data for r in result.records if r.kind == "tech_item"}
     assert set(by_id) == {"crux", "kis_01_systemkolonieschiff", "lurch_systemtransporter_klasse_2", "scout", "systrans"}
     kis = by_id["kis_01_systemkolonieschiff"]
     assert kis["kind"] == "ship"

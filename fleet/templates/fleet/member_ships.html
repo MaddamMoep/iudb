@@ -63,6 +63,29 @@
 <p class="muted">Keine laufenden Flugaufträge bekannt.</p>
 {% endif %}
 
+<h3>Werftplätze</h3>
+<p class="muted"><small>Aus dem eingefügten Werft-JSON (Spiel-API, inoffiziell), je Mitglied das neueste.</small></p>
+{% if yards %}
+<table class="compact striped">
+  <thead><tr><th>Mitglied</th><th>Planet</th><th>Werft</th><th class="num">Bauplätze</th><th class="num">Belegt</th><th class="num">Frei</th><th>Stand</th></tr></thead>
+  <tbody>
+  {% for y in yards %}
+    <tr>
+      <td>{{ y.snapshot.user.username }}</td>
+      <td>{{ y.planet_name }}</td>
+      <td>{% if y.building %}<a href="{{ y.building.get_absolute_url }}">{{ y.name }}</a>{% else %}{{ y.name }}{% endif %}</td>
+      <td class="num">{{ y.slots|default_if_none:"" }}</td>
+      <td class="num">{{ y.occupied|default_if_none:"" }}</td>
+      <td class="num">{{ y.available|default_if_none:"" }}</td>
+      <td>{{ y.snapshot.observed_at|date:"d.m. H:i" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Noch keine Werftplätze bekannt.</p>
+{% endif %}
+
 <h3>Bauaufträge in den Werften</h3>
 <p class="muted"><small>Aus der eingefügten Werftseite (im Spiel Werft → Schiffe konstruieren kopieren), je Mitglied die neueste. Die Restzeiten zählen ab dem Einfügen. Wartende Schiffe haben noch keine Fertigstellungszeit.</small></p>
 {% if orders %}

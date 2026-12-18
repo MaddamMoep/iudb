@@ -6,7 +6,7 @@ from django.utils import timezone
 from ingest.handlers import Outcome, handles
 from techtree.models import TechItem
 
-from .models import FleetSnapshot, Flight, ShipOrder, ShipStock, ShipyardSnapshot
+from .models import FleetSnapshot, Flight, ShipOrder, ShipStock, ShipyardSnapshot, Yard, YardSnapshot
 
 
 def reference_time(stand: str, submitted_at: datetime) -> datetime:
@@ -159,3 +159,64 @@ def save_ship_orders(record, paste):
         )
     ships = sum(order.get("ordered") or 0 for order in orders)
     return Outcome("updated", f"{len(orders)} Bauaufträge, {ships} Schiffe bestellt", reverse("member_ships"))
+
+
+def _count(value) -> int | None:
+    return value if isinstance(value, int) and value >= 0 else None
+
+
+def _yard_rows(planets) -> list[tuple]:
+    return [
+        (
+            _count(planet.get("planet_id")),
+            (planet.get("name") or "")[:100],
+            yard["type"][:100],
+            _count(yard.get("slots")),
+            _count(yard.get("occupied")),
+            _count(yard.get("available")),
+        )
+        for planet in planets
+        for yard in planet.get("yards") or []
+    ]
+
+
+@handles("shipyard_slots")
+def save_shipyard_slots(record, paste):
+    """Replace the member's shipyards from the shipyard JSON, unless a newer JSON is stored."""
+    user = paste.submitted_by
+    if user is None:
+        return Outcome("skipped", "Ohne Mitglied nicht zuzuordnen.")
+    observed_at = paste.submitted_at
+    rows = _yard_rows(record.data.get("planets") or [])
+    snapshot = YardSnapshot.objects.filter(user=user).first()
+    if snapshot is not None and snapshot.observed_at > observed_at:
+        return Outcome("unchanged", "Neueres Werft-JSON vorhanden.")
+    if snapshot is not None and snapshot.paste_id == paste.pk:
+        stored = snapshot.yards.values_list(
+            "planet_game_id", "planet_name", "yard_type", "slots", "occupied", "available"
+        )
+        if sorted(stored, key=str) == sorted(rows, key=str):
+            return Outcome("unchanged", "Werftplätze unverändert.", reverse("member_ships"))
+    if snapshot is None:
+        snapshot = YardSnapshot(user=user)
+    snapshot.observed_at, snapshot.paste = observed_at, paste
+    snapshot.save()
+    snapshot.yards.all().delete()
+
+    types = {row[2] for row in rows}
+    buildings = {}
+    for item in TechItem.objects.filter(game_id__in=types, kind=TechItem.Kind.BUILDING).order_by("-pk"):
+        buildings[item.game_id] = item  # the oldest item wins, as in TechItem.find
+    for planet_id, planet_name, yard_type, slots, occupied, available in rows:
+        Yard.objects.create(
+            snapshot=snapshot,
+            planet_game_id=planet_id,
+            planet_name=planet_name,
+            yard_type=yard_type,
+            building=buildings.get(yard_type),
+            slots=slots,
+            occupied=occupied,
+            available=available,
+        )
+    total = sum(row[3] or 0 for row in rows)
+    return Outcome("updated", f"{len(rows)} Werften, {total} Bauplätze", reverse("member_ships"))

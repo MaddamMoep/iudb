@@ -2,12 +2,12 @@ from django.shortcuts import render
 
 from accounts.permissions import economy_required
 
-from .models import FleetSnapshot, Flight, ShipOrder
+from .models import FleetSnapshot, Flight, ShipOrder, Yard
 
 
 @economy_required
 def member_ships(request):
-    """Ships of the active members (sum over their planets), their flights and build orders."""
+    """Ships of the active members (sum over their planets), their flights, shipyards and build orders."""
     snapshots = list(
         FleetSnapshot.objects.filter(user__is_active=True).select_related("user").prefetch_related("ships__item")
     )
@@ -31,5 +31,6 @@ def member_ships(request):
         "snapshots": snapshots,
         "flights": flights,
         "orders": orders,
+        "yards": Yard.objects.filter(snapshot__user__is_active=True).select_related("snapshot__user", "building"),
     }
     return render(request, "fleet/member_ships.html", context)
