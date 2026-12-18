@@ -285,7 +285,23 @@ treasury (see Done). Open:
 - Incoming deliveries *(GitHub)*: they could come from the fleet page ("Flotte"); its parser
   exists, but no copy with a transport flight and its cargo yet.
 - Ship transfers ("Schiffsübergabebericht"): ships are not in transport reports, so claims and
-  orders of ships are still booked by hand. Needs a real copy of that report.
+  orders of ships are still booked by hand, and ships count in none of the transfer rankings
+  (sent, received, balance). Needs a real copy of that report. Then:
+  - **Value in points:** a ship counts with its build costs times the resource weights of the
+    ranking (e.g. Crux: 1.200 Stahl, 500 Chemie, … each × its weight). Costs are only known for
+    some ships (the shipyard catalogue has the civil ones; most others are placeholders); a ship
+    without known costs counts 0 until its costs are pasted, or gets a fixed value in the
+    settings. Self-reported ship deliveries (order deliveries, claims marked as sent) stay out
+    of the rankings; only what a report from the game confirms counts (maintainer, 2026-12-18).
+  - **Fleets passed around:** later the game will let members hand over attack fleets, e.g. one
+    fleet passed from member to member. That must not inflate the rankings. The balance is
+    already immune (A → B → C → A sums to zero for everyone); the rankings of senders and
+    receivers are not. Proposed rule: a ship transfer counts in the rankings only when it
+    settles something, i.e. is booked on an open order or an offer claim (as transport reports
+    are matched today); other hand-overs are listed but not ranked. Fallback: a ranking factor
+    per ship or ship class in the settings (default: build costs), so warships can be set to 0.
+    Check first whether the game's report tells a lasting hand-over from a loan for a mission,
+    or uses a report type of its own; decide with the first real copy.
 
 ### Raids and raid statistics
 
