@@ -15,7 +15,7 @@ that break a parser are fixed at any time and released as a patch version (0.x.y
 
 ### 0.3.0: Fixes and small improvements
 
-All done on `main` (2026-12-18), ready for release: planet detail view, compact sidebar (planet
+Released 2026-12-18 as v0.3.0: planet detail view, compact sidebar (planet
 found without coordinates), orange nebula, hint on the paste page when no planet is known,
 Sternwarte effect, sorting and age colours in the economy overview, net balance in the transfer
 ranking. Also on `main`: the page "Noch nicht gescannt" (pull request #7).

@@ -8,8 +8,20 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-18
+
+### Updating from 0.2.0
+
+- No migrations.
+- Run `manage.py reparse --all` once. It reads the game's compact sidebar in all pastes since
+  about 2026-12-11, recognises planet detail views pasted before this version, and updates the
+  parsers with a new version (geo reports, buildings, solar system JSON).
+
 ### Added
 
+- **Tech tree:** ships from the shipyard: the JSON of the game's `/shipyard` response or a text
+  copy of an opened ship gives costs, build time, crew, research requirements, shipyards,
+  actions and the value tables, shown on the tech item page.
 - **Geo scans:** page "Noch nicht gescannt" (link above the scan list) lists the known planets
   that can be geo-scanned but have no scan yet, with filters on galaxy, system range, planet
   type and occupancy, plus owner, reservation, survey on its way and the age of the system view.
@@ -24,15 +36,24 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 - **Pasting:** the detail view of a planet is recognised; it updates the planet type, owner,
   alliance, HP/HC rank and planet name like a row of the system view.
 
+### Changed
+
+- **Geo scans:** the ice amount column, filter and CSV field are gone; the game removed
+  "Natürliches Eisvorkommen" from geo reports. Older scans keep the value on the planet page.
+
 ### Fixed
 
+- **Geo reports:** several reports copied in a row no longer take the page frame glued to their
+  last line for special properties; an open tooltip in the special properties no longer hides
+  the property; "Keine weiteren besonderen Eigenschaften." is no longer stored as a special.
+- **Solar system JSON:** every body type gets its name (asteroids, gas giants, empty positions,
+  storms, ion storms, gravitational anomalies) instead of a warning.
 - **Buildings:** the Sternwarte effect reads "Sichtweite: +4 Systeme in jede Richtung …" instead
-  of two separate effects (buildings parser version 4; run `manage.py reparse --outdated`).
+  of two separate effects.
 - **Resources and production:** the game shows the sidebar in a compact layout since about
   2026-12-11 (name, rate and amount on separate lines, no active planet). iudb read only one
   resource from it and dropped the rest. The planet is now taken from the page ("Wirtschafts-
-  übersicht von …") or, for a member with a single known planet, from that planet. After
-  updating, run `manage.py reparse --all` once (or only the pastes since 2026-12-11).
+  übersicht von …") or, for a member with a single known planet, from that planet.
 
 ## [0.2.0] - 2026-12-16
 
@@ -112,6 +133,7 @@ every pasted text raw and can parse it again after an update (`manage.py reparse
   lines, layout for phones.
 - **Documentation:** hosting guide for first-time operators, installation, operations, parsers.
 
-[Unreleased]: https://github.com/n4cer/iudb/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/n4cer/iudb/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/n4cer/iudb/releases/tag/v0.3.0
 [0.2.0]: https://github.com/n4cer/iudb/releases/tag/v0.2.0
 [0.1.0]: https://github.com/n4cer/iudb/releases/tag/v0.1.0
