@@ -6,6 +6,62 @@ note the commit or PR and move it to "Done"; drop it if it is rejected (with a s
 Status values: `idea` (not yet evaluated), `open` (agreed, not started), `in progress`,
 `blocked`, `done`, `rejected`.
 
+## Milestones
+
+Draft (2026-12-18). Versions until IceUniverse leaves its alpha; until then every release is a
+GitHub pre-release. Topic names refer to the sections under "Open". A milestone is released when
+its topics are done; topics may move if the game changes or a copy is missing. Game changes
+that break a parser are fixed at any time and released as a patch version (0.x.y).
+
+### 0.3.0: Fixes and small improvements
+
+Already on `main`: planet detail view, compact sidebar (planet found without coordinates),
+orange nebula. Plus:
+
+- Hint on the paste page when no planet is known
+- Sternwarte effect shown in two parts
+- Sorting and age colours in the economy overview
+- Net balance in the transfer ranking
+
+### 0.4.0: Members and everyday use
+
+- Member absences
+- Send a game page to iudb with one click (personal token, upload endpoint)
+- Record failed scans
+- Better use on mobile devices: test on real Android and iOS devices, fix what turns up
+
+### 0.5.0: Complete the game data
+
+- Import JSON from the game API: finish the remaining responses
+- Economy and logistics: incoming deliveries and ship transfers (each needs a real copy)
+- Calculators (transporters for an amount, ship class effectiveness)
+
+### 0.6.0: Rating and range
+
+- Review the geo scan rating: check the weights in the game, write the rules down
+- Visibility range, if the game's telescope is out by then (otherwise it moves to 1.x)
+- Wars and war statistics, first part: war overview from diplomacy and rankings
+
+### 1.0.0: End of the alpha
+
+Released when IceUniverse leaves its alpha (or iudb is stable enough to call it so):
+
+- All parsers checked against copies of the release version of the game; outdated formats of
+  the alpha removed where nothing stored depends on them
+- Upgrade path from every 0.x release tested; docs (hosting, operations, parsers) up to date
+- First release that is not marked as pre-release
+
+### After 1.0 or when the game offers it
+
+These depend on features the game does not have yet; they get a version once it does:
+
+- Military features (fleets, combat, espionage)
+- Raids and raid statistics (needs raid or combat reports from the game)
+- Wars and war statistics, second part: battles, raids and losses per war
+- Fetch reports through official share links
+- Sitter orders without logins (only if the game allows sitting)
+- Reset at round end (only if the game gets rounds)
+
 ## Open
 
 ### Review the geo scan rating
@@ -214,7 +270,8 @@ failed survey in IceUniverse.
 - Own and foreign fleet movements *(GitHub)*.
 - Coordinate attacks: list incoming attacks on members, a member takes over the defense and
   releases it again *(GitHub)*.
-- Battle reports and raid statistics per member and planet.
+- Battle reports and raid statistics: see "Raids and raid statistics" and "Wars and war
+  statistics".
 - Espionage scans: ships and buildings of foreign planets.
 
 ### Economy and logistics
@@ -232,6 +289,41 @@ treasury (see Done). Open:
   exists, but no copy with a transport flight and its cargo yet.
 - Ship transfers ("Schiffsübergabebericht"): ships are not in transport reports, so claims and
   orders of ships are still booked by hand. Needs a real copy of that report.
+
+### Raids and raid statistics
+
+- **Status:** blocked (needs raid or combat reports from the game)
+- **Source:** iwdb `m_raidview`, `kbp`; maintainer, 2026-12-18
+- **Area:** new app (with the military features), `ingest/parsers`
+
+Members paste their raid and battle reports; iudb stores each report once, however many
+members paste it.
+
+- Per raid: attacker, target (player, alliance, planet), time, loot per resource, losses on
+  both sides.
+- Statistics per member, per target and per alliance over a period: number of raids, loot
+  (weighted like the transfer ranking), losses, profit after losses.
+- Lists of the most raided targets and of planets that were raided by others (warning for
+  members whose planets are hit often).
+
+Open: what the game's reports contain; whether raids exist outside wars.
+
+### Wars and war statistics
+
+- **Status:** idea (first part possible now; the rest needs combat reports)
+- **Source:** maintainer, 2026-12-18
+- **Area:** `universe` (diplomacy, rankings), later the military app
+
+A page per war, from the diplomacy status "Krieg" (stored with its start date) to its end:
+
+- **Now possible:** opponents (alliance, members, their known planets and the systems they
+  sit in, shown on the map), points of both sides over the war from the ranking history,
+  members' planets near the enemy.
+- **With combat reports:** battles, raids and losses per side, per member and per day; loot
+  balance; who fought most.
+
+Open: whether a war ends in the game or only the status changes (then the end is the first
+paste without "Krieg"); whether several alliances fight together.
 
 ### Visibility range
 
@@ -278,6 +370,58 @@ IceUniverse allows sitting; check the game rules first.
 Clear round data (owners, scans, owned marks) while keeping members and settings. Only if
 IceUniverse gets rounds.
 
+### Member absences
+
+- **Status:** idea
+- **Source:** fork github.com/Frighty91/iudb (2026-12-17); maintainer, 2026-12-18
+- **Area:** `accounts` (new model, member list)
+
+Members enter planned absences ("abwesend vom … bis …") themselves; admins, HP and HC may enter
+and delete them for others. The member list shows current and upcoming absences; past ones
+drop out. Open: whether others need more than the dates (a note, a sitter), and whether an
+absence should show up elsewhere (orders, reservations).
+
+### Net balance in the transfer ranking
+
+- **Status:** idea
+- **Source:** fork github.com/Frighty91/iudb (2026-12-17); maintainer, 2026-12-18
+- **Area:** `logistics` (transfer page)
+
+Besides "gesendet" and "empfangen", a ranking by balance: points sent minus points received
+per member (with the same resource weights), so it shows who gives more than they get.
+
+### Sorting and age colours in the economy overview
+
+- **Status:** idea
+- **Source:** fork github.com/Frighty91/iudb (2026-12-17); maintainer, 2026-12-18
+- **Area:** `economy` (overview)
+
+Sort the overview by member, by any resource (production per hour), by research points or by
+"Stand". Colour the "Stand" of each planet by age (e.g. up to 2 days green, up to 4 yellow,
+older red) so outdated numbers stand out.
+
+### Hint on the paste page when no planet is known
+
+- **Status:** idea
+- **Source:** fork github.com/Frighty91/iudb (2026-12-17); maintainer, 2026-12-18
+- **Area:** `ingest` (paste page), `economy`
+
+Since the compact sidebar names no planet, iudb finds it among the member's known planets
+(earlier snapshots, home planet in the profile). A member without any known planet gets their
+sidebar skipped. Show a hint on the paste page and the result page then: enter the home planet
+in the profile (or paste the Wirtschaft page).
+
+### Sternwarte effect shown in two parts
+
+- **Status:** idea
+- **Source:** found during the fork review, 2026-12-18
+- **Area:** `ingest/parsers/building_info.py`
+
+The buildings page lists the Sternwarte effect as a heading "Sichtweite" and the value on the
+next line. The parser keeps both as separate effects ("Sichtweite", "+4 Systeme in jede
+Richtung …"); it should read "Sichtweite: +4 Systeme in jede Richtung innerhalb derselben
+Galaxie", like the other labelled effects. Bump the parser version.
+
 ## Done
 
 ### Planets without a geo scan
@@ -293,7 +437,7 @@ surveys on their way and the age of the system view, so members can pick the nex
 
 ### Ideas from a fork (Frighty91/iudb)
 
-- **Status:** done (2026-12-15, second review 2026-12-16, third review 2026-12-17)
+- **Status:** done (2026-12-15, reviews 2026-12-16, 2026-12-17 and 2026-12-18)
 - **Source:** fork github.com/Frighty91/iudb, reviewed 2026-12-15 and 2026-12-16; reimplemented,
   not merged
 - **Area:** `ingest/parsers/galaxy.py`, `universe` (overview, system page), `scans` (filters,
@@ -321,6 +465,14 @@ their rights, a role with "Rechteverwaltung" could grant itself everything, no r
 editing members, deleting raw texts as a permission), the parser history page, per-member
 limits for orders, offers and reservations, free-text ranks with colours, HP/HC no longer
 closing orders. The maintainer does not need these.
+
+Fourth review (2026-12-18): new ideas noted as open topics (member absences, net balance in the
+transfer ranking, sorting and age colours in the economy overview, hint when no planet is
+known). Not taken over: a visibility range from Sternwarten with an assumed base of ±5 systems
+(stored in the audit log; see "Visibility range"), order series buttons (the existing "nicht
+mehr wiederholen" and cancel do the same), pasting on behalf of other members, a reparse button
+running in the web process, and features built on the fork's role system (parser history,
+configurable profile choices, government entered by hand).
 
 ### Hosting guide and first release
 
