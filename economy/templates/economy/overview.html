@@ -9,30 +9,35 @@
     <a href="{% url 'treasury' %}">Allianzkasse</a>
   </nav>
 </div>
-<p class="muted"><small>Bestand und Produktion pro Stunde aus der Seitenleiste „Planetenstatus“: Jede eingefügte Spielseite aktualisiert den Planeten, der beim Kopieren aktiv war. Rot markiert: Lager zu mindestens 90&nbsp;% voll.</small></p>
+<p class="muted"><small>Bestand und Produktion pro Stunde aus der Seitenleiste „Planetenstatus“: Jede eingefügte Spielseite aktualisiert den Planeten, der beim Kopieren aktiv war. Rot markiert: Lager zu mindestens 90&nbsp;% voll. „Stand“ ist grün bis 2 Tage, gelb bis 4 Tage, danach rot. Ein Klick auf eine Spalte sortiert nach ihr (Rohstoffe nach Produktion pro Stunde), ein zweiter Klick dreht die Reihenfolge um.</small></p>
 {% if not members %}
 <p class="muted">Noch keine Daten. Füge eine beliebige Spielseite ein, dann erscheint hier dein aktiver Planet.</p>
 {% else %}
 <div class="table-scroll">
 <table class="compact striped economy">
   <thead>
-    <tr><th>Mitglied / Planet</th><th>Stand</th>{% for key, name in columns %}<th class="num">{{ name }}</th>{% endfor %}<th class="num" title="Forschungspunkte pro Stunde des Spielers (gilt für alle Planeten)">FP/h</th></tr>
+    <tr>
+      <th><a href="?sort={{ sort_links.mitglied }}"{% if sort == "mitglied" %} class="sort-active"{% endif %}>Mitglied / Planet</a></th>
+      <th><a href="?sort={{ sort_links.stand }}"{% if sort == "stand" %} class="sort-active"{% endif %} title="Älteste zuerst">Stand</a></th>
+      {% for key, name, link in column_links %}<th class="num"><a href="?sort={{ link }}"{% if sort == key %} class="sort-active"{% endif %}>{{ name }}</a></th>{% endfor %}
+      <th class="num"><a href="?sort={{ sort_links.fp }}"{% if sort == "fp" %} class="sort-active"{% endif %} title="Forschungspunkte pro Stunde des Spielers (gilt für alle Planeten)">FP/h</a></th>
+    </tr>
   </thead>
   <tbody>
   {% for member in members %}
     {% for row in member.rows %}
     <tr>
-      <td>{% if forloop.first %}<strong>{{ member.user }}</strong> {% endif %}<a href="{% url 'system_detail' row.status.galaxy row.status.system %}">{{ row.status.coords }}</a> <small>{{ row.status.planet_name }}</small></td>
-      <td class="{{ row.status.seen_at|age_class }}"><small>{{ row.status.seen_at|date:"d.m. H:i" }}</small></td>
+      <td>{% if row.first %}<strong>{{ member.user }}</strong> {% endif %}<a href="{% url 'system_detail' row.status.galaxy row.status.system %}">{{ row.status.coords }}</a> <small>{{ row.status.planet_name }}</small></td>
+      <td class="{{ row.status.seen_at|age_class:"2,4" }}"><small>{{ row.status.seen_at|date:"d.m. H:i" }}</small></td>
       {% for cell in row.cells %}
       <td class="num{% if cell.full %} storage-full{% endif %}"{% if cell.storage or cell.unlimited %} title="Lager: {% if cell.unlimited %}unbegrenzt{% else %}{{ cell.storage|de_number }}{% endif %}{% if cell.bunker is not None %}, Bunker: {{ cell.bunker|de_number }}{% endif %}"{% endif %}>
         {% if cell %}{{ cell.amount|de_number }}<br><small class="muted">{% if cell.per_hour > 0 %}+{% endif %}{{ cell.per_hour|de_number:1 }}/h</small>{% endif %}
       </td>
       {% endfor %}
-      <td class="num">{% if forloop.first %}{{ member.fp_per_hour|de_number:1 }}{% endif %}</td>
+      <td class="num">{% if row.first %}{{ row.fp_per_hour|de_number:1 }}{% endif %}</td>
     </tr>
     {% endfor %}
-    {% if member.rows|length > 1 %}
+    {% if member.totals %}
     <tr class="subtotal">
       <td colspan="2"><small>Summe {{ member.user }}</small></td>
       {% for item in member.totals %}<td class="num">{{ item.amount|de_number }}<br><small class="muted">{{ item.per_hour|de_number:1 }}/h</small></td>{% endfor %}

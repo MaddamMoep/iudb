@@ -500,14 +500,30 @@ def _pivot(items, name_field, weights):
     for item in items:
         columns[item["resource"]] = (item["resource__order"], item["resource__name"])
         factors[item["resource"]] = weights.get(item["resource__key"], 1.0)
-        sums.setdefault(item[name_field], {})[item["resource"]] = item["total"]
+        row = sums.setdefault(item[name_field], {})
+        row[item["resource"]] = row.get(item["resource"], 0) + item["total"]
     ordered = sorted(columns, key=lambda pk: columns[pk])
     rows = [
         (name, [values.get(pk, 0) for pk in ordered], round(sum(v * factors[pk] for pk, v in values.items())))
         for name, values in sums.items()
+        if any(values.values())  # a balance of zero (only transports between own planets) is left out
     ]
     rows.sort(key=lambda row: (-row[2], row[0].lower()))
     return [columns[pk][1] for pk in ordered], rows
+
+
+def _balance_items(items):
+    """Amounts per player and resource for the balance: plus for the sender, minus for the
+    receiver. A transport between one's own planets cancels out."""
+    fields = ("resource", "resource__order", "resource__name", "resource__key")
+    for item in (
+        items.values("transfer__sender_name", "transfer__receiver_name", *fields)
+        .annotate(total=Sum("delivered"))
+        .order_by()
+    ):
+        common = {field: item[field] for field in fields}
+        yield {**common, "name": item["transfer__sender_name"], "total": item["total"]}
+        yield {**common, "name": item["transfer__receiver_name"], "total": -item["total"]}
 
 
 @economy_required
@@ -536,6 +552,7 @@ def transfer_list(request):
 
     sender_columns, senders = grouped("transfer__sender_name")
     receiver_columns, receivers = grouped("transfer__receiver_name")
+    balance_columns, balances = _pivot(_balance_items(items), "name", weights)
     recent = transfers.prefetch_related(
         Prefetch("items", queryset=TransferItem.objects.select_related("resource")),
         Prefetch("deliveries", queryset=Delivery.objects.select_related("line")),
@@ -547,6 +564,8 @@ def transfer_list(request):
         "senders": senders,
         "receiver_columns": receiver_columns,
         "receivers": receivers,
+        "balance_columns": balance_columns,
+        "balances": balances,
         "recent": recent,
         "weights": [(name, f"{factor:g}".replace(".", ",")) for name, factor in site.transfer_weight_list()],
     }

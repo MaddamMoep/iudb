@@ -14,11 +14,20 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   that can be geo-scanned but have no scan yet, with filters on galaxy, system range, planet
   type and occupancy, plus owner, reservation, survey on its way and the age of the system view.
 - **Universe:** orange nebulae get their own colour.
+- **Transfers:** a balance ranking (sent minus received, in points and per resource) next to
+  the rankings of senders and receivers.
+- **Economy overview:** sort by member, any resource (production per hour), research points or
+  "Stand" (a second click reverses the order). The "Stand" is coloured by age: green up to two
+  days, yellow up to four, red after that.
+- **Pasting:** a hint on the paste and result page while iudb knows none of the member's
+  planets, since the sidebar of the game no longer names it.
 - **Pasting:** the detail view of a planet is recognised; it updates the planet type, owner,
   alliance, HP/HC rank and planet name like a row of the system view.
 
 ### Fixed
 
+- **Buildings:** the Sternwarte effect reads "Sichtweite: +4 Systeme in jede Richtung …" instead
+  of two separate effects (buildings parser version 4; run `manage.py reparse --outdated`).
 - **Resources and production:** the game shows the sidebar in a compact layout since about
   2026-12-11 (name, rate and amount on separate lines, no active planet). iudb read only one
   resource from it and dropped the rest. The planet is now taken from the page ("Wirtschafts-

@@ -13,6 +13,10 @@ TRANSACTION_LIMIT = 200
 # Storage is shown as nearly full from this share on.
 NEARLY_FULL = 0.9
 
+# Sort keys of the overview besides the resource keys. A leading "-" reverses the order.
+# Natural order: members A-Z, oldest "Stand" first (what needs a new paste), the rest highest first.
+FIXED_SORTS = {"mitglied", "stand", "fp"}
+
 
 def _cell(values: dict | None) -> dict | None:
     if not values:
@@ -44,6 +48,16 @@ def _sum(statuses, columns):
     return totals
 
 
+def _sort_value(status, key: str, fp_rates: dict):
+    """What a flat overview sorts by: the time of the snapshot, the member's FP/h or the
+    production per hour of a resource. None when unknown."""
+    if key == "stand":
+        return status.seen_at
+    if key == "fp":
+        return fp_rates[status.user_id]
+    return (status.resources.get(key) or {}).get("per_hour")
+
+
 @economy_required
 def overview(request):
     statuses = list(
@@ -55,15 +69,40 @@ def overview(request):
     by_user = defaultdict(list)
     for status in statuses:
         by_user[status.user].append(status)
-    members = []
+    fp_rates = {}
     for user, planets in by_user.items():
-        rows = [
-            {"status": status, "cells": [_cell(status.resources.get(key)) for key, _ in columns]} for status in planets
-        ]
         # FP/h is the player's global rate: the newest planet snapshot counts, not a sum
         rated = [status for status in planets if status.fp_per_hour is not None]
-        fp = max(rated, key=lambda status: status.seen_at).fp_per_hour if rated else None
-        members.append({"user": user, "rows": rows, "totals": _sum(planets, columns), "fp_per_hour": fp})
+        fp_rates[user.pk] = max(rated, key=lambda status: status.seen_at).fp_per_hour if rated else None
+
+    sort = request.GET.get("sort", "mitglied")
+    key = sort.removeprefix("-")
+    if key not in FIXED_SORTS and key not in dict(columns):
+        sort = key = "mitglied"
+    reverse = sort.startswith("-")
+
+    def row(status, first=True):
+        return {
+            "status": status,
+            "cells": [_cell(status.resources.get(column)) for column, _ in columns],
+            "first": first,
+            "fp_per_hour": fp_rates[status.user_id] if first else None,
+        }
+
+    members = []
+    if key == "mitglied":
+        for user in sorted(by_user, key=lambda user: user.username.lower(), reverse=reverse):
+            planets = by_user[user]
+            rows = [row(status, first=index == 0) for index, status in enumerate(planets)]
+            members.append({"user": user, "rows": rows, "totals": _sum(planets, columns) if len(planets) > 1 else []})
+    else:
+        values = {status.pk: _sort_value(status, key, fp_rates) for status in statuses}
+        known = [status for status in statuses if values[status.pk] is not None]
+        known.sort(key=lambda status: values[status.pk], reverse=(key != "stand") != reverse)
+        unknown = [status for status in statuses if values[status.pk] is None]  # always at the end
+        members = [{"user": status.user, "rows": [row(status)], "totals": []} for status in known + unknown]
+
+    sort_links = {name: (f"-{name}" if sort == name else name) for name in [*FIXED_SORTS, *dict(columns)]}
     total = _sum(statuses, columns)
     for item in total:
         item["per_day"] = item["per_hour"] * 24
@@ -71,8 +110,12 @@ def overview(request):
         "columns": columns,
         "members": members,
         "total": total,
-        "fp_total": sum(member["fp_per_hour"] or 0 for member in members),
+        "fp_total": sum(rate or 0 for rate in fp_rates.values()),
         "planet_count": len(statuses),
+        "sort": key,
+        "sort_links": sort_links,
+        "column_links": [(column, name, sort_links[column]) for column, name in columns],
+        "grouped": key == "mitglied",
     }
     return render(request, "economy/overview.html", context)
 

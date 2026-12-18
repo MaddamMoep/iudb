@@ -2,6 +2,7 @@
 {% block title %}Ergebnis · {% endblock %}
 {% block content %}
 <h2>Ergebnis</h2>
+{% include "ingest/_planet_hint.html" %}
 {% for result in results %}{% with paste=result.paste %}
 <section>
   {% if results|length > 1 %}<h4>{{ result.source }}</h4>{% endif %}

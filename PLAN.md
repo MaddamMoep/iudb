@@ -15,13 +15,10 @@ that break a parser are fixed at any time and released as a patch version (0.x.y
 
 ### 0.3.0: Fixes and small improvements
 
-Already on `main`: planet detail view, compact sidebar (planet found without coordinates),
-orange nebula. Plus:
-
-- Hint on the paste page when no planet is known
-- Sternwarte effect shown in two parts
-- Sorting and age colours in the economy overview
-- Net balance in the transfer ranking
+All done on `main` (2026-12-18), ready for release: planet detail view, compact sidebar (planet
+found without coordinates), orange nebula, hint on the paste page when no planet is known,
+Sternwarte effect, sorting and age colours in the economy overview, net balance in the transfer
+ranking. Also on `main`: the page "Noch nicht gescannt" (pull request #7).
 
 ### 0.4.0: Members and everyday use
 
@@ -381,28 +378,11 @@ and delete them for others. The member list shows current and upcoming absences;
 drop out. Open: whether others need more than the dates (a note, a sitter), and whether an
 absence should show up elsewhere (orders, reservations).
 
-### Net balance in the transfer ranking
-
-- **Status:** idea
-- **Source:** fork github.com/Frighty91/iudb (2026-12-17); maintainer, 2026-12-18
-- **Area:** `logistics` (transfer page)
-
-Besides "gesendet" and "empfangen", a ranking by balance: points sent minus points received
-per member (with the same resource weights), so it shows who gives more than they get.
-
-### Sorting and age colours in the economy overview
-
-- **Status:** idea
-- **Source:** fork github.com/Frighty91/iudb (2026-12-17); maintainer, 2026-12-18
-- **Area:** `economy` (overview)
-
-Sort the overview by member, by any resource (production per hour), by research points or by
-"Stand". Colour the "Stand" of each planet by age (e.g. up to 2 days green, up to 4 yellow,
-older red) so outdated numbers stand out.
+## Done
 
 ### Hint on the paste page when no planet is known
 
-- **Status:** idea
+- **Status:** done (2026-12-18)
 - **Source:** fork github.com/Frighty91/iudb (2026-12-17); maintainer, 2026-12-18
 - **Area:** `ingest` (paste page), `economy`
 
@@ -411,9 +391,12 @@ Since the compact sidebar names no planet, iudb finds it among the member's know
 sidebar skipped. Show a hint on the paste page and the result page then: enter the home planet
 in the profile (or paste the Wirtschaft page).
 
+Done (2026-12-18): `ingest/_planet_hint.html` on the paste and result page while the member has
+no home planet and no stored planet status.
+
 ### Sternwarte effect shown in two parts
 
-- **Status:** idea
+- **Status:** done (2026-12-18)
 - **Source:** found during the fork review, 2026-12-18
 - **Area:** `ingest/parsers/building_info.py`
 
@@ -422,7 +405,33 @@ next line. The parser keeps both as separate effects ("Sichtweite", "+4 Systeme 
 Richtung …"); it should read "Sichtweite: +4 Systeme in jede Richtung innerhalb derselben
 Galaxie", like the other labelled effects. Bump the parser version.
 
-## Done
+Done (2026-12-18): label "Sichtweite" in the buildings parser (version 4).
+
+### Sorting and age colours in the economy overview
+
+- **Status:** done (2026-12-18)
+- **Source:** fork github.com/Frighty91/iudb (2026-12-17); maintainer, 2026-12-18
+- **Area:** `economy` (overview)
+
+Sort the overview by member, by any resource (production per hour), by research points or by
+"Stand". Colour the "Stand" of each planet by age (e.g. up to 2 days green, up to 4 yellow,
+older red) so outdated numbers stand out.
+
+Done (2026-12-18): sorting by member, resource (production per hour), FP/h or "Stand" (oldest
+first), reversed by a second click; a flat planet list when not sorted by member. "Stand" is
+coloured with the age filter and limits of 2 and 4 days.
+
+### Net balance in the transfer ranking
+
+- **Status:** done (2026-12-18)
+- **Source:** fork github.com/Frighty91/iudb (2026-12-17); maintainer, 2026-12-18
+- **Area:** `logistics` (transfer page)
+
+Besides "gesendet" and "empfangen", a ranking by balance: points sent minus points received
+per member (with the same resource weights), so it shows who gives more than they get.
+
+Done (2026-12-18): section "Bilanz" on the transfer page; transports between one's own planets
+cancel out.
 
 ### Planets without a geo scan
 

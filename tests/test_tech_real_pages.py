@@ -46,6 +46,10 @@ def test_building_page_all_entries():
     assert mine["owned"] is True
     assert mine["requires_known"] is False
     assert by_name["Universität"].data["attributes"]["limit"] == 1
+    assert by_name["Sternwarte"].data["effects"] == [
+        "Sichtweite: +4 Systeme in jede Richtung innerhalb derselben Galaxie",
+        "Betriebskosten: −15 Energie/h",
+    ]
     assert by_name["Universität"].data["category"] == "Forschung & Technologie"
     assert by_name["Hilfskiste Eisen"].data["attributes"]["free"] is True
     # level building from level 1 on: list costs only apply to the next level

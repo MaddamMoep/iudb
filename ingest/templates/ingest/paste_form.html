@@ -2,6 +2,7 @@
 {% block title %}Einfügen · {% endblock %}
 {% block content %}
 <h2>Bericht einfügen</h2>
+{% include "ingest/_planet_hint.html" %}
 <form method="post" enctype="multipart/form-data">{% csrf_token %}
   {{ form.non_field_errors }}
   {{ form.text.errors }}

@@ -55,8 +55,9 @@ The user interface is in German, like the game. Code, comments and documentation
   everything is claimed, or when the provider closes or withdraws it.
 - **Economy:** every pasted game page updates the stock and production per hour of the planet
   that was active while copying (sidebar "Planetenstatus"): overview per member and colony
-  with totals and nearly full storage marked. Pasted transport reports give transfer
-  rankings (who sent and received what; points weighted per resource in the settings), mark
+  with totals and nearly full storage marked, sortable by resource, research points and age.
+  Pasted transport reports give transfer rankings (who sent and received what, and the balance
+  of both; points weighted per resource in the settings), mark
   matching offer claims as sent and are booked automatically on a matching open order.
   The pasted alliance treasury page shows the balance, the alliance tax, deposits and
   withdrawals per member and each member's tax statement.

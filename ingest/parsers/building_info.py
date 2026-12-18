@@ -36,6 +36,7 @@ LABELS = {
     "produktion": "production",
     "bringt": "brings",
     "forschungsbonus": "research_bonus",
+    "sichtweite": "vision",
     "wohnplätze": "housing",
     "betriebskosten": "upkeep",
     "verbrauch": "consumption",
@@ -60,6 +61,7 @@ EFFECT_SECTIONS = [
     ("production", ""),
     ("brings", "Bringt: "),
     ("research_bonus", ""),
+    ("vision", "Sichtweite: "),
     ("housing", "Wohnplätze: "),
     ("upkeep", "Betriebskosten: "),
     ("consumption", "Verbrauch: "),
@@ -197,7 +199,7 @@ def _parse_building(name: str, category: str, lines: list[str]) -> ParsedRecord:
 class BuildingInfoParser(Parser):
     key = "building_info"
     label = "Gebäude (Liste oder aufgeklappt)"
-    version = 3  # 3: list costs always observed (they contain personal bonuses)
+    version = 4  # 3: list costs always observed (they contain personal bonuses); 4: "Sichtweite" effect
 
     def recognize(self, text: str) -> float:
         starts = len(re.findall(r"^\W*(?:Ausblenden|Einblenden)\s*$", text, re.MULTILINE))

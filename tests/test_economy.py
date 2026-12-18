@@ -135,6 +135,20 @@ def test_compact_sidebar_without_known_planet_asks_for_home_planet(member):
     assert PlanetStatus.objects.count() == 0
 
 
+def test_paste_page_asks_for_a_planet_until_one_is_known(member, member_client):
+    hint = "iudb kennt noch keinen deiner Planeten"
+    assert hint in member_client.get(reverse("paste_new")).content.decode()
+    response = member_client.post(reverse("paste_new"), {"text": fixture_text(COMPACT)})
+    assert hint in response.content.decode()  # the sidebar could not be assigned
+    member.home_planet = "3:42:3"
+    member.save()
+    assert hint not in member_client.get(reverse("paste_new")).content.decode()
+    member.home_planet = ""
+    member.save()
+    submit(fixture_text(OVERVIEW), member)  # old layout: planet known from the sidebar
+    assert hint not in member_client.get(reverse("paste_new")).content.decode()
+
+
 def backdate_all(days):
     """Move every stored snapshot back in time, so the next paste is newer."""
     PlanetStatus.objects.update(seen_at=timezone.now() - timedelta(days=days))
@@ -158,6 +172,35 @@ def test_economy_overview(member_client, member):
     submit(fixture_text(OVERVIEW), member)
     content = member_client.get(reverse("economy_overview")).content.decode()
     assert "3:42:3" in content and "Eisen" in content and "7.163" in content and "+330,0/h" in content
+
+
+def overview_rows(client, sort=""):
+    response = client.get(reverse("economy_overview"), {"sort": sort} if sort else {})
+    return [row["status"] for member in response.context["members"] for row in member["rows"]]
+
+
+def test_economy_overview_sorting(member_client, member, make_user):
+    submit(fixture_text(OVERVIEW), member)  # 3:42:3, Eisen +330/h
+    other = make_user("zweiter")
+    submit(fixture_text(OWN_SYSTEM), other)  # 3:42:8, newer
+    rates = {s.coords: s.resources["eisen"]["per_hour"] for s in PlanetStatus.objects.all()}
+    by_rate = sorted(rates, key=rates.get, reverse=True)
+    assert [s.coords for s in overview_rows(member_client, "eisen")] == by_rate
+    assert [s.coords for s in overview_rows(member_client, "-eisen")] == by_rate[::-1]
+    assert [s.coords for s in overview_rows(member_client, "stand")] == ["3:42:3", "3:42:8"]  # oldest first
+    assert [s.user for s in overview_rows(member_client)] == [member, other]  # members A-Z
+    assert [s.user for s in overview_rows(member_client, "unsinn")] == [member, other]
+    content = member_client.get(reverse("economy_overview"), {"sort": "eisen"}).content.decode()
+    assert 'href="?sort=-eisen" class="sort-active"' in content  # second click reverses
+
+
+def test_economy_overview_colours_the_age_of_a_snapshot(member_client, member):
+    submit(fixture_text(OVERVIEW), member)
+    assert 'class="age-fresh"' in member_client.get(reverse("economy_overview")).content.decode()
+    PlanetStatus.objects.update(seen_at=timezone.now() - timedelta(days=3))
+    assert 'class="age-medium"' in member_client.get(reverse("economy_overview")).content.decode()
+    PlanetStatus.objects.update(seen_at=timezone.now() - timedelta(days=5))
+    assert 'class="age-old"' in member_client.get(reverse("economy_overview")).content.decode()
 
 
 def test_fp_per_hour_is_global_not_summed(member_client, member):
@@ -321,3 +364,24 @@ def test_transfer_ranking_weights_resources(member_client, make_user):
     site.save()
     senders = member_client.get(reverse("transfer_list"), {"period": "all"}).context["senders"]
     assert [name for name, _, _ in senders] == ["SpielerC", "SpielerA"]  # Eisen counts 1 when unnamed
+
+
+def test_transfer_balance(member_client, make_user):
+    """Balance = sent minus received, in points and per resource; own transports cancel out."""
+    make_user("SpielerA"), make_user("SpielerB")
+    text = fixture_text(TRANSPORT)
+    submit(text, make_user("dritter"))  # SpielerA → SpielerB: 1000 Chemie
+    back = text.replace("SpielerA", "SpielerX").replace("SpielerB", "SpielerA").replace("SpielerX", "SpielerB")
+    submit(back.replace("Chemische Elemente\t1.000", "Eisen\t400"), make_user("vierter"))  # B → A: 400 Eisen
+    own = text.replace("SpielerB", "SpielerA").replace("Chemische Elemente\t1.000", "Eisen\t9.000")
+    submit(own, make_user("fuenfter"))  # SpielerA → SpielerA: between own planets
+    site = SiteSettings.load()
+    site.transfer_weights = "Eisen = 1\nChemie = 3"
+    site.save()
+    response = member_client.get(reverse("transfer_list"), {"period": "all"})
+    columns, balances = response.context["balance_columns"], response.context["balances"]
+    rows = {name: (dict(zip(columns, values, strict=True)), points) for name, values, points in balances}
+    assert [name for name, _, _ in balances] == ["SpielerA", "SpielerB"]
+    assert rows["SpielerA"] == ({"Eisen": -400, "Chemie": 1000}, 2600)
+    assert rows["SpielerB"] == ({"Eisen": 400, "Chemie": -1000}, -2600)
+    assert "+2.600" in response.content.decode() and "Bilanz" in response.content.decode()

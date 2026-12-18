@@ -10,7 +10,14 @@ from accounts.permissions import admin_required, submit_required
 from .forms import PasteForm
 from .models import Paste
 from .parsers.base import all_parsers
+from .parsers.util import parse_coords
 from .services import process, submit
+
+
+def _needs_planet_hint(user) -> bool:
+    """True if iudb knows no planet of the member: no home planet in the profile and no stored
+    planet status. The compact sidebar of the game names no planet, so its data would be skipped."""
+    return not parse_coords(user.home_planet) and not user.planet_statuses.exists()
 
 
 @submit_required
@@ -28,8 +35,10 @@ def paste_new(request):
                     "paste.submitted",
                     f"Text #{result.paste.pk} {how}: {result.paste.parser_key or 'nicht erkannt'}"[:250],
                 )
-        return render(request, "ingest/result.html", {"results": results})
-    return render(request, "ingest/paste_form.html", {"form": form, "parsers": all_parsers()})
+        context = {"results": results, "planet_hint": _needs_planet_hint(request.user)}
+        return render(request, "ingest/result.html", context)
+    context = {"form": form, "parsers": all_parsers(), "planet_hint": _needs_planet_hint(request.user)}
+    return render(request, "ingest/paste_form.html", context)
 
 
 def paste_list(request):

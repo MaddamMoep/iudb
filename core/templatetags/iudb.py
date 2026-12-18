@@ -10,15 +10,22 @@ register = template.Library()
 
 
 @register.filter
-def age_class(dt):
-    """CSS class by report age: fresh / medium / old (as in the old iwdb)."""
+def age_class(dt, limits=""):
+    """CSS class by report age: fresh / medium / old (as in the old iwdb).
+
+    The limits are the scan settings; ``limits`` like "2,4" sets other ones in days (fresh up to
+    2 days, old from 4), e.g. for resource stocks, which age faster than geo scans."""
     if not dt:
         return "age-unknown"
-    settings_obj = SiteSettings.load()
+    if limits:
+        fresh, old = (float(part) for part in str(limits).split(","))
+    else:
+        settings_obj = SiteSettings.load()
+        fresh, old = settings_obj.scan_fresh_days, settings_obj.scan_old_days
     days = (timezone.now() - dt).total_seconds() / 86400
-    if days <= settings_obj.scan_fresh_days:
+    if days <= fresh:
         return "age-fresh"
-    if days >= settings_obj.scan_old_days:
+    if days >= old:
         return "age-old"
     return "age-medium"
 

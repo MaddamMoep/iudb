@@ -1,0 +1,4 @@
+{% comment %}Shown when iudb knows no planet of the member: the sidebar of the game names none since about 2026-12-11.{% endcomment %}{% if planet_hint %}
+<article class="flash flash-warning">iudb kennt noch keinen deiner Planeten. Die Seitenleiste des Spiels nennt den aktiven Planeten nicht mehr, deshalb können Rohstoffe und Produktion nicht zugeordnet werden.
+  Trag deinen <a href="{% url 'profile' %}">Heimatplaneten im Profil</a> ein oder füge die Wirtschaftsseite deines Planeten ein (Planetenverwaltung → Wirtschaft).</article>
+{% endif %}
