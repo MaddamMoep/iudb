@@ -15,6 +15,7 @@
 </nav>
 <p class="muted"><small>Die Ranglisten sind nach Punkten sortiert: gelieferte Menge × Wertigkeit der Ressource
   ({% for name, factor in weights %}{{ name }} {{ factor }}{% if not forloop.last %} · {% endif %}{% empty %}alle 1{% endfor %}; andere Ressourcen 1).
+  Transporte zwischen eigenen Planeten zählen nicht mit, sie stehen nur unter „Letzte Transporte“.
   {% if user.is_alliance_admin %}<a href="{% url 'site_settings' %}">Wertigkeit ändern</a>{% endif %}</small></p>
 <div class="grid">
   <section><h4>Geliefert von</h4>{% include "logistics/_transfer_pivot.html" with heading="Absender" columns=sender_columns rows=senders %}</section>
@@ -22,7 +23,7 @@
 </div>
 <section>
   <h4>Bilanz</h4>
-  <p class="muted"><small>Geliefert minus erhalten, in Punkten und je Ressource: Wer oben steht, gibt mehr, als er bekommt. Transporte zwischen eigenen Planeten heben sich auf.</small></p>
+  <p class="muted"><small>Geliefert minus erhalten, in Punkten und je Ressource: Wer oben steht, gibt mehr, als er bekommt.</small></p>
   {% include "logistics/_transfer_pivot.html" with heading="Spieler" columns=balance_columns rows=balances signed=True %}
 </section>
 <h4>Letzte Transporte</h4>

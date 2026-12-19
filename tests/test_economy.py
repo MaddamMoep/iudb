@@ -381,7 +381,7 @@ def test_transfer_ranking_weights_resources(member_client, make_user):
 
 
 def test_transfer_balance(member_client, make_user):
-    """Balance = sent minus received, in points and per resource; own transports cancel out."""
+    """Balance = sent minus received, in points and per resource; own transports do not count."""
     make_user("SpielerA"), make_user("SpielerB")
     text = fixture_text(TRANSPORT)
     submit(text, make_user("dritter"))  # SpielerA → SpielerB: 1000 Chemie
@@ -399,3 +399,18 @@ def test_transfer_balance(member_client, make_user):
     assert rows["SpielerA"] == ({"Eisen": -400, "Chemie": 1000}, 2600)
     assert rows["SpielerB"] == ({"Eisen": 400, "Chemie": -1000}, -2600)
     assert "+2.600" in response.content.decode() and "Bilanz" in response.content.decode()
+
+
+def test_own_transports_do_not_count_in_rankings(member_client, make_user):
+    """Transports between one's own planets are listed but left out of all three rankings."""
+    make_user("SpielerA"), make_user("SpielerB")
+    text = fixture_text(TRANSPORT)
+    submit(text, make_user("dritter"))  # SpielerA → SpielerB: 1000 Chemie
+    own = text.replace("SpielerB", "SpielerA").replace("Chemische Elemente\t1.000", "Eisen\t9.000")
+    submit(own, make_user("vierter"))  # SpielerA → SpielerA: 9000 Eisen
+    response = member_client.get(reverse("transfer_list"), {"period": "all"})
+    assert response.context["sender_columns"] == ["Chemie"]
+    assert [(name, values) for name, values, _ in response.context["senders"]] == [("SpielerA", [1000])]
+    assert [(name, values) for name, values, _ in response.context["receivers"]] == [("SpielerB", [1000])]
+    assert "Eisen" not in response.context["balance_columns"]
+    assert len(response.context["recent"]) == 2

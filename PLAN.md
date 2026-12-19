@@ -463,6 +463,9 @@ per member (with the same resource weights), so it shows who gives more than the
 Done (2026-12-18): section "Bilanz" on the transfer page; transports between one's own planets
 cancel out.
 
+Changed (2026-12-19): transports between one's own planets no longer count in any of the three
+rankings ("Geliefert von", "Erhalten von", "Bilanz"); they are still listed under "Letzte Transporte".
+
 ### Planets without a geo scan
 
 - **Status:** done (2026-12-17)

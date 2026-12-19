@@ -3,7 +3,7 @@ from datetime import timedelta
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Prefetch, Q, Sum
+from django.db.models import F, Prefetch, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -508,15 +508,14 @@ def _pivot(items, name_field, weights):
     rows = [
         (name, [values.get(pk, 0) for pk in ordered], round(sum(v * factors[pk] for pk, v in values.items())))
         for name, values in sums.items()
-        if any(values.values())  # a balance of zero (only transports between own planets) is left out
+        if any(values.values())  # a balance of zero is left out
     ]
     rows.sort(key=lambda row: (-row[2], row[0].lower()))
     return [columns[pk][1] for pk in ordered], rows
 
 
 def _balance_items(items):
-    """Amounts per player and resource for the balance: plus for the sender, minus for the
-    receiver. A transport between one's own planets cancels out."""
+    """Amounts per player and resource for the balance: plus for the sender, minus for the receiver."""
     fields = ("resource", "resource__order", "resource__name", "resource__key")
     for item in (
         items.values("transfer__sender_name", "transfer__receiver_name", *fields)
@@ -534,7 +533,8 @@ def transfer_list(request):
     if period not in dict(TRANSFER_PERIODS):
         period = "30"
     transfers = Transfer.objects.all()
-    items = TransferItem.objects.filter(delivered__gt=0)
+    # Transports between one's own planets stay in the list but do not count in the rankings.
+    items = TransferItem.objects.filter(delivered__gt=0).exclude(transfer__sender_name=F("transfer__receiver_name"))
     if period != "all":
         since = timezone.now() - timedelta(days=int(period))
         transfers = transfers.filter(sent_at__gte=since)
