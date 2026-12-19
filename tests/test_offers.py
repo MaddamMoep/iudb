@@ -108,9 +108,19 @@ def test_claim_cannot_exceed_and_not_own_offer(member_client, taker, offer):
     assert "Annehmen</h4>" not in member_client.get(offer.get_absolute_url()).content.decode()
 
 
+def test_list_leads_to_the_claim_form(member_client, taker, offer):
+    """Members other than the provider get an "annehmen" button; the items link to the offer, not the tech tree."""
+    claim_link = f'href="{offer.get_absolute_url()}#annehmen"'
+    body = taker.get(reverse("offer_list")).content.decode()
+    assert claim_link in body and 'href="/techtree/systrans' not in body
+    assert 'id="annehmen"' in taker.get(offer.get_absolute_url()).content.decode()
+    assert claim_link not in member_client.get(reverse("offer_list")).content.decode()  # own offer
+
+
 def test_guest_can_read_but_not_claim(client, guest, offer):
     client.force_login(guest)
     assert client.get(reverse("offer_list")).status_code == 200
+    assert "#annehmen" not in client.get(reverse("offer_list")).content.decode()
     assert "Annehmen</h4>" not in client.get(offer.get_absolute_url()).content.decode()
     assert client.get(reverse("offer_create")).status_code == 403
     assert claim(client, offer, Eisen=10).status_code == 403

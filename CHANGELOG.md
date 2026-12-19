@@ -8,6 +8,12 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ## [Unreleased]
 
+### Fixed
+
+- Offers list: members could not find how to claim an offer. Each open offer now has an
+  "annehmen" button that jumps to the claim form, and the items link to the offer instead of the
+  tech tree.
+
 ## [0.3.0] - 2026-12-18
 
 ### Updating from 0.2.0

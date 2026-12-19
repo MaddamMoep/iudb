@@ -43,7 +43,7 @@
 </div>
 
 {% if claim_form %}
-<article>
+<article id="annehmen">
   <h4>Annehmen</h4>
   <p class="muted"><small>Trage ein, was du davon brauchst und an welchen Planeten es gehen soll. {{ offer.provider }} verschickt es im Spiel.</small></p>
   <form method="post" action="{% url 'offer_claim' offer.pk %}">{% csrf_token %}

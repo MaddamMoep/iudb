@@ -296,6 +296,8 @@ def offer_list(request):
     if mine:
         offers = offers.filter(Q(provider=request.user) | Q(lines__claims__claimer=request.user)).distinct()
     page = Paginator(offers, 50).get_page(request.GET.get("page"))
+    for offer in page:
+        offer.claimable = offer.can_claim(request.user)
     context = {"form": form, "page": page, "status": status, "mine": mine}
     return render(request, "logistics/offer_list.html", context)
 

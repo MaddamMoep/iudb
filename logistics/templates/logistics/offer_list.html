@@ -15,19 +15,20 @@
 {% if user.can_submit %}<p><a href="{% url 'offer_create' %}" role="button">Neues Angebot</a></p>{% endif %}
 <div class="overflow-auto">
 <table class="striped">
-  <thead><tr><th>#</th><th>Anbieter</th><th>Start</th><th>Posten</th><th>Notiz</th><th>Erstellt</th>{% if status != "open" %}<th>Status</th>{% endif %}</tr></thead>
+  <thead><tr><th>#</th><th>Anbieter</th><th>Start</th><th>Posten</th><th>Notiz</th><th>Erstellt</th>{% if status != "open" %}<th>Status</th>{% endif %}<th></th></tr></thead>
   <tbody>
   {% for offer in page %}
     <tr>
       <td><a href="{{ offer.get_absolute_url }}">#{{ offer.pk }}</a></td>
       <td>{{ offer.provider }}</td>
       <td><a href="{% url 'system_detail' offer.galaxy offer.system %}">{{ offer.coords }}</a></td>
-      <td>{% include "logistics/_offer_lines.html" with lines=offer.lines.all %}</td>
+      <td>{% include "logistics/_offer_lines.html" with lines=offer.lines.all url=offer.get_absolute_url %}</td>
       <td><small>{{ offer.note|truncatechars:80 }}</small></td>
       <td>{{ offer.created_at|date:"d.m. H:i" }}</td>
       {% if status != "open" %}<td>{{ offer.get_status_display }}</td>{% endif %}
+      <td>{% if offer.claimable %}<a href="{{ offer.get_absolute_url }}#annehmen" role="button">annehmen</a>{% else %}<a href="{{ offer.get_absolute_url }}">Details</a>{% endif %}</td>
     </tr>
-  {% empty %}<tr><td colspan="7" class="muted">Keine Angebote.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="8" class="muted">Keine Angebote.</td></tr>{% endfor %}
   </tbody>
 </table>
 </div>
