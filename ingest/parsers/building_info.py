@@ -14,7 +14,9 @@ Two variants (as of 2026-12-09):
 Stored requirements are only replaced when the text contains requirements
 (``requires_known``). Player-specific lines such as "Es fehlt:" or "Bauplätze belegt" are
 dropped; "Vorhanden"/"Stufe" is only used to mark the building as owned for the submitting
-member.
+member. The page counts the active planet only, so 0 removes no mark: a member with several
+planets would otherwise lose the buildings of their other planets (copy of a colony,
+2026-12-19). The building JSON (``globalCount``, all planets) still removes marks.
 """
 
 from __future__ import annotations
@@ -121,11 +123,11 @@ def _parse_building(name: str, category: str, lines: list[str]) -> ParsedRecord:
     if level_match:
         current_level = int(level_match.group(1))
         attributes["max_level"] = int(level_match.group(2))
-        owned = current_level > 0
+        owned = current_level > 0 or None
     if sections.get("owned"):
         count = parse_int(sections["owned"][0])
         if count is not None:
-            owned = count > 0
+            owned = count > 0 or None
     limit = LIMIT_RE.search(" ".join(lines))
     if limit:
         attributes["limit"] = int(limit.group(1))
@@ -199,7 +201,9 @@ def _parse_building(name: str, category: str, lines: list[str]) -> ParsedRecord:
 class BuildingInfoParser(Parser):
     key = "building_info"
     label = "Gebäude (Liste oder aufgeklappt)"
-    version = 4  # 3: list costs always observed (they contain personal bonuses); 4: "Sichtweite" effect
+    # 3: list costs always observed (they contain personal bonuses); 4: "Sichtweite" effect;
+    # 5: "Vorhanden: 0" removes no owned mark (the page counts the active planet only)
+    version = 5
 
     def recognize(self, text: str) -> float:
         starts = len(re.findall(r"^\W*(?:Ausblenden|Einblenden)\s*$", text, re.MULTILINE))

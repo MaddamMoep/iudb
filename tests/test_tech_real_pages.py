@@ -99,6 +99,18 @@ def test_owned_flags_from_overview_and_building_list(member):
 
 
 @pytest.mark.django_db
+def test_building_page_of_a_colony_keeps_the_marks_of_other_planets(member):
+    # The page counts the active planet only: a colony without a Universität must not remove
+    # the mark of the home planet's Universität.
+    submit(fixture_text(BUILDINGS), member)
+    colony = fixture_text(BUILDINGS).replace("Vorhanden:\n1\n", "Vorhanden:\n0\n")
+    assert BuildingInfoParser().parse(colony).records[0].data["owned"] is None
+    submit(colony, member)
+    owned = set(OwnedTech.objects.filter(user=member).values_list("item__name", flat=True))
+    assert {"Universität", "kleine Eisenmine"} <= owned
+
+
+@pytest.mark.django_db
 def test_old_overview_does_not_undo_newer_mark(member):
     from datetime import timedelta
 

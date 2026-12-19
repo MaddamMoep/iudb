@@ -148,11 +148,13 @@ Open:
   2026-12-18 (`shipyard`, and `ship_info` version 2 with an opened ship; shown on "Schiffe der
   Mitglieder"). Open: how waiting ships and orders on other planets look (assumed: the page
   lists the orders of all planets, so a newer page replaces all orders of the member; check
-  with a member who has several planets). The shipyard slots of the JSON (`yards`) are stored
+  with a member who has several planets; a copy of 2026-12-19 with two planets only had a
+  shipyard on the home planet, so it does not settle this). The shipyard slots of the JSON (`yards`) are stored
   and shown as "Werftplätze" since 2026-12-18 (`api_shipyard` version 2); the JSON names the
   planet by id and name only, so the slots are not linked to coordinates.
 - Solar system JSON: the text label for colonies other than the home world is assumed to be
-  "Kolonie"; check against a system view with a colony.
+  "Kolonie". The text view of a system with a colony shows "Kolonie" (2026-12-19); the JSON
+  with a colony is not seen yet.
 - Done 2026-12-13: summary page "Techtree-Änderungen" (`/techtree/aenderungen/`) lists the
   `TechItemRevision` entries grouped by pasted text, newest first, with readable lines
   (costs per resource, added/removed requirements); texts that only created items are hidden
@@ -603,7 +605,10 @@ Open:
 - Only one copy is known: own home planet, transporters, two outgoing geo surveys. Not seen
   yet: return flights, transports with cargo, attacks, ships stationed at foreign planets, a
   member with several planets. Whether "Aktive Flotten" lists the flights of all planets or of
-  the shown planet only is unknown; flights are replaced per origin planet.
+  the shown planet only is unknown; flights are replaced per origin planet. A copy with the
+  colony active (2026-12-19) lists a transport from the home planet to the colony, so the list
+  is at least not limited to flights starting at the shown planet. Still open with two flights
+  that do not touch the shown planet.
 - A survey mark stays until the arrival time, even if the flight is recalled; a newer copy of
   the fleet page removes it.
 
@@ -765,7 +770,8 @@ Production and resources come from the sidebar "PLANETENSTATUS" that almost ever
 contains: stock, production per hour, storage and bunker of the active planet, stored per
 paste for the submitter (`PlanetStatus`, newest snapshot per planet flagged). The page
 "Wirtschaft" lists members and colonies with totals per member and for the alliance, and marks
-storage that is at least 90 % full. Transport reports become `Transfer` records (one per
+storage that is at least 90 % full. A member with several planets is one summary row (sums,
+oldest snapshot) that opens the planet rows (user, 2026-12-19). Transport reports become `Transfer` records (one per
 transport, even if both sides paste it); the page "Transfers" sums what each player sent and
 received per resource for 7/30/90 days or all time. A transport to the receiver's only open
 order at the target planet is booked there as a delivery (once per transport; capped at the
@@ -777,8 +783,10 @@ default, configurable in the site settings ("Gäste sehen Wirtschaftsdaten").
 Open:
 
 - The sidebar shows only the active planet. Colonies stay outdated until a member copies a
-  page with that colony active. The game's page "Wirtschaft → Produktion & Verbrauch" may show
-  all planets at once; a copy of it would allow a dedicated parser.
+  page with that colony active. The game's page "Wirtschaft → Produktion & Verbrauch" shows the
+  active planet only ("Gesamtwirtschaft aller Kolonien folgt später.", copy of 2026-12-19), so
+  no dedicated parser for now. The shipyard JSON lists all planets with their current stock
+  (`planets[].resources`, no rates); a possible source for colonies that were not active.
 - The owner of a snapshot is the member who pasted it. Pasting someone else's page would file
   it under the wrong member.
 - Only resource cargo is known. A transport report with ships has no copy yet; its rows would

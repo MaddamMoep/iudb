@@ -66,11 +66,29 @@
     });
   }
 
+  // Collapsible row groups (e.g. a member's planets in the economy overview): the button toggles
+  // the class "collapsed" on the element it names. Groups start collapsed; without JavaScript the
+  // button stays hidden and all rows are shown.
+  function initGroupToggles() {
+    document.querySelectorAll("[data-toggle-group]").forEach((button) => {
+      const group = document.getElementById(button.dataset.toggleGroup);
+      if (!group) return;
+      const setOpen = (open) => {
+        group.classList.toggle("collapsed", !open);
+        button.setAttribute("aria-expanded", String(open));
+      };
+      button.hidden = false;
+      setOpen(false);
+      button.addEventListener("click", () => setOpen(group.classList.contains("collapsed")));
+    });
+  }
+
   function init() {
     initNav();
     initFilterPanels();
     initClipboardButtons();
     initAddRowButtons();
+    initGroupToggles();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

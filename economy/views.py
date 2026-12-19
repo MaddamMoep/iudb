@@ -58,6 +58,25 @@ def _sort_value(status, key: str, fp_rates: dict):
     return (status.resources.get(key) or {}).get("per_hour")
 
 
+def _member_group(user, planets, columns, row, fp_rates) -> dict:
+    """One member in the grouped overview. With several planets the template shows a summary
+    row (sums, oldest snapshot, FP/h, full storage on any planet) that opens the planet rows."""
+    if len(planets) == 1:
+        return {"user": user, "rows": [row(planets[0])], "totals": []}
+    rows = [row(status, first=False) for status in planets]
+    totals = _sum(planets, columns)
+    for index, item in enumerate(totals):
+        # a nearly full storage stays visible while the planet rows are closed
+        item["full"] = any(r["cells"][index] and r["cells"][index]["full"] for r in rows)
+    return {
+        "user": user,
+        "rows": rows,
+        "totals": totals,
+        "oldest": min(status.seen_at for status in planets),
+        "fp_per_hour": fp_rates[user.pk],
+    }
+
+
 @economy_required
 def overview(request):
     statuses = list(
@@ -92,9 +111,7 @@ def overview(request):
     members = []
     if key == "mitglied":
         for user in sorted(by_user, key=lambda user: user.username.lower(), reverse=reverse):
-            planets = by_user[user]
-            rows = [row(status, first=index == 0) for index, status in enumerate(planets)]
-            members.append({"user": user, "rows": rows, "totals": _sum(planets, columns) if len(planets) > 1 else []})
+            members.append(_member_group(user, by_user[user], columns, row, fp_rates))
     else:
         values = {status.pk: _sort_value(status, key, fp_rates) for status in statuses}
         known = [status for status in statuses if values[status.pk] is not None]

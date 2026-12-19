@@ -8,8 +8,17 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ## [Unreleased]
 
+### Changed
+
+- Economy overview: a member with several planets is shown as one summary row (sums, oldest
+  snapshot, FP/h); the ▸ button opens the planet rows. Without JavaScript all rows stay visible.
+
 ### Fixed
 
+- Buildings page: "Vorhanden: 0" no longer removes a building from the member's owned items.
+  The page counts the active planet only, so a copy from a colony removed the buildings of the
+  home planet (parser version 5). Marks lost that way come back with the next building JSON or
+  a copy of the buildings page of the planet that has them.
 - Offers list: members could not find how to claim an offer. Each open offer now has an
   "annehmen" button that jumps to the claim form, and the items link to the offer instead of the
   tech tree.

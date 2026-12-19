@@ -213,6 +213,20 @@ def test_fp_per_hour_is_global_not_summed(member_client, member):
     assert response.context["fp_total"] == newest == PlanetStatus.research_rate(member)
 
 
+def test_member_with_several_planets_gets_a_collapsible_summary(member_client, member):
+    submit(fixture_text(OVERVIEW), member)  # 3:42:3
+    submit(fixture_text(OWN_SYSTEM), member)  # 3:42:8
+    response = member_client.get(reverse("economy_overview"))
+    (group,) = response.context["members"]
+    assert len(group["rows"]) == 2 and not any(row["first"] for row in group["rows"])
+    iron = [column for column, _ in response.context["columns"]].index("eisen")
+    assert group["totals"][iron]["amount"] == sum(s.resources["eisen"]["amount"] for s in PlanetStatus.objects.all())
+    assert group["oldest"] == min(s.seen_at for s in PlanetStatus.objects.all())
+    content = response.content.decode()
+    assert f'data-toggle-group="planets-{member.pk}"' in content and 'class="member-planet"' in content
+    assert "2 Planeten" in content
+
+
 def test_guests_need_the_site_setting(client, guest):
     client.force_login(guest)
     assert client.get(reverse("economy_overview")).status_code == 403

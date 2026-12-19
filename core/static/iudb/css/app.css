@@ -432,7 +432,11 @@ button.add-row { width: auto; margin-top: .5rem; padding: .25rem .8rem; font-siz
 /* economy */
 .table-scroll { overflow-x: auto; }
 table.economy td, table.economy th { white-space: nowrap; }
-table.economy tr.subtotal td { border-top: 1px solid var(--pico-muted-border-color); }
+table.economy tr.member-summary td { border-top: 1px solid var(--pico-muted-border-color); font-weight: 600; }
+table.economy tr.member-planet td:first-child { padding-left: 2rem; }
+table.economy tbody.member-group.collapsed tr.member-planet { display: none; }
+.group-toggle { padding: 0 .4rem; margin: 0; width: auto; font-size: .8rem; line-height: 1.4; }
+.group-toggle[aria-expanded="true"] { transform: rotate(90deg); }
 td.storage-full { color: var(--dip-war); font-weight: 600; }
 
 /* tech tree changes */

@@ -9,7 +9,7 @@
     <a href="{% url 'treasury' %}">Allianzkasse</a>
   </nav>
 </div>
-<p class="muted"><small>Bestand und Produktion pro Stunde aus der Seitenleiste „Planetenstatus“: Jede eingefügte Spielseite aktualisiert den Planeten, der beim Kopieren aktiv war. Rot markiert: Lager zu mindestens 90&nbsp;% voll. „Stand“ ist grün bis 2 Tage, gelb bis 4 Tage, danach rot. Ein Klick auf eine Spalte sortiert nach ihr (Rohstoffe nach Produktion pro Stunde), ein zweiter Klick dreht die Reihenfolge um.</small></p>
+<p class="muted"><small>Bestand und Produktion pro Stunde aus der Seitenleiste „Planetenstatus“: Jede eingefügte Spielseite aktualisiert den Planeten, der beim Kopieren aktiv war. Mitglieder mit mehreren Planeten stehen als Summenzeile da; ▸ klappt die Planeten auf. Rot markiert: Lager zu mindestens 90&nbsp;% voll. „Stand“ ist grün bis 2 Tage, gelb bis 4 Tage, danach rot. Ein Klick auf eine Spalte sortiert nach ihr (Rohstoffe nach Produktion pro Stunde), ein zweiter Klick dreht die Reihenfolge um.</small></p>
 {% if not members %}
 <p class="muted">Noch keine Daten. Füge eine beliebige Spielseite ein, dann erscheint hier dein aktiver Planet.</p>
 {% else %}
@@ -23,10 +23,18 @@
       <th class="num"><a href="?sort={{ sort_links.fp }}"{% if sort == "fp" %} class="sort-active"{% endif %} title="Forschungspunkte pro Stunde des Spielers (gilt für alle Planeten)">FP/h</a></th>
     </tr>
   </thead>
-  <tbody>
   {% for member in members %}
+  <tbody{% if member.totals %} class="member-group" id="planets-{{ member.user.pk }}"{% endif %}>
+    {% if member.totals %}
+    <tr class="member-summary">
+      <td><button type="button" class="group-toggle" data-toggle-group="planets-{{ member.user.pk }}" aria-expanded="true" title="Planeten ein-/ausblenden" hidden>▸</button> <strong>{{ member.user }}</strong> <small class="muted">{{ member.rows|length }} Planeten</small></td>
+      <td class="{{ member.oldest|age_class:"2,4" }}" title="Ältester Stand der Planeten"><small>{{ member.oldest|date:"d.m. H:i" }}</small></td>
+      {% for item in member.totals %}<td class="num{% if item.full %} storage-full{% endif %}"{% if item.full %} title="Lager auf mindestens einem Planeten fast voll"{% endif %}>{{ item.amount|de_number }}<br><small class="muted">{% if item.per_hour > 0 %}+{% endif %}{{ item.per_hour|de_number:1 }}/h</small></td>{% endfor %}
+      <td class="num">{{ member.fp_per_hour|de_number:1 }}</td>
+    </tr>
+    {% endif %}
     {% for row in member.rows %}
-    <tr>
+    <tr{% if member.totals %} class="member-planet"{% endif %}>
       <td>{% if row.first %}<strong>{{ member.user }}</strong> {% endif %}<a href="{% url 'system_detail' row.status.galaxy row.status.system %}">{{ row.status.coords }}</a> <small>{{ row.status.planet_name }}</small></td>
       <td class="{{ row.status.seen_at|age_class:"2,4" }}"><small>{{ row.status.seen_at|date:"d.m. H:i" }}</small></td>
       {% for cell in row.cells %}
@@ -37,15 +45,8 @@
       <td class="num">{% if row.first %}{{ row.fp_per_hour|de_number:1 }}{% endif %}</td>
     </tr>
     {% endfor %}
-    {% if member.totals %}
-    <tr class="subtotal">
-      <td colspan="2"><small>Summe {{ member.user }}</small></td>
-      {% for item in member.totals %}<td class="num">{{ item.amount|de_number }}<br><small class="muted">{{ item.per_hour|de_number:1 }}/h</small></td>{% endfor %}
-      <td></td>
-    </tr>
-    {% endif %}
-  {% endfor %}
   </tbody>
+  {% endfor %}
   <tfoot>
     <tr>
       <th colspan="2">Allianz ({{ planet_count }} Planeten)</th>
