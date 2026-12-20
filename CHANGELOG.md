@@ -8,6 +8,13 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ## [Unreleased]
 
+### Added
+
+- Ship transfer reports ("Schiffsübergabebericht"): pasted like a transport report, stored once
+  with the ships and the unloaded resources, and booked on ship claims and ship orders. In the
+  transfer rankings a ship counts with its build costs, but only when it settled an order or a
+  claim; other hand-overs are only listed. Needs a migration.
+
 ### Changed
 
 - Economy overview: a member with several planets is shown as one summary row (sums, oldest

@@ -2,9 +2,9 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from ingest.handlers import Outcome, handles
-from techtree.models import Resource
+from techtree.models import Resource, TechItem
 
-from .models import Delivery, Offer, OfferClaim, Order, Transfer, TransferItem
+from .models import Delivery, Offer, OfferClaim, Order, Transfer, TransferItem, TransferShip
 
 
 def _user(name: str):
@@ -15,8 +15,22 @@ def _coords(value) -> str:
     return "{}:{}:{}".format(*value)
 
 
+def _key(line) -> tuple[str, int]:
+    """Key of a resource or ship in the amounts a transfer carried."""
+    return ("ship", line.ship_id) if line.ship_id else ("resource", line.resource_id)
+
+
+def carried(transfer: Transfer) -> dict[tuple[str, int], int]:
+    """What a transfer handed over: delivered resources and ships of a known type."""
+    available = {("resource", item.resource_id): item.delivered for item in transfer.items.all()}
+    for ship in transfer.ships.filter(ship__isnull=False):
+        key = ("ship", ship.ship_id)
+        available[key] = available.get(key, 0) + ship.count
+    return available
+
+
 def match_transfer(transfer: Transfer) -> str:
-    """Book a transport on offer claims and orders it fulfils; returns a message suffix.
+    """Book a transport or ship hand-over on offer claims and orders it fulfils; returns a message suffix.
 
     Runs once per transfer (``matched_at``), so a booking a member deleted on purpose is not
     made again by ``reparse``. Claims come first: they name the sender as provider, so they are
@@ -28,11 +42,11 @@ def match_transfer(transfer: Transfer) -> str:
     transfer.save(update_fields=["matched_at"])
     if transfer.sender is None or transfer.receiver is None:
         return ""
-    available = {item.resource_id: item.delivered for item in transfer.items.all()}
+    available = carried(transfer)
     return match_claims(transfer, available) + match_orders(transfer, available)
 
 
-def match_claims(transfer: Transfer, available: dict[int, int]) -> str:
+def match_claims(transfer: Transfer, available: dict[tuple[str, int], int]) -> str:
     """Mark the receiver's unsent claims on the sender's offers for the target planet as sent,
     oldest first, if the transport carried their full quantity. Uses up ``available``."""
     galaxy, system, position = (int(part) for part in transfer.target.split(":"))
@@ -42,23 +56,22 @@ def match_claims(transfer: Transfer, available: dict[int, int]) -> str:
             sent_at__isnull=True,
             claimer=transfer.receiver,
             line__offer__provider=transfer.sender,
-            line__resource__isnull=False,
             galaxy=galaxy,
             system=system,
             position=position,
         )
         .exclude(line__offer__status=Offer.Status.CANCELLED)
-        .select_related("line__resource", "line__offer")
+        .select_related("line__resource", "line__ship", "line__offer")
         .order_by("created_at", "pk")
     )
     marked, offers = [], set()
     for claim in claims:
-        resource_id = claim.line.resource_id
-        if available.get(resource_id, 0) >= claim.quantity:
-            available[resource_id] -= claim.quantity
+        key = _key(claim.line)
+        if available.get(key, 0) >= claim.quantity:
+            available[key] -= claim.quantity
             claim.sent_at, claim.transfer = transfer.sent_at, transfer
             claim.save(update_fields=["sent_at", "transfer"])
-            marked.append(f"{claim.quantity} {claim.line.resource}")
+            marked.append(f"{claim.quantity} {claim.line.item}")
             offers.add(claim.line.offer_id)
     if not marked:
         return ""
@@ -66,7 +79,7 @@ def match_claims(transfer: Transfer, available: dict[int, int]) -> str:
     return f" Annahmen zu Angebot {numbers} als verschickt markiert: {', '.join(marked)}."
 
 
-def match_orders(transfer: Transfer, available: dict[int, int]) -> str:
+def match_orders(transfer: Transfer, available: dict[tuple[str, int], int]) -> str:
     """Book what is left of a transport as delivery to the receiver's open order at the target
     planet. Only an unambiguous match (exactly one open order) is booked."""
     galaxy, system, position = (int(part) for part in transfer.target.split(":"))
@@ -78,15 +91,14 @@ def match_orders(transfer: Transfer, available: dict[int, int]) -> str:
     if len(orders) != 1:
         return f" {len(orders)} offene Bestellungen passen, keine Lieferung gebucht." if orders else ""
     order = orders[0]
-    lines = {line.resource_id: line for line in order.lines.with_delivered().filter(resource__isnull=False)}
     booked = []
-    for item in transfer.items.select_related("resource"):
-        line = lines.get(item.resource_id)
-        quantity = min(available.get(item.resource_id, 0), line.remaining) if line else 0
+    for line in order.lines.with_delivered().select_related("resource", "ship"):
+        key = _key(line)
+        quantity = min(available.get(key, 0), line.remaining)
         if quantity > 0:
-            available[item.resource_id] -= quantity
+            available[key] -= quantity
             Delivery.objects.create(line=line, supplier=transfer.sender, quantity=quantity, transfer=transfer)
-            booked.append(f"{quantity} {item.resource}")
+            booked.append(f"{quantity} {line.item}")
     if not booked:
         return ""
     order.refresh_status()
@@ -125,8 +137,29 @@ def save_transport(record, paste):
         )
         changed = changed or item_created
     TransferItem.objects.filter(transfer=transfer).exclude(resource_id__in=amounts).delete()
+    changed = _save_ships(transfer, data.get("ships", [])) or changed
 
-    message = f"Transport {transfer}" + match_transfer(transfer)
+    noun = "Schiffsübergabe" if "ships" in data else "Transport"
+    message = f"{noun} {transfer}" + match_transfer(transfer)
     if created:
         return Outcome("created", message)
     return Outcome("duplicate" if not changed else "updated", message)
+
+
+def _save_ships(transfer: Transfer, ships: list[dict]) -> bool:
+    """Store the ships of a ship transfer report; True if something changed."""
+    counts: dict[str, dict] = {}
+    for ship in ships:
+        entry = counts.setdefault(ship["name"][:150], {"count": 0, "crew": 0})
+        entry["count"] += ship["count"]
+        entry["crew"] += ship["crew"]
+    changed = False
+    for name, values in counts.items():
+        row, created = TransferShip.objects.get_or_create(transfer=transfer, ship_name=name, defaults=values)
+        item = row.ship or TechItem.find(name, TechItem.Kind.SHIP)  # a later reparse links a ship pasted since
+        if created or (row.count, row.crew, row.ship) != (values["count"], values["crew"], item):
+            row.count, row.crew, row.ship = values["count"], values["crew"], item
+            row.save()
+            changed = True
+    removed, _ = TransferShip.objects.filter(transfer=transfer).exclude(ship_name__in=counts).delete()
+    return changed or bool(removed)

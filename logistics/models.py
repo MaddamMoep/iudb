@@ -237,7 +237,7 @@ class Delivery(models.Model):
         null=True,
         blank=True,
         related_name="deliveries",
-        help_text="Gesetzt, wenn die Lieferung aus einem eingefügten Transportbericht stammt.",
+        help_text="Gesetzt, wenn die Lieferung aus einem eingefügten Transport- oder Schiffsübergabebericht stammt.",
     )
 
     class Meta:
@@ -371,7 +371,8 @@ class OfferClaim(models.Model):
         null=True,
         blank=True,
         related_name="claims",
-        help_text="Gesetzt, wenn ein eingefügter Transportbericht die Annahme als verschickt markiert hat.",
+        help_text="Gesetzt, wenn ein eingefügter Transport- oder Schiffsübergabebericht die Annahme als verschickt "
+        "markiert hat.",
     )
 
     class Meta:
@@ -400,7 +401,8 @@ class OfferClaim(models.Model):
 
 
 class Transfer(models.Model):
-    """A transport between two players, from a pasted transport report.
+    """A transport or ship hand-over between two players, from a pasted transport or ship
+    transfer report.
 
     Sender and receiver may both paste their report; the key fields keep one record.
     """
@@ -451,3 +453,24 @@ class TransferItem(models.Model):
 
     def __str__(self):
         return f"{self.delivered} {self.resource}"
+
+
+class TransferShip(models.Model):
+    """Ships handed over with a ship transfer report ("Schiffsübergabebericht")."""
+
+    transfer = models.ForeignKey(Transfer, on_delete=models.CASCADE, related_name="ships")
+    ship = models.ForeignKey(
+        "techtree.TechItem", on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="Schiff"
+    )
+    ship_name = models.CharField("Schiffstyp", max_length=150)
+    count = models.PositiveIntegerField("Anzahl", default=0)
+    crew = models.PositiveIntegerField("Besatzung", default=0)
+
+    class Meta:
+        verbose_name = "übergebenes Schiff"
+        verbose_name_plural = "übergebene Schiffe"
+        ordering = ["ship_name"]
+        constraints = [models.UniqueConstraint(fields=["transfer", "ship_name"], name="transfership_unique_name")]
+
+    def __str__(self):
+        return f"{self.count} {self.ship_name}"

@@ -9,12 +9,13 @@
     <a href="{% url 'treasury' %}">Allianzkasse</a>
   </nav>
 </div>
-<p class="muted"><small>Aus eingefügten Transportberichten (Nachrichten → Flottenberichte). Absender und Empfänger können denselben Bericht einfügen, er zählt nur einmal. Passt ein Transport zu Annahmen des Empfängers an einem Angebot des Absenders (gleicher Zielplanet, volle Menge), werden sie als verschickt markiert; was übrig bleibt, wird als Lieferung gebucht, wenn genau eine offene Bestellung des Empfängers am Zielplaneten passt.</small></p>
+<p class="muted"><small>Aus eingefügten Transport- und Schiffsübergabeberichten (Nachrichten → Flottenberichte). Absender und Empfänger können denselben Bericht einfügen, er zählt nur einmal. Passt ein Transport zu Annahmen des Empfängers an einem Angebot des Absenders (gleicher Zielplanet, volle Menge), werden sie als verschickt markiert; was übrig bleibt, wird als Lieferung gebucht, wenn genau eine offene Bestellung des Empfängers am Zielplaneten passt.</small></p>
 <nav class="subnav">
   {% for key, label in periods %}<a href="?period={{ key }}" {% if period == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 </nav>
 <p class="muted"><small>Die Ranglisten sind nach Punkten sortiert: gelieferte Menge × Wertigkeit der Ressource
   ({% for name, factor in weights %}{{ name }} {{ factor }}{% if not forloop.last %} · {% endif %}{% empty %}alle 1{% endfor %}; andere Ressourcen 1).
+  Übergebene Schiffe zählen nur, wenn sie eine Bestellung oder Annahme erfüllen, und dann mit ihren Baukosten (Schiffe ohne bekannte Baukosten zählen 0); andere Übergaben, z. B. weitergereichte Flotten, stehen nur in der Liste.
   Transporte zwischen eigenen Planeten zählen nicht mit, sie stehen nur unter „Letzte Transporte“.
   {% if user.is_alliance_admin %}<a href="{% url 'site_settings' %}">Wertigkeit ändern</a>{% endif %}</small></p>
 <div class="grid">
@@ -37,10 +38,10 @@
       <td>{{ transfer.sender_name }}</td>
       <td>{{ transfer.receiver_name }}</td>
       <td>{{ transfer.start }} → {{ transfer.target }}</td>
-      <td>{% for item in transfer.items.all %}{{ item.delivered|de_number }} {{ item.resource }}{% if item.expired %} <small class="muted">({{ item.expired|de_number }} verfallen)</small>{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+      <td>{% for ship in transfer.ships.all %}{{ ship.count|de_number }} {{ ship.ship_name }}{% if not forloop.last or transfer.items.all %}, {% endif %}{% endfor %}{% for item in transfer.items.all %}{{ item.delivered|de_number }} {{ item.resource }}{% if item.expired %} <small class="muted">({{ item.expired|de_number }} verfallen)</small>{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
       <td>{% regroup transfer.deliveries.all by line.order_id as booked %}{% for group in booked %}<a href="{% url 'order_detail' group.grouper %}">#{{ group.grouper }}</a> {% endfor %}</td>
     </tr>
-  {% empty %}<tr><td colspan="6" class="muted">Noch keine Transportberichte eingefügt.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="6" class="muted">Noch keine Transport- oder Schiffsübergabeberichte eingefügt.</td></tr>{% endfor %}
   </tbody>
 </table>
 </div>

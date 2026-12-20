@@ -30,7 +30,7 @@ ranking. Also on `main`: the page "Noch nicht gescannt" (pull request #7).
 ### 0.5.0: Complete the game data
 
 - Import JSON from the game API: finish the remaining responses
-- Economy and logistics: incoming deliveries and ship transfers (each needs a real copy)
+- Economy and logistics: incoming deliveries (needs a real copy)
 - Calculators (transporters for an amount, ship class effectiveness)
 
 ### 0.6.0: Rating and range
@@ -294,13 +294,18 @@ failed survey in IceUniverse.
 
 Done: orders (also recurring), offers ("Angebote", the trade ads; transport reports mark
 claims as sent), production and resources, transfers with a weighted ranking, alliance
-treasury (see Done). Open:
+treasury, ship transfers (see below and Done). Open:
 
 - Incoming deliveries *(GitHub)*: they could come from the fleet page ("Flotte"); its parser
   exists, but no copy with a transport flight and its cargo yet.
-- Ship transfers ("Schiffsübergabebericht"): ships are not in transport reports, so claims and
-  orders of ships are still booked by hand, and ships count in none of the transfer rankings
-  (sent, received, balance). Needs a real copy of that report. Then:
+- Ship transfers ("Schiffsübergabebericht"): done (2026-12-20) with the first real copy. The
+  report is a message of its own ("Schiffe erfolgreich übergeben", ships with crew, plus the
+  resources unloaded at the target, e.g. Bevölkerung); it does not tell a lasting hand-over from
+  a loan. It is stored as a `Transfer` with `TransferShip` rows and booked on ship claims and
+  ship orders like a transport. In the rankings a ship counts with its build costs only when it
+  settled an order or a claim (the proposed rule below); unknown costs count 0. Open: the
+  fallback factor per ship class in the settings, if warships turn out to need it. Notes from
+  the planning:
   - **Value in points:** a ship counts with its build costs times the resource weights of the
     ranking (e.g. Crux: 1.200 Stahl, 500 Chemie, … each × its weight). Costs are only known for
     some ships (the shipyard catalogue has the civil ones; most others are placeholders); a ship
@@ -495,8 +500,8 @@ deleting a stored paste on resubmission (the raw text must stay).
 Second review (2026-12-16), taken over: pasting a known text processes it again (restores
 deleted scans), offers with claims, recurring orders (daily job instead of a side effect of
 opening the order list), transfer ranking (weights in the settings, not in the audit log),
-energy as transportable (confirmed by the maintainer). Open: ship transfer reports
-("Schiffsübergabebericht", needs a real copy), visibility range (see "Visibility range"). Not taken over: a parser for a "Planetenübersicht" from a PDF or another tool (not a
+energy as transportable (confirmed by the maintainer), ship transfer reports
+("Schiffsübergabebericht", 2026-12-20). Open: visibility range (see "Visibility range"). Not taken over: a parser for a "Planetenübersicht" from a PDF or another tool (not a
 game page; it queried the database and filled missing scan values with 0 %), and dropping the
 booking of transports on orders. The fork's migrations used SQLite-only SQL.
 

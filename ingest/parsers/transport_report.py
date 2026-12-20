@@ -28,7 +28,8 @@ from .base import ParsedRecord, Parser, ParseResult, register
 from .util import clean_lines, parse_coords, parse_datetime, parse_int
 
 TITLE_RE = re.compile(r"^Transportbericht:\s*(.+)$")
-CARGO_RE = re.compile(r"^(?P<name>\D.*?)\s+(?P<delivered>[\d.,]+)\s+(?P<expired>[\d.,]+)\s+(?P<returned>[\d.,]+)$")
+# A ship transfer report has no "Rückfracht" column.
+CARGO_RE = re.compile(r"^(?P<name>\D.*?)\s+(?P<delivered>[\d.,]+)\s+(?P<expired>[\d.,]+)(?:\s+(?P<returned>[\d.,]+))?$")
 FIELDS = {
     "Mission": "mission",
     "Absender": "sender",
@@ -50,51 +51,75 @@ class TransportReportParser(Parser):
         return 0.0
 
     def parse(self, text: str) -> ParseResult:
-        lines = clean_lines(text)
         result = ParseResult()
-        start = next((i for i, line in enumerate(lines) if TITLE_RE.match(line)), None)
-        if start is None:
+        report = read_report(clean_lines(text), TITLE_RE, "Transportierte Fracht")
+        if report is None:
             return result
-        data: dict = {"sent_at": None, "status": "", "cargo": []}
-        warnings: list[str] = []
-        index = start + 1
-        if index < len(lines) and parse_datetime(lines[index]):
-            data["sent_at"] = parse_datetime(lines[index])
-            index += 1
-        if index < len(lines) and lines[index] not in FIELDS:
-            data["status"] = lines[index][:100]
-            index += 1
-        while index < len(lines) and lines[index] != "Transportierte Fracht":
-            key = FIELDS.get(lines[index])
-            if key and index + 1 < len(lines):
-                data[key] = lines[index + 1][:100]
-                index += 2
-            else:
-                index += 1
-        for line in lines[index + 2 :]:  # skip the heading and the table header
-            match = CARGO_RE.match(line)
-            if not match:
-                break
-            data["cargo"].append(
-                {
-                    "resource": match.group("name"),
-                    "delivered": parse_int(match.group("delivered")) or 0,
-                    "expired": parse_int(match.group("expired")) or 0,
-                    "returned": parse_int(match.group("returned")) or 0,
-                }
-            )
-        for key in ("start", "target"):
-            coords = parse_coords(data.get(key, ""))
-            data[key] = list(coords) if coords else None
-        missing = [label for label, key in FIELDS.items() if key != "mission" and not data.get(key)]
-        if data["sent_at"] is None:
-            missing.append("Zeit")
-        if missing:
-            warnings.append("Nicht erkannt: " + ", ".join(missing))
-            result.warnings.append("Transportbericht unvollständig: " + ", ".join(missing))
+        data, warnings, lines = report
+        data["cargo"] = read_cargo(lines[2:])  # skip the heading and the table header
+        if not check_report(data, warnings, result, "Transportbericht"):
             return result
         if not data["cargo"]:
             warnings.append("Keine Fracht gefunden.")
         label = f"Transport {data['sender']} → {data['receiver']} ({data['sent_at']:%d.%m. %H:%M})"
         result.records.append(ParsedRecord(kind="transport", label=label, data=data, warnings=warnings))
         return result
+
+
+def read_report(lines: list[str], title_re: re.Pattern, body_heading: str):
+    """Header fields of a fleet report up to ``body_heading``.
+
+    Returns ``(data, warnings, rest)`` with ``rest`` starting at the heading, or None without a title.
+    """
+    start = next((i for i, line in enumerate(lines) if title_re.match(line)), None)
+    if start is None:
+        return None
+    data: dict = {"sent_at": None, "status": "", "cargo": []}
+    index = start + 1
+    if index < len(lines) and parse_datetime(lines[index]):
+        data["sent_at"] = parse_datetime(lines[index])
+        index += 1
+    if index < len(lines) and lines[index] not in FIELDS:
+        data["status"] = lines[index][:100]
+        index += 1
+    while index < len(lines) and lines[index] != body_heading:
+        key = FIELDS.get(lines[index])
+        if key and index + 1 < len(lines):
+            data[key] = lines[index + 1][:100]
+            index += 2
+        else:
+            index += 1
+    for key in ("start", "target"):
+        coords = parse_coords(data.get(key, ""))
+        data[key] = list(coords) if coords else None
+    return data, [], lines[index:]
+
+
+def read_cargo(lines: list[str]) -> list[dict]:
+    """Cargo rows "Name  Übergeben  Verfallen  [Rückfracht]" until the first other line."""
+    cargo = []
+    for line in lines:
+        match = CARGO_RE.match(line)
+        if not match:
+            break
+        cargo.append(
+            {
+                "resource": match.group("name"),
+                "delivered": parse_int(match.group("delivered")) or 0,
+                "expired": parse_int(match.group("expired")) or 0,
+                "returned": parse_int(match.group("returned") or "0") or 0,
+            }
+        )
+    return cargo
+
+
+def check_report(data: dict, warnings: list[str], result: ParseResult, name: str) -> bool:
+    """False (with a warning on the result) if a key field of the report is missing."""
+    missing = [label for label, key in FIELDS.items() if key != "mission" and not data.get(key)]
+    if data["sent_at"] is None:
+        missing.append("Zeit")
+    if missing:
+        warnings.append("Nicht erkannt: " + ", ".join(missing))
+        result.warnings.append(f"{name} unvollständig: " + ", ".join(missing))
+        return False
+    return True

@@ -1,0 +1,146 @@
+IceUniverse Pinguin-Logo
+◈ KOMMANDOZENTRALE
+
+🚪 Logout
+
+♙
+Mein Profil
+SpielerB · Profil bearbeiten
+KOMMANDO
+AKTIVER PLANET
+
+[3:42:3] Homeworld
+2 eigene Planeten
+
+◈
+Heimatwelt
+Homeworld
+
+▦
+Gebäude
+Planeten ausbauen
+
+▥
+Wirtschaft
+Produktion & Verbrauch
+
+⌬
+Forschung
+Technologien entwickeln
+
+♛
+Herrscherinfo
+Staatsform & Genetik
+
+△
+Werft
+Schiffe konstruieren
+
+✦
+Flotte
+Einheiten verwalten
+UNIVERSUM
+
+◎
+Galaxie
+Universum erkunden
+
+🏆
+Rangliste
+Gesamt · Gebäude · Forschung
+
+◇
+Allianzen
+Diplomatie & Gemeinschaft
+
+✧
+IU News
+Ereignisse im Universum
+
+✉
+Nachrichten
+Kommunikation
+☷
+Forum
+IceUniverse Community
+Discord
+Chat & Community
+
+📖
+Starthilfe
+Mission Eiszeit · 10 Kapitel
+PLANETENSTATUS
+⛓️ Eisen(+450/h)
+28942
+🔩 Stahl(+320/h)
+13289
+🧪 Chemie(+150/h)
+22022
+🔷 VV4A(0/h)
+501
+👥 Bevölkerung(0/h)
+3750
+Frei: 85 / Gesamt: 3750 / Maximal: 3750
+😊 Zufriedenheit(+0,02/h)
+97,55 %
+🧊 Eis98,38% Eisdichte(−3,2/h)
+3330
+💧 Wasser(+10/h)
+1314
+⚡ Energie(+1.071/h)
+26415
+💰 Credits(+2,1/h)
+18637
+🔬 Forschungspunkte
+710,73 FP/h
+🧪 Robotik
+6.221,7 / 30.000 FP
+LAGER
+🧪 Chemie 45.000
+🧊💧 Eis/Wasser 5.000
+⚡ Energie 45.000
+BUNKER
+⛓️ Eisen 500
+🔩 Stahl 250
+🔷 VV4A 0
+🧪 Chemie 500
+🧊💧 Eis/Wasser 500
+⚡ Energie 500
+👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+ICE UNIVERSE · KOMMUNIKATION
+Nachrichten
+Private Nachrichten und Flottenberichte.
+
++ Neue Nachricht
+Posteingang
+Flottenberichte
+Gesendet
+Archiv Eingang
+Archiv Gesendet
+Schreiben
+Blockiert
+← Zur Übersicht
+Schiffsübergabebericht: 3-94-3
+Flottenkommando · 20.12.2026, 17:07:21
+Schiffe erfolgreich übergeben
+
+Mission
+Ausgehend
+Absender
+SpielerB
+Empfänger
+SpielerA
+Startkoordinaten
+3-42-3
+Zielkoordinaten
+3-94-3
+Entladung am Zielplaneten
+Rohstoff	Übergeben	Verfallen
+Bevölkerung	85	0
+Schiffe und Besatzung
+Schiffe: 1 · Besatzung: 50
+
+Schiffstyp	Anzahl	Besatzung
+KIS-01 (Systemkolonieschiff)	1	50

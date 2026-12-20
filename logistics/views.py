@@ -12,10 +12,10 @@ from accounts.models import AuditEvent
 from accounts.permissions import economy_required, submit_required
 from core.models import SiteSettings
 from ingest.parsers.util import parse_coords
-from techtree.models import Resource
+from techtree.models import Cost, Resource
 
 from .forms import ClaimForm, DeliveryForm, OfferFilterForm, OfferForm, OrderFilterForm, OrderForm
-from .models import Delivery, Offer, OfferClaim, OfferLine, Order, OrderLine, Transfer, TransferItem
+from .models import Delivery, Offer, OfferClaim, OfferLine, Order, OrderLine, Transfer, TransferItem, TransferShip
 
 TRANSFER_PERIODS = [("7", "7 Tage"), ("30", "30 Tage"), ("90", "90 Tage"), ("all", "alle")]
 
@@ -514,17 +514,60 @@ def _pivot(items, name_field, weights):
     return [columns[pk][1] for pk in ordered], rows
 
 
-def _balance_items(items):
-    """Amounts per player and resource for the balance: plus for the sender, minus for the receiver."""
-    fields = ("resource", "resource__order", "resource__name", "resource__key")
-    for item in (
-        items.values("transfer__sender_name", "transfer__receiver_name", *fields)
+RESOURCE_FIELDS = ("resource", "resource__order", "resource__name", "resource__key")
+
+
+def _resource_flows(items):
+    """Delivered amounts per sender, receiver and resource."""
+    return list(
+        items.values("transfer__sender_name", "transfer__receiver_name", *RESOURCE_FIELDS)
         .annotate(total=Sum("delivered"))
         .order_by()
+    )
+
+
+def _ship_flows(since):
+    """Build costs of handed-over ships that settled an order or an offer claim, per resource.
+
+    Only these count in the rankings: a fleet passed from member to member settles nothing and
+    would otherwise inflate them. A ship without known costs counts nothing."""
+    settled = []
+    for model in (Delivery, OfferClaim):
+        booked = model.objects.filter(transfer__isnull=False, line__ship__isnull=False).exclude(
+            transfer__sender_name=F("transfer__receiver_name")
+        )
+        if since is not None:
+            booked = booked.filter(transfer__sent_at__gte=since)
+        settled += booked.values("transfer__sender_name", "transfer__receiver_name", "line__ship", "quantity")
+    costs: dict[int, list[dict]] = {}
+    for cost in Cost.objects.filter(item__in={entry["line__ship"] for entry in settled}, amount__gt=0).values(
+        "item", "amount", *RESOURCE_FIELDS
     ):
-        common = {field: item[field] for field in fields}
-        yield {**common, "name": item["transfer__sender_name"], "total": item["total"]}
-        yield {**common, "name": item["transfer__receiver_name"], "total": -item["total"]}
+        costs.setdefault(cost["item"], []).append(cost)
+    flows = []
+    for entry in settled:
+        for cost in costs.get(entry["line__ship"], []):
+            flows.append(
+                {
+                    "transfer__sender_name": entry["transfer__sender_name"],
+                    "transfer__receiver_name": entry["transfer__receiver_name"],
+                    **{field: cost[field] for field in RESOURCE_FIELDS},
+                    "total": cost["amount"] * entry["quantity"],
+                }
+            )
+    return flows
+
+
+def _side(flows, field):
+    """Flows keyed by one side (sender or receiver) for ``_pivot``."""
+    return [{**flow, "name": flow[field]} for flow in flows]
+
+
+def _balance_items(flows):
+    """Amounts per player and resource for the balance: plus for the sender, minus for the receiver."""
+    for flow in flows:
+        yield {**flow, "name": flow["transfer__sender_name"]}
+        yield {**flow, "name": flow["transfer__receiver_name"], "total": -flow["total"]}
 
 
 @economy_required
@@ -535,6 +578,7 @@ def transfer_list(request):
     transfers = Transfer.objects.all()
     # Transports between one's own planets stay in the list but do not count in the rankings.
     items = TransferItem.objects.filter(delivered__gt=0).exclude(transfer__sender_name=F("transfer__receiver_name"))
+    since = None
     if period != "all":
         since = timezone.now() - timedelta(days=int(period))
         transfers = transfers.filter(sent_at__gte=since)
@@ -542,21 +586,13 @@ def transfer_list(request):
 
     site = SiteSettings.load()
     weights = transfer_weights(site)
-
-    def grouped(field):
-        return _pivot(
-            items.values(field, "resource", "resource__order", "resource__name", "resource__key")
-            .annotate(total=Sum("delivered"))
-            .order_by(),
-            field,
-            weights,
-        )
-
-    sender_columns, senders = grouped("transfer__sender_name")
-    receiver_columns, receivers = grouped("transfer__receiver_name")
-    balance_columns, balances = _pivot(_balance_items(items), "name", weights)
+    flows = _resource_flows(items) + _ship_flows(since)
+    sender_columns, senders = _pivot(_side(flows, "transfer__sender_name"), "name", weights)
+    receiver_columns, receivers = _pivot(_side(flows, "transfer__receiver_name"), "name", weights)
+    balance_columns, balances = _pivot(_balance_items(flows), "name", weights)
     recent = transfers.prefetch_related(
         Prefetch("items", queryset=TransferItem.objects.select_related("resource")),
+        Prefetch("ships", queryset=TransferShip.objects.all()),
         Prefetch("deliveries", queryset=Delivery.objects.select_related("line")),
     )[:100]
     context = {

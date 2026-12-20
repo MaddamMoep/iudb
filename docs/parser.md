@@ -35,6 +35,7 @@ A parser recognizes a specific game page in pasted text and turns it into record
 | `diplomacy` | `ingest/parsers/diplomacy.py` | Allianzen → Diplomatie ("Bestehende Beziehungen") | verified with a real copy from 2026-12-09 |
 | `planet_status` | `ingest/parsers/planet_status.py` | sidebar "PLANETENSTATUS" of almost every page (active planet, stock and production per hour, storage, bunker) | verified with real copies from 2026-12-09 and 2026-12-10; compact layout without the active planet from 2026-12-16 (version 3); added to every paste |
 | `transport_report` | `ingest/parsers/transport_report.py` | message "Transportbericht: 3-42-3" (opened) with sender, receiver, coordinates and cargo | verified with a real report from 2026-12-09 |
+| `ship_transfer_report` | `ingest/parsers/ship_transfer_report.py` | message "Schiffsübergabebericht: 3-94-3" (opened) with sender, receiver, coordinates, "Entladung am Zielplaneten" (resources without "Rückfracht") and "Schiffe und Besatzung" (type, count, crew) | verified with a real report from 2026-12-20 (one colony ship, outgoing); gives a `transport` record with a `ships` list, warns if the count in "Schiffe: n" differs from the rows |
 | `alliance_treasury` | `ingest/parsers/alliance_treasury.py` | Allianzen → Allianzkasse ("Aktueller Kassenstand", tax settings, own tax statement, "Transaktionshistorie") | verified with real copies from 2026-12-14 (no tax history yet) and 2026-12-15 (first settlement in "Meine Steuerhistorie": date, model, status, amount, "Fällig: …"; transactions of kind "Allianzsteuer"); tax history parsed since version 2 |
 | `government` | `ingest/parsers/government.py` | Herrscherinfo → Staatsform ("Gewählte Staatsform: …", cards with effects) | verified with a real copy from 2026-12-14 |
 | `genetics` | `ingest/parsers/genetics.py` | Herrscherinfo → Genetik ("Zulässige Kolonisationsgravitation: 0,5 g – 2 g", genetic points, trait cards) | verified with a real copy from 2026-12-14 (no trait acquired yet, so how the page marks an acquired trait is unknown) |
@@ -79,6 +80,12 @@ entry, or the base values of the building JSON.
   Stores the transfer once, even if sender and receiver both paste it. If the receiver has
   exactly one open order at the target planet, the delivered resources are booked on it as a
   delivery by the sender (up to the open quantity, once per transport).
+- **Ship transfer report:** Nachrichten → Flottenberichte → open the "Schiffsübergabebericht" →
+  copy. Stored like a transport (once, with the unloaded resources) plus the ships. Ships of a
+  known type are booked on the receiver's ship claims and ship orders like resources. A ship
+  type the tech tree does not know yet is linked on `reparse`, but booking runs only once per
+  report. In the transfer rankings a ship counts with its build costs (`techtree.Cost`) only if
+  it settled an order or a claim.
 - **Alliance treasury:** Allianzen → Allianzkasse → copy. Stores the balance, the alliance tax
   (model, rate, interval) and the submitter's own tax statement (period, next settlement, income
   recorded so far). Each transaction is stored once, however many members paste the page; ten
@@ -150,8 +157,8 @@ observation. A paste never overrides data seen later (e.g. on `reparse`).
 Geo reports: special properties (e.g. "Gold", "Natürliche Quelle: 15 / h") are combined into
 "Natürliche Quelle (15 / h), Gold"; the scan list can filter on them.
 
-Not yet supported: transport reports and other messages (stored as "unrecognized" so they can be
-parsed later).
+Not yet supported: messages other than geo, transport and ship transfer reports (stored as
+"unrecognized" so they can be parsed later).
 
 Research requirements name buildings only by their internal name (e.g. `universitaet`). They are
 mapped to the building "Universität" via the slug as soon as its page is pasted.

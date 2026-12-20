@@ -11,10 +11,11 @@ from economy.models import PlanetStatus
 from ingest.models import Paste
 from ingest.parsers.base import detect
 from ingest.parsers.planet_status import parse_status
+from ingest.parsers.ship_transfer_report import ShipTransferReportParser
 from ingest.parsers.transport_report import TransportReportParser
 from ingest.services import process, submit
-from logistics.models import Delivery, Offer, OfferClaim, OfferLine, Order, OrderLine, Transfer
-from techtree.models import Resource
+from logistics.models import Delivery, Offer, OfferClaim, OfferLine, Order, OrderLine, Transfer, TransferShip
+from techtree.models import Cost, Resource, TechItem
 
 from .helpers import fixture_text
 
@@ -23,6 +24,7 @@ pytestmark = pytest.mark.django_db
 OVERVIEW = "research_overview_2026-12-09.txt"
 OWN_SYSTEM = "galaxy_system_own_2026-12-10.txt"
 TRANSPORT = "transport_report_2026-12-09.txt"
+SHIP_TRANSFER = "ship_transfer_report_2026-12-20.txt"
 COMPACT = "planet_status_compact_2026-12-16.txt"
 
 
@@ -414,3 +416,116 @@ def test_own_transports_do_not_count_in_rankings(member_client, make_user):
     assert [(name, values) for name, values, _ in response.context["receivers"]] == [("SpielerB", [1000])]
     assert "Eisen" not in response.context["balance_columns"]
     assert len(response.context["recent"]) == 2
+
+
+# --- ship transfer reports ----------------------------------------------------------------------
+
+KIS = "KIS-01 (Systemkolonieschiff)"
+
+
+def _kis(**costs):
+    ship = TechItem.objects.create(name=KIS, slug="kis-01-systemkolonieschiff", kind=TechItem.Kind.SHIP)
+    for name, amount in costs.items():
+        Cost.objects.create(item=ship, resource=Resource.for_name(name), amount=amount)
+    return ship
+
+
+def test_ship_transfer_report_parser():
+    text = fixture_text(SHIP_TRANSFER)
+    assert detect(text).key == "ship_transfer_report"
+    (record,) = ShipTransferReportParser().parse(text).records
+    data = record.data
+    assert record.kind == "transport" and not record.warnings
+    assert (data["sender"], data["receiver"], data["start"], data["target"]) == (
+        "SpielerB",
+        "SpielerA",
+        [3, 42, 3],
+        [3, 94, 3],
+    )
+    assert data["sent_at"].strftime("%d.%m.%Y %H:%M:%S") == "20.12.2026 17:07:21"
+    assert data["status"] == "Schiffe erfolgreich übergeben" and data["mission"] == "Ausgehend"
+    assert data["cargo"] == [{"resource": "Bevölkerung", "delivered": 85, "expired": 0, "returned": 0}]
+    assert data["ships"] == [{"name": KIS, "count": 1, "crew": 50}]
+
+
+def test_ship_transfer_without_cargo_and_with_wrong_count():
+    text = fixture_text(SHIP_TRANSFER)
+    start, end = text.index("Entladung am Zielplaneten"), text.index("Schiffe und Besatzung")
+    text = (text[:start] + text[end:]).replace("Schiffe: 1 ·", "Schiffe: 2 ·")
+    (record,) = ShipTransferReportParser().parse(text).records
+    assert record.data["cargo"] == [] and record.data["ships"] == [{"name": KIS, "count": 1, "crew": 50}]
+    assert record.warnings == ["Laut Bericht 2 Schiffe, gefunden 1."]
+
+
+def test_ship_transfer_is_stored_once_with_ships(make_user):
+    sender, receiver = make_user("SpielerB"), make_user("SpielerA")
+    ship = _kis()
+    paste = submit(fixture_text(SHIP_TRANSFER), sender).paste
+    submit(fixture_text(SHIP_TRANSFER).replace("Ausgehend", "Eingehend"), receiver)
+    transfer = Transfer.objects.get()
+    assert (transfer.sender, transfer.receiver, transfer.target) == (sender, receiver, "3:94:3")
+    (row,) = transfer.ships.all()
+    assert (row.ship, row.ship_name, row.count, row.crew) == (ship, KIS, 1, 50)
+    (item,) = transfer.items.all()
+    assert (item.resource.key, item.delivered) == ("bevoelkerung", 85)
+    assert paste.result[0]["message"].startswith("Schiffsübergabe ")
+
+
+def test_ship_transfer_links_ship_pasted_later(make_user):
+    paste = submit(fixture_text(SHIP_TRANSFER), make_user("SpielerB")).paste
+    assert TransferShip.objects.get().ship is None
+    ship = _kis()
+    process(paste)
+    assert TransferShip.objects.get().ship == ship
+
+
+def _ship_order(user, ship, quantity=2):
+    order = Order.objects.create(requester=user, galaxy=3, system=94, position=3)
+    OrderLine.objects.create(order=order, ship=ship, quantity=quantity)
+    return order
+
+
+def test_ship_transfer_is_booked_on_ship_order(make_user):
+    sender, receiver = make_user("SpielerB"), make_user("SpielerA")
+    order = _ship_order(receiver, _kis())
+    paste = submit(fixture_text(SHIP_TRANSFER), sender).paste
+    delivery = Delivery.objects.get()
+    assert (delivery.supplier, delivery.quantity, delivery.line.order) == (sender, 1, order)
+    assert f"1 {KIS}" in paste.result[0]["message"]
+    process(paste)
+    assert Delivery.objects.count() == 1
+
+
+def test_ship_transfer_marks_ship_claim_sent(make_user):
+    sender, receiver = make_user("SpielerB"), make_user("SpielerA")
+    ship = _kis()
+    offer = Offer.objects.create(provider=sender, galaxy=3, system=42, position=3)
+    line = OfferLine.objects.create(offer=offer, ship=ship, quantity=3)
+    claim = OfferClaim.objects.create(line=line, claimer=receiver, galaxy=3, system=94, position=3, quantity=1)
+    submit(fixture_text(SHIP_TRANSFER), sender)
+    claim.refresh_from_db()
+    assert claim.transfer == Transfer.objects.get() and claim.sent_at is not None
+
+
+def test_ships_count_in_rankings_only_when_they_settle_something(member_client, make_user):
+    """A booked ship counts with its build costs; an unbooked hand-over is only listed."""
+    sender, receiver = make_user("SpielerB"), make_user("SpielerA")
+    ship = _kis(Stahl=1200, Chemie=500)
+    submit(fixture_text(SHIP_TRANSFER), sender)  # no order: listed, not ranked (population counts)
+    response = member_client.get(reverse("transfer_list"), {"period": "all"})
+    assert response.context["sender_columns"] == ["Bevölkerung"]
+    assert KIS in response.content.decode()
+
+    Transfer.objects.all().delete()
+    _ship_order(receiver, ship)
+    submit(fixture_text(SHIP_TRANSFER), sender)
+    site = SiteSettings.load()
+    site.transfer_weights = "Stahl = 2\nChemie = 3\nBevölkerung = 0"
+    site.save()
+    response = member_client.get(reverse("transfer_list"), {"period": "all"})
+    columns = response.context["sender_columns"]
+    ((name, values, points),) = response.context["senders"]
+    assert name == "SpielerB" and points == 1200 * 2 + 500 * 3
+    assert dict(zip(columns, values, strict=True)) == {"Stahl": 1200, "Chemie": 500, "Bevölkerung": 85}
+    balances = {row[0]: row[2] for row in response.context["balances"]}
+    assert balances == {"SpielerB": 3900, "SpielerA": -3900}
