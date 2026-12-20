@@ -10,6 +10,10 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ### Added
 
+- Bookmarklet "An iudb senden": sends the open game page to iudb with one click instead of
+  copying and pasting; a small iudb window shows the result. Instructions for PC, Android and
+  iOS on the paste page. Can be switched off in the settings. Needs a migration.
+
 - Ship transfer reports ("Schiffsübergabebericht"): pasted like a transport report, stored once
   with the ships and the unloaded resources, and booked on ship claims and ship orders. In the
   transfer rankings a ship counts with its build costs, but only when it settled an order or a

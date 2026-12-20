@@ -90,6 +90,12 @@ class SiteSettings(models.Model):
         default=False,
         help_text="Produktion, Rohstoffbestände und Transfers der Mitglieder auch für Gäste anzeigen.",
     )
+    allow_bookmarklet = models.BooleanField(
+        "Bookmarklet „An iudb senden“ erlauben",
+        default=True,
+        help_text="Mitglieder senden die offene Spielseite mit einem Lesezeichen an iudb, statt sie zu kopieren "
+        "und einzufügen. Ausgeschaltet nimmt iudb nichts mehr per Bookmarklet an.",
+    )
 
     class Meta:
         verbose_name = "Einstellungen"

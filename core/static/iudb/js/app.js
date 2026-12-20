@@ -83,8 +83,24 @@
     });
   }
 
+  // The bookmarklet button on the paste page is meant to be dragged into the bookmarks, not
+  // clicked here: on an iudb page it would send nothing. Explain that instead.
+  function initBookmarkletButtons() {
+    document.querySelectorAll("[data-bookmarklet]").forEach((link) => {
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        if (link.nextElementSibling && link.nextElementSibling.matches(".bookmarklet-hint")) return;
+        const hint = document.createElement("small");
+        hint.className = "bookmarklet-hint muted";
+        hint.textContent = " Nicht hier klicken: in die Lesezeichen ziehen und im Spiel-Tab benutzen.";
+        link.after(hint);
+      });
+    });
+  }
+
   function init() {
     initNav();
+    initBookmarkletButtons();
     initFilterPanels();
     initClipboardButtons();
     initAddRowButtons();

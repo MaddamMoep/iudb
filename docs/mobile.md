@@ -16,6 +16,7 @@ same server-rendered pages adapt through CSS (`core/static/iudb/css/app.css`) an
 | Touch targets | On touch screens (`pointer: coarse`) inline buttons, chips, subnav links and zoom buttons get bigger | `app.css` |
 | Start page, planet page | Tiles and panels stack in one column; the score box of a planet moves below its name | `core/home.html`, `scans/planet_detail.html`, `app.css` |
 | Paste page | Button "Aus Zwischenablage einfügen" (needs HTTPS and the browser's permission); the text field turns off auto-correction and capitalisation | `ingest/templates/ingest/paste_form.html`, `ingest/forms.py` |
+| Bookmarklet | The paste page shows the code to copy and how to add it on Android and iOS (bookmark with the code as address; Android: start it by typing its name in the address bar). The popup opens as a new tab on phones | `ingest/templates/ingest/paste_form.html`, `ingest/templates/ingest/bookmarklet.html`, `core/static/iudb/js/bookmarklet.js` |
 
 Rules for new templates:
 

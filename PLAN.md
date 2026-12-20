@@ -197,7 +197,7 @@ Still open:
 
 ### Send a game page to iudb with one click
 
-- **Status:** idea (prototype tested on the desktop, 2026-12-17)
+- **Status:** done on the desktop (2026-12-20); phones still to try with the real game
 - **Source:** member suggestion on Discord, 2026-12-16, modelled on a tool of their former guild
 - **Area:** `ingest` (new upload endpoint), `accounts` (personal token), `docs/`
 
@@ -219,19 +219,26 @@ Findings (2026-12-17, throwaway prototype outside the repo):
   it; the existing parsers recognised the text. It is the same as Ctrl+A, Ctrl+C, Ctrl+V in one
   click, triggered by the member, so it fits design rule 8.
 
-To build:
+Done (2026-12-20), built differently from the plan above: no personal token. The bookmarklet
+opens an iudb popup (`/einfuegen/senden/`) and hands it the page text by `postMessage` once the
+popup reports ready. The popup accepts messages only from the window that opened it and only
+from the game's origins (the game URL in the settings, with and without "www."), and submits
+the text itself with its CSRF token. The session cookie stays `SameSite=Lax` (a top-level popup
+gets it); the popup answers with `Cross-Origin-Opener-Policy: unsafe-none`, since Django's
+default would cut it off from the game tab, and shows a hint instead of the login page, whose
+redirect would do the same. Can be switched off in the settings. Tested end to end in Chrome
+with a stand-in game page on another origin; the fork of Frighty91 (2026-12-18) was reviewed
+and not taken over: it set the session cookie to `SameSite=None` and exempted its endpoint from
+CSRF, so any website could submit texts in a logged-in member's name.
 
-- Upload endpoint that accepts the bookmarklet's POST, stores a `Paste` and runs the handlers
-  like the paste page. Authenticate with a personal token per member (shown on the profile,
-  revocable, logged with `AuditEvent`), since the POST comes from the game's origin and the iudb
-  session cookie is not sent cross-site.
-- Result page in German showing what was recognised, with a link to the paste.
-- Profile page with the bookmarklet (token embedded) and instructions for desktop, Android
-  (Chrome/Firefox: open by typing its name in the address bar) and iOS Safari.
+Open:
+
+- Try it with the real game on Android (Chrome, Firefox) and iOS Safari: popup or new tab,
+  opener kept, bookmarklet started from the address bar or the bookmarks menu.
 - Check whether `innerText` and a manual Ctrl+A copy differ for each supported page; add
   fixtures if they do.
-- Optional later: userscript variant (Tampermonkey/Violentmonkey, Firefox for Android, Safari
-  "Userscripts" app) if the bookmarklet is too fiddly on phones.
+- Optional later: userscript variant if the bookmarklet is too fiddly on phones (see "Passive
+  capture while playing").
 
 Not planned: sending every visited page automatically. That is automated reading of the game
 and needs the game developer's approval first (design rule 8). See "Passive capture while
@@ -242,7 +249,7 @@ playing" for the variant that would need it.
 - **Status:** blocked (needs the game developer's approval; design rule 8)
 - **Source:** maintainer, 2026-12-20, follow-up of "Send a game page to iudb with one click"
 - **Area:** new userscript (outside the Django apps, e.g. `tools/userscript/`), `ingest`
-  (upload endpoint and token shared with the bookmarklet), `accounts`, `docs/`
+  (the bookmarklet popup, or an endpoint with a personal token if a script cannot use a popup), `accounts`, `docs/`
 
 A userscript (Tampermonkey/Violentmonkey on the desktop; Firefox for Android or the Safari app
 "Userscripts" on phones; not Chrome for Android) that runs in the member's own game tab and
@@ -254,8 +261,8 @@ sends what the member opens anyway, without a click:
 - **Passive only:** not a single request to the game beyond what the page makes itself, no
   clicks, no navigation. Requests of its own (e.g. walking through all systems) stay out; that
   would be a bot.
-- Same personal token as the bookmarklet (profile, revocable, `AuditEvent`); pause switch in
-  the script; no game passwords or game session tokens leave the browser.
+- A personal token (profile, revocable, `AuditEvent`), since a script posting in the
+  background has no popup with a CSRF token; pause switch in the script; no game passwords or game session tokens leave the browser.
 - iudb side: drop duplicates (the same response arrives on every visit), rate limit per token,
   store as `Paste` like any other input, so `reparse` and the raw-text rule still hold.
 

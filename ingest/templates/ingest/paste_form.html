@@ -39,6 +39,21 @@
 </section>
 {% endwith %}{% endfor %}
 {% endif %}
+{% if bookmarklet_code %}
+<details id="bookmarklet">
+  <summary>Mit einem Klick aus dem Spiel senden (Bookmarklet)</summary>
+  <p>Ein Lesezeichen „An iudb senden“ schickt die gerade offene Spielseite an iudb, statt sie zu kopieren und hier einzufügen. Es öffnet ein kleines iudb-Fenster mit dem Ergebnis. Gesendet wird nur, wenn du darauf tippst, und nur an diese iudb; du musst hier angemeldet sein.</p>
+  <p><a href="{{ bookmarklet_code }}" role="button" class="secondary" data-bookmarklet>An iudb senden</a></p>
+  <ul>
+    <li><strong>PC:</strong> den Button oben mit der Maus in die Lesezeichenleiste ziehen. Im Spiel die Seite öffnen und auf das Lesezeichen klicken.</li>
+    <li><strong>Android (Chrome, Firefox):</strong> den Code unten kopieren. Ein beliebiges Lesezeichen anlegen, bearbeiten, als Namen <code>iudb</code> und als Adresse den Code eintragen. Im Spiel in die Adresszeile <code>iudb</code> tippen und das Lesezeichen aus den Vorschlägen wählen.</li>
+    <li><strong>iPhone/iPad (Safari):</strong> den Code kopieren, ein Lesezeichen anlegen, bearbeiten und als Adresse den Code eintragen. Im Spiel über das Lesezeichen-Menü öffnen.</li>
+  </ul>
+  <label for="bookmarklet-code">Code des Lesezeichens</label>
+  <textarea id="bookmarklet-code" rows="3" readonly spellcheck="false">{{ bookmarklet_code }}</textarea>
+  <p class="muted"><small>Blockiert der Browser das Fenster, Pop-ups für das Spiel erlauben. Das Lesezeichen enthält kein Passwort; es funktioniert nur zusammen mit deiner Anmeldung hier.</small></p>
+</details>
+{% endif %}
 <details>
   <summary>Was wird erkannt?</summary>
   <ul>

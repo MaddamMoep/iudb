@@ -19,6 +19,7 @@ class SiteSettingsForm(forms.ModelForm):
             "reservation_days",
             "transfer_weights",
             "guests_see_economy",
+            "allow_bookmarklet",
         ]
         widgets = {
             "rating_special_points": forms.Textarea(attrs={"rows": 4}),

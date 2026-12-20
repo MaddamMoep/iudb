@@ -1,0 +1,35 @@
+{% extends "core/base.html" %}{% load static %}
+{% block title %}An iudb senden · {% endblock %}
+{% block content %}
+<h2>An iudb senden</h2>
+{% if problem == "disabled" %}
+  <article class="flash flash-error">Das Bookmarklet ist in den Einstellungen ausgeschaltet. Bitte die Seite kopieren und <a href="{% url 'paste_new' %}">einfügen</a>.</article>
+{% elif problem == "login" %}
+  <article class="flash flash-error">Du bist bei iudb nicht angemeldet. <a href="{% url 'login' %}" target="_blank" rel="noopener">Hier anmelden</a> (öffnet einen neuen Tab), dann dieses Fenster schließen und im Spiel noch einmal auf das Lesezeichen tippen.</article>
+{% elif problem == "guest" %}
+  <article class="flash flash-error">Gäste können nur lesen und nichts an iudb senden.</article>
+{% elif problem == "too_long" %}
+  <article class="flash flash-error">Die Seite ist zu lang für iudb ({{ max_chars }} Zeichen erlaubt).</article>
+{% elif problem == "empty" %}
+  <article class="flash flash-error">Vom Spiel kam kein Text an.</article>
+{% elif result %}{% with paste=result.paste %}
+  {% if result.already_known %}
+    <article class="flash flash-info">Genau diese Seite wurde schon am {{ paste.submitted_at|date:"d.m.Y H:i" }} von {{ paste.submitted_by|default:"?" }} gesendet.
+      {% if result.changed %}Sie wurde erneut ausgewertet; fehlende Daten sind wiederhergestellt.{% else %}Erneut ausgewertet, nichts geändert.{% endif %}</article>
+  {% else %}
+    <p>Erkannt als: <strong class="status-{{ paste.status }}">{{ paste.parser_key|default:"nicht erkannt" }}</strong> · {{ paste.get_status_display }}
+    {% for label, count in result.counts.items %}· {{ count }} {{ label }} {% endfor %}</p>
+    {% if paste.message %}<p class="muted">{{ paste.message }}</p>{% endif %}
+  {% endif %}
+  {% include "ingest/_result_table.html" %}
+  <p><a href="{% url 'paste_detail' paste.pk %}" target="_blank" rel="noopener">Details</a> · <small class="muted">Für die nächste Seite im Spiel einfach wieder auf das Lesezeichen tippen.</small></p>
+{% endwith %}{% else %}
+  <form method="post" id="bookmarklet-form">{% csrf_token %}
+    <textarea name="text" hidden></textarea>
+    <input type="hidden" name="url">
+  </form>
+  <p id="bookmarklet-status" aria-live="polite">Warte auf die Seite aus dem Spiel …</p>
+  {{ origins|json_script:"game-origins" }}
+  <script src="{% static 'iudb/js/bookmarklet.js' %}" defer></script>
+{% endif %}
+{% endblock %}

@@ -53,6 +53,12 @@ A parser recognizes a specific game page in pasted text and turns it into record
 
 What to copy (in-game menu names are German):
 
+- **Bookmarklet "An iudb senden"** (Einfügen → "Mit einem Klick aus dem Spiel senden"): instead
+  of copying, open the page in the game and click the bookmark. It sends `document.body.innerText`,
+  which the parsers read like a manual copy. An iudb popup shows the result. Admins can turn it
+  off in the settings ("Bookmarklet … erlauben"); the game URL there decides which origin the
+  popup accepts text from.
+
 - **Geo scan:** Nachrichten → Flottenberichte → open the report → Ctrl+A, Ctrl+C. The page
   navigation may be included.
 - **Research:** Forschung → click a technology so the detail dialog is open → copy.
