@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from core.models import SiteSettings
 from economy.models import PlanetStatus
+from fleet.models import FleetSnapshot
 from ingest.models import Paste
 from ingest.parsers.base import detect
 from ingest.parsers.planet_status import parse_status
@@ -15,7 +16,9 @@ from ingest.parsers.ship_transfer_report import ShipTransferReportParser
 from ingest.parsers.transport_report import TransportReportParser
 from ingest.services import process, submit
 from logistics.models import Delivery, Offer, OfferClaim, OfferLine, Order, OrderLine, Transfer, TransferShip
+from scans.models import Planet
 from techtree.models import Cost, Resource, TechItem
+from universe.models import Occupation, Player
 
 from .helpers import fixture_text
 
@@ -111,6 +114,40 @@ def test_compact_sidebar_finds_planet_by_name(member):
     status = PlanetStatus.objects.get(paste=result.paste)
     assert (status.coords, status.planet_name, status.is_latest) == ("3:42:3", "Homeworld", True)
     assert status.resources["eisen"]["amount"] == 3880
+
+
+def _new_colony_page():
+    """The compact sidebar on the economy page of a new colony "Kolonie"."""
+    return fixture_text(COMPACT).replace("Wirtschaftsübersicht von Homeworld", "Wirtschaftsübersicht von Kolonie")
+
+
+def test_compact_sidebar_finds_colony_from_fleet_page(member):
+    """On the phone a new colony becomes known through the fleet overview."""
+    skipped = submit(_new_colony_page(), member).paste.result[-1]
+    assert skipped["status"] == "skipped" and "noch nicht bekannt" in skipped["message"]
+    FleetSnapshot.objects.create(
+        user=member, galaxy=3, system=17, position=2, planet_name="Kolonie", observed_at=timezone.now()
+    )
+    result = submit(_new_colony_page() + "\nnoch einmal kopiert", member)  # a new paste, not the same text
+    assert "über den Planetennamen" in result.paste.result[-1]["message"]
+    assert PlanetStatus.objects.get().coords == "3:17:2"
+
+
+def test_compact_sidebar_finds_colony_from_galaxy(member):
+    """A planet the galaxy shows as the member's (owner name = username, any case) is known."""
+    member.home_planet = "3:42:3"
+    member.save()
+    planet = Planet.objects.create(galaxy=3, system=17, position=2)
+    Occupation.objects.create(
+        planet=planet, owner=Player.by_name(member.username.upper()), planet_name="Kolonie", seen_at=timezone.now()
+    )
+    other = Planet.objects.create(galaxy=3, system=17, position=3)
+    Occupation.objects.create(
+        planet=other, owner=Player.by_name("fremder"), planet_name="Kolonie", seen_at=timezone.now()
+    )
+    result = submit(_new_colony_page(), member)
+    assert "über den Planetennamen" in result.paste.result[-1]["message"]
+    assert PlanetStatus.objects.get().coords == "3:17:2"
 
 
 def test_compact_sidebar_uses_the_only_known_planet(member):

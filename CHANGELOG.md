@@ -20,6 +20,10 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ### Changed
 
+- Resources on the phone: a new colony is now known from the galaxy (system view or planet
+  detail view with the member as owner) and from the fleet overview, not only from a desktop
+  copy with the full sidebar. A Wirtschaft page of a planet iudb does not know yet says what to
+  paste.
 - Economy overview: a member with several planets is shown as one summary row (sums, oldest
   snapshot, FP/h); the ▸ button opens the planet rows. Without JavaScript all rows stay visible.
 

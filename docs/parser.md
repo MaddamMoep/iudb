@@ -131,9 +131,14 @@ they already completed); only what is left is booked as a new delivery.
   the planet that was active while copying. To update a colony, switch to it in the game and
   copy any page. Since about 2026-12-11 the sidebar no longer names the active planet. iudb
   then takes the planet a page names ("Wirtschaftsübersicht von …", i.e. Planetenverwaltung →
-  Wirtschaft) among the member's planets known from earlier pastes; a member with exactly one
-  known planet (or only the home planet from the profile) needs nothing else. Members with
-  several planets copy the Wirtschaft page of each colony.
+  Wirtschaft) among the member's known planets; a member with exactly one known planet (or
+  only the home planet from the profile) needs nothing else. Members with several planets copy
+  the Wirtschaft page of each colony. That page names the planet but shows no coordinates, so
+  it cannot introduce a new colony. A planet is known from: a paste with the full sidebar
+  (desktop layout, "AKTIVER PLANET [3:42:3] Homeworld"), the fleet overview (planets with
+  ships), the galaxy (system view or planet detail view with the member as owner, matched by
+  username), or the home planet in the profile. On the phone a new colony therefore needs one
+  paste of its system in the galaxy (or its detail view), then its Wirtschaft page.
 
 - **Galaxy map:** Galaxie → choose a galaxy → copy. Records every system of the galaxy, marks
   discovered systems, stargates and features such as nebulae. "Unbekannt" only means the

@@ -34,12 +34,33 @@ def _resources(data: dict) -> dict:
 
 
 def _known_planets(user, before) -> dict[tuple, str]:
-    """The member's planets known before ``before``: coordinates -> newest name. From their
-    earlier snapshots (which named the planet) and the home planet in their profile."""
+    """The member's planets known before ``before``: coordinates -> newest name.
+
+    Sources: their earlier snapshots with coordinates (the full sidebar names the planet), the
+    planets of their fleet overview, planets the galaxy shows as theirs (system view or planet
+    detail view, owner name = username), and the home planet in their profile. The phone layout
+    of the game names no planet in the sidebar, so a new colony becomes known through the other
+    sources there.
+    """
+    # Read-only lookups in other apps; imported here to keep the apps' import graph flat.
+    from fleet.models import FleetSnapshot
+    from universe.models import Occupation
+
+    seen: list[tuple] = []  # (time, coordinates, name)
+    snapshots = PlanetStatus.objects.filter(user=user, seen_at__lt=before)
+    for row in snapshots.values_list("seen_at", "galaxy", "system", "position", "planet_name"):
+        seen.append((row[0], row[1:4], row[4]))
+    fleets = FleetSnapshot.objects.filter(user=user, observed_at__lt=before)
+    for row in fleets.values_list("observed_at", "galaxy", "system", "position", "planet_name"):
+        seen.append((row[0], row[1:4], row[4]))
+    occupations = Occupation.objects.filter(owner__name__iexact=user.username, seen_at__lt=before)
+    for row in occupations.values_list(
+        "seen_at", "planet__galaxy", "planet__system", "planet__position", "planet_name"
+    ):
+        seen.append((row[0], row[1:4], row[4]))
     planets: dict[tuple, str] = {}
-    snapshots = PlanetStatus.objects.filter(user=user, seen_at__lt=before).order_by("seen_at", "pk")
-    for galaxy, system, position, name in snapshots.values_list("galaxy", "system", "position", "planet_name"):
-        planets[(galaxy, system, position)] = name or planets.get((galaxy, system, position), "")
+    for _, coords, name in sorted(seen, key=lambda entry: entry[0]):
+        planets[coords] = name or planets.get(coords, "")
     home = parse_coords(user.home_planet)
     if home and home not in planets:
         planets[home] = ""
@@ -60,7 +81,16 @@ def _find_planet(data: dict, user, when) -> tuple[tuple | None, str, str]:
             return found[0], name, "über den Planetennamen"
         if len(planets) == 1 and not next(iter(planets.values())):
             return next(iter(planets)), name, "einziger bekannter Planet"
-        return None, name, f"Planet „{name}“ ist unter deinen bekannten Planeten nicht eindeutig."
+        if found:
+            return None, name, f"Planet „{name}“ ist unter deinen bekannten Planeten nicht eindeutig."
+        return (
+            None,
+            name,
+            (
+                f"Planet „{name}“ ist iudb noch nicht bekannt. Füge einmal die Galaxie-Ansicht seines Systems, "
+                "seine Detailansicht oder die Flottenseite mit diesem Planeten ein."
+            ),
+        )
     if len(planets) == 1:
         ((coords, known),) = planets.items()
         return coords, known, "einziger bekannter Planet"
