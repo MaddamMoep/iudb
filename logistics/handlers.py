@@ -66,7 +66,8 @@ def match_claims(transfer: Transfer, available: dict[tuple[str, int], int]) -> s
             position=position,
         )
         .exclude(line__offer__status=Offer.Status.CANCELLED)
-        .select_related("line__resource", "line__ship", "line__offer")
+        # No select_related on the nullable resource/ship: PostgreSQL refuses FOR UPDATE on outer joins.
+        .select_related("line__offer")
         .order_by("created_at", "pk")
     )
     marked, linked, offers = [], [], set()
@@ -108,7 +109,7 @@ def link_deliveries(transfer: Transfer, available: dict[tuple[str, int], int]) -
             line__order__position=position,
         )
         .exclude(line__order__status=Order.Status.CANCELLED)
-        .select_related("line__resource", "line__ship")
+        .select_related("line")  # not the nullable resource/ship, see match_claims
         .order_by("created_at", "pk")
     )
     linked, orders = [], set()
