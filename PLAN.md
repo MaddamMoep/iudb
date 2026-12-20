@@ -414,6 +414,55 @@ the total over all planets, the building page shows the active planet); what the
 affects in the game (galaxy view, geo scans, transports?). Wait for the telescope before
 modelling ranges across galaxies.
 
+### MCP server: ask iudb from an AI assistant
+
+- **Status:** idea
+- **Source:** maintainer, 2026-12-20
+- **Area:** new app `mcp` (endpoint, tools), `accounts` (personal access tokens), `docs/`
+
+An MCP server (Model Context Protocol) lets a member connect iudb to an AI assistant (Claude,
+ChatGPT, IDE agents) and ask in plain language: "Welche freien Planeten mit Gold gibt es in
+Galaxie 3 nahe 3:42?", "Was fehlt noch an Bestellung #12?", "Welche Forschung brauche ich für
+die Werft 3?". The assistant calls iudb's tools; iudb answers with the member's own rights.
+
+Fits design rule 8: it only reads and writes iudb's own data, never the game.
+
+Possible tools (read-only first):
+
+- Scans and planets: search geo scans with the filters of the scan list (galaxy, system range,
+  type, rating, specials, gravity, free/occupied); one planet with scan, owner, reservation and
+  history; planets without a geo scan near a position.
+- Universe: player or alliance with planets, points and diplomacy status; a solar system.
+- Members: members' planets, buildings, ships and flights; absences (members only).
+- Logistics: open orders and offers with what is missing; transfer rankings and balance.
+- Tech tree: costs and requirements of an item; the path planner ("what do I need for X").
+- Write, later and each behind its own permission: submit a pasted page (same handlers as the
+  paste page), reserve a planet, add a delivery or a claim. Logged with `AuditEvent`.
+
+How (estimate):
+
+- A stateless MCP endpoint over HTTP ("streamable HTTP" with plain JSON responses), e.g.
+  `/mcp/`, as a Django view: JSON-RPC for `initialize`, `tools/list` and `tools/call`. Small
+  enough to write by hand; the official `mcp` SDK would bring an ASGI stack next to the WSGI
+  app. Tools reuse the querysets and filter forms of the existing views, so no logic is doubled.
+- Personal access tokens per member (profile: create, name, revoke; stored hashed, last use
+  shown; logged), sent as `Authorization: Bearer`. The same tokens could serve a userscript
+  later (see "Passive capture while playing").
+- Permissions as on the pages: guests read-only and without economy data unless the setting
+  allows it; absences only for members; write tools need `submit`.
+- Limits: page size and rate limit per token; answers as compact JSON with German labels.
+- Effort: read-only version with tokens and five to eight tools about two to three days
+  including tests; each write tool about half a day more. No new database except the tokens.
+
+Open:
+
+- **Data leaves the alliance.** Questions and answers go to the AI provider the member uses.
+  A setting "MCP erlauben" (off by default) for the admin, and a note on the token page.
+- Which assistants members use, and whether their clients accept a remote MCP server with a
+  fixed bearer token or require OAuth (more work: iudb would become an OAuth provider). Check
+  before building; a local bridge (`mcp-remote`) can add the header for desktop clients.
+- Which questions members actually ask: start with scans and orders, add tools on demand.
+
 ### Calculators
 
 - **Status:** idea
