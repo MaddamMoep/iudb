@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.db.models import Q
 from django.utils import timezone
 
 from ingest.handlers import Outcome, handles
@@ -48,12 +49,15 @@ def match_transfer(transfer: Transfer) -> str:
 
 def match_claims(transfer: Transfer, available: dict[tuple[str, int], int]) -> str:
     """Mark the receiver's unsent claims on the sender's offers for the target planet as sent,
-    oldest first, if the transport carried their full quantity. Uses up ``available``."""
+    oldest first, if the transport carried their full quantity. Uses up ``available``.
+
+    A claim someone marked as sent by hand before the report was pasted has no transfer yet: it
+    gets this one, with the time of the report, so a ship in it counts in the rankings."""
     galaxy, system, position = (int(part) for part in transfer.target.split(":"))
     claims = (
         OfferClaim.objects.select_for_update()
         .filter(
-            sent_at__isnull=True,
+            Q(sent_at__isnull=True) | Q(transfer__isnull=True),
             claimer=transfer.receiver,
             line__offer__provider=transfer.sender,
             galaxy=galaxy,
@@ -64,19 +68,25 @@ def match_claims(transfer: Transfer, available: dict[tuple[str, int], int]) -> s
         .select_related("line__resource", "line__ship", "line__offer")
         .order_by("created_at", "pk")
     )
-    marked, offers = [], set()
+    marked, linked, offers = [], [], set()
     for claim in claims:
         key = _key(claim.line)
         if available.get(key, 0) >= claim.quantity:
             available[key] -= claim.quantity
+            (linked if claim.sent_at else marked).append(f"{claim.quantity} {claim.line.item}")
             claim.sent_at, claim.transfer = transfer.sent_at, transfer
             claim.save(update_fields=["sent_at", "transfer"])
-            marked.append(f"{claim.quantity} {claim.line.item}")
             offers.add(claim.line.offer_id)
-    if not marked:
+    if not offers:
         return ""
     numbers = ", ".join(f"#{pk}" for pk in sorted(offers))
-    return f" Annahmen zu Angebot {numbers} als verschickt markiert: {', '.join(marked)}."
+    message = f" Annahmen zu Angebot {numbers}"
+    parts = []
+    if marked:
+        parts.append(f" als verschickt markiert: {', '.join(marked)}")
+    if linked:
+        parts.append(f" mit dem Bericht verknüpft (schon als verschickt markiert): {', '.join(linked)}")
+    return message + ";".join(parts) + "."
 
 
 def match_orders(transfer: Transfer, available: dict[tuple[str, int], int]) -> str:

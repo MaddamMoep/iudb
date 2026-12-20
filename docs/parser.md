@@ -86,6 +86,9 @@ entry, or the base values of the building JSON.
   type the tech tree does not know yet is linked on `reparse`, but booking runs only once per
   report. In the transfer rankings a ship counts with its build costs (`techtree.Cost`) only if
   it settled an order or a claim.
+
+Transport and ship transfer reports also take claims that were already marked as sent by hand
+but have no report yet: they get the report and its time.
 - **Alliance treasury:** Allianzen → Allianzkasse → copy. Stores the balance, the alliance tax
   (model, rate, interval) and the submitter's own tax statement (period, next settlement, income
   recorded so far). Each transaction is stored once, however many members paste the page; ten

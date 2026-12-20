@@ -507,6 +507,38 @@ def test_ship_transfer_marks_ship_claim_sent(make_user):
     assert claim.transfer == Transfer.objects.get() and claim.sent_at is not None
 
 
+def test_ship_transfer_links_claim_marked_sent_by_hand(member_client, make_user):
+    """A claim marked as sent before the report was pasted gets the report; the ship then counts."""
+    sender, receiver = make_user("SpielerB"), make_user("SpielerA")
+    ship = _kis(Stahl=1200)
+    offer = Offer.objects.create(provider=sender, galaxy=3, system=42, position=3)
+    line = OfferLine.objects.create(offer=offer, ship=ship, quantity=1)
+    claim = OfferClaim.objects.create(
+        line=line, claimer=receiver, galaxy=3, system=94, position=3, quantity=1, sent_at=timezone.now()
+    )
+    paste = submit(fixture_text(SHIP_TRANSFER), sender).paste
+    claim.refresh_from_db()
+    transfer = Transfer.objects.get()
+    assert claim.transfer == transfer and claim.sent_at == transfer.sent_at
+    assert "mit dem Bericht verknüpft (schon als verschickt markiert)" in paste.result[0]["message"]
+    site = SiteSettings.load()
+    site.transfer_weights = "Stahl = 1\nBevölkerung = 1"
+    site.save()
+    senders = member_client.get(reverse("transfer_list"), {"period": "all"}).context["senders"]
+    assert senders[0][0] == "SpielerB" and senders[0][2] == 1200 + 85
+
+
+def test_claim_with_a_report_is_not_linked_again(make_user):
+    sender, receiver = make_user("SpielerA"), make_user("SpielerB")
+    claim = _claim(sender, receiver, 400)
+    submit(fixture_text(TRANSPORT), receiver)
+    first = Transfer.objects.get()
+    later = fixture_text(TRANSPORT).replace("02:06:24", "03:06:24")
+    submit(later, receiver)
+    claim.refresh_from_db()
+    assert claim.transfer == first
+
+
 def test_ships_count_in_rankings_only_when_they_settle_something(member_client, make_user):
     """A booked ship counts with its build costs; an unbooked hand-over is only listed."""
     sender, receiver = make_user("SpielerB"), make_user("SpielerA")

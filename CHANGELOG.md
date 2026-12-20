@@ -14,6 +14,8 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   with the ships and the unloaded resources, and booked on ship claims and ship orders. In the
   transfer rankings a ship counts with its build costs, but only when it settled an order or a
   claim; other hand-overs are only listed. Needs a migration.
+- Transport and ship transfer reports also link a matching claim that was already marked as
+  sent by hand, so a ship in it counts in the rankings.
 
 ### Changed
 
