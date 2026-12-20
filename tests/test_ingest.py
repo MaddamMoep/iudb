@@ -98,8 +98,12 @@ def test_deleting_paste_removes_scans(admin_client, member):
 def test_paste_view_end_to_end(member_client):
     response = member_client.post(reverse("paste_new"), {"text": fixture_text("synthetic_geo_two_reports.txt")})
     assert response.status_code == 200
-    assert "Geoscan 2:99:1" in response.content.decode()
+    html = response.content.decode()
+    assert "Geoscan 2:99:1" in html
     assert GeoScan.objects.count() == 2
+    # the empty form is shown again right away, with a submit button above and below the text
+    assert response.context["form"]["text"].value() in (None, "")
+    assert html.count('<button type="submit">Auswerten</button>') == 2
 
 
 def test_guest_cannot_paste(client, guest):

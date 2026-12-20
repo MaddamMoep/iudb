@@ -880,6 +880,16 @@ and a `test` stage in the Dockerfile with the dev extras. The runtime image is u
 still the default target. Also added `tests/fixtures/eingang` to `.dockerignore`: raw game
 copies were copied into images built from a working copy that had them.
 
+### Paste form right after submitting
+
+- **Status:** done (2026-12-20)
+- **Source:** user feedback, 2026-12-20
+
+After submitting, the paste page shows the empty form again instead of a separate result page,
+so the next copy can be pasted without a click. A short line per text above the form says what
+was recognised; the result tables follow below the form. The "Auswerten" button is also above
+the text field.
+
 ## Rejected
 
 ### iwdb features not taken over

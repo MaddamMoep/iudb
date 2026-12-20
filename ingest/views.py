@@ -23,8 +23,8 @@ def _needs_planet_hint(user) -> bool:
 @submit_required
 def paste_new(request):
     form = PasteForm(request.POST or None, request.FILES or None)
+    results = []
     if request.method == "POST" and form.is_valid():
-        results = []
         for source, text in form.texts():
             result = submit(text, request.user, source=source)
             results.append(result)
@@ -35,9 +35,14 @@ def paste_new(request):
                     "paste.submitted",
                     f"Text #{result.paste.pk} {how}: {result.paste.parser_key or 'nicht erkannt'}"[:250],
                 )
-        context = {"results": results, "planet_hint": _needs_planet_hint(request.user)}
-        return render(request, "ingest/result.html", context)
-    context = {"form": form, "parsers": all_parsers(), "planet_hint": _needs_planet_hint(request.user)}
+        # show an empty form right away, so the next page can be pasted without another click
+        form = PasteForm()
+    context = {
+        "form": form,
+        "results": results,
+        "parsers": all_parsers(),
+        "planet_hint": _needs_planet_hint(request.user),
+    }
     return render(request, "ingest/paste_form.html", context)
 
 
