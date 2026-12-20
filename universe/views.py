@@ -346,11 +346,15 @@ def _player_queryset(form, own_tag):
             players = players.filter(planets__planet__galaxy=data["galaxy"]).distinct()
         sort = data.get("sort") or "points"
     order = PLAYER_SORTS.get(sort, PLAYER_SORTS["points"])
+    # Names sort without regard to case: SQLite and PostgreSQL would put "hypa" after "Xer0o".
+    by_name = Lower("name")
     if sort in {"points", "rank", "seen"}:
         field = order[0].lstrip("-")
         expression = F(field).desc(nulls_last=True) if order[0].startswith("-") else F(field).asc(nulls_last=True)
-        return players.order_by(expression, "name"), sort
-    return players.order_by(*order), sort
+        # equal points (e.g. 0 for new players): the game's rank decides, then the name
+        tie = [F("rank").asc(nulls_last=True)] if field == "points" else []
+        return players.order_by(expression, *tie, by_name), sort
+    return players.order_by(*[by_name if key == "name" else key for key in order]), sort
 
 
 def player_list(request):

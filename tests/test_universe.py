@@ -567,6 +567,17 @@ def test_player_list_filters(member_client, universe):
     assert "Homeworld" in member_client.get(reverse("player_detail", args=[player.pk])).content.decode()
 
 
+def test_player_list_sorts_ties_by_rank_and_names_without_case(member_client):
+    for name, points, rank in [("javes", 0, 135), ("Xer0o", 0, 141), ("hypa", 0, 134), ("Patsch", 0, 136)]:
+        Player.objects.create(name=name, points=points, rank=rank)
+    Player.objects.create(name="anna")  # no ranking data: last
+    url = reverse("player_list")
+    names = [p.name for p in member_client.get(url).context["page"]]
+    assert names == ["hypa", "javes", "Patsch", "Xer0o", "anna"]
+    names = [p.name for p in member_client.get(url, {"sort": "name"}).context["page"]]
+    assert names == ["anna", "hypa", "javes", "Patsch", "Xer0o"]
+
+
 def test_alliance_pages_and_status_permissions(member_client, member, universe, make_user, client):
     body = member_client.get(reverse("alliance_list")).content.decode()
     assert "Testallianz" in body and "NAP" in body
