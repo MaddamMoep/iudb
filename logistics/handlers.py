@@ -35,7 +35,8 @@ def match_transfer(transfer: Transfer) -> str:
 
     Runs once per transfer (``matched_at``), so a booking a member deleted on purpose is not
     made again by ``reparse``. Claims come first: they name the sender as provider, so they are
-    the more specific match. What they do not use goes to an order of the receiver.
+    the more specific match. Then deliveries the sender booked by hand get the report; what is
+    left goes to an order of the receiver.
     """
     if transfer.matched_at is not None:
         return ""
@@ -44,7 +45,7 @@ def match_transfer(transfer: Transfer) -> str:
     if transfer.sender is None or transfer.receiver is None:
         return ""
     available = carried(transfer)
-    return match_claims(transfer, available) + match_orders(transfer, available)
+    return match_claims(transfer, available) + link_deliveries(transfer, available) + match_orders(transfer, available)
 
 
 def match_claims(transfer: Transfer, available: dict[tuple[str, int], int]) -> str:
@@ -87,6 +88,42 @@ def match_claims(transfer: Transfer, available: dict[tuple[str, int], int]) -> s
     if linked:
         parts.append(f" mit dem Bericht verknüpft (schon als verschickt markiert): {', '.join(linked)}")
     return message + ";".join(parts) + "."
+
+
+def link_deliveries(transfer: Transfer, available: dict[tuple[str, int], int]) -> str:
+    """Give this report to deliveries the sender booked by hand on the receiver's orders at the
+    target planet before it was pasted, oldest first, if it carried their full quantity.
+
+    Without this the report would book the same goods a second time on a still open order, and
+    a ship booked by hand would never count in the rankings. Uses up ``available``."""
+    galaxy, system, position = (int(part) for part in transfer.target.split(":"))
+    deliveries = (
+        Delivery.objects.select_for_update()
+        .filter(
+            transfer__isnull=True,
+            supplier=transfer.sender,
+            line__order__requester=transfer.receiver,
+            line__order__galaxy=galaxy,
+            line__order__system=system,
+            line__order__position=position,
+        )
+        .exclude(line__order__status=Order.Status.CANCELLED)
+        .select_related("line__resource", "line__ship")
+        .order_by("created_at", "pk")
+    )
+    linked, orders = [], set()
+    for delivery in deliveries:
+        key = _key(delivery.line)
+        if available.get(key, 0) >= delivery.quantity:
+            available[key] -= delivery.quantity
+            delivery.transfer = transfer
+            delivery.save(update_fields=["transfer"])
+            linked.append(f"{delivery.quantity} {delivery.line.item}")
+            orders.add(delivery.line.order_id)
+    if not linked:
+        return ""
+    numbers = ", ".join(f"#{pk}" for pk in sorted(orders))
+    return f" Von Hand gemeldete Lieferungen zu Bestellung {numbers} mit dem Bericht verknüpft: {', '.join(linked)}."
 
 
 def match_orders(transfer: Transfer, available: dict[tuple[str, int], int]) -> str:

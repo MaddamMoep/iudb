@@ -341,6 +341,38 @@ def test_transport_from_someone_else_does_not_mark_claim(make_user):
     assert claim.sent_at is None
 
 
+def test_transport_links_delivery_booked_by_hand(make_user):
+    """A delivery the sender booked by hand gets the report; only the rest is booked anew."""
+    sender, receiver = make_user("SpielerA"), make_user("SpielerB")
+    order = _order(receiver, quantity=1500)
+    manual = Delivery.objects.create(line=order.lines.get(), supplier=sender, quantity=700)
+    other = Delivery.objects.create(line=order.lines.get(), supplier=make_user("dritter"), quantity=100)
+    paste = submit(fixture_text(TRANSPORT), receiver).paste
+    manual.refresh_from_db(), other.refresh_from_db()
+    transfer = Transfer.objects.get()
+    assert manual.transfer == transfer and other.transfer is None
+    assert "Von Hand gemeldete Lieferungen zu Bestellung" in paste.result[0]["message"]
+    (new,) = Delivery.objects.filter(transfer=transfer).exclude(pk=manual.pk)
+    assert new.quantity == 300  # 1000 transported, 700 already booked
+    assert order.lines.get().delivered == 1100
+
+
+def test_ship_transfer_links_delivery_that_completed_the_order(member_client, make_user):
+    sender, receiver = make_user("SpielerB"), make_user("SpielerA")
+    order = _ship_order(receiver, _kis(Stahl=1200), quantity=1)
+    manual = Delivery.objects.create(line=order.lines.get(), supplier=sender, quantity=1)
+    order.refresh_status()
+    assert order.status == Order.Status.DONE
+    submit(fixture_text(SHIP_TRANSFER), sender)
+    manual.refresh_from_db()
+    assert manual.transfer == Transfer.objects.get() and Delivery.objects.count() == 1
+    site = SiteSettings.load()
+    site.transfer_weights = "Stahl = 1\nBevölkerung = 0"
+    site.save()
+    senders = member_client.get(reverse("transfer_list"), {"period": "all"}).context["senders"]
+    assert [(name, points) for name, _, points in senders] == [("SpielerB", 1200)]
+
+
 def test_deleted_booking_is_not_recreated_by_reparse(client, make_user):
     sender, receiver = make_user("SpielerA"), make_user("SpielerB")
     _order(receiver)

@@ -88,7 +88,9 @@ entry, or the base values of the building JSON.
   it settled an order or a claim.
 
 Transport and ship transfer reports also take claims that were already marked as sent by hand
-but have no report yet: they get the report and its time.
+but have no report yet: they get the report and its time. In the same way, deliveries the sender
+booked by hand on the receiver's orders at the target planet get the report (also on an order
+they already completed); only what is left is booked as a new delivery.
 - **Alliance treasury:** Allianzen → Allianzkasse → copy. Stores the balance, the alliance tax
   (model, rate, interval) and the submitter's own tax statement (period, next settlement, income
   recorded so far). Each transaction is stored once, however many members paste the page; ten
