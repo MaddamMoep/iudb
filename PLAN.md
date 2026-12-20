@@ -22,8 +22,8 @@ ranking. Also on `main`: the page "Noch nicht gescannt" (pull request #7).
 
 ### 0.4.0: Members and everyday use
 
-- Member absences
-- Send a game page to iudb with one click (personal token, upload endpoint)
+- Member absences (done)
+- Send a game page to iudb with one click (done on the desktop; test with the real game and on phones)
 - Record failed scans
 - Better use on mobile devices: test on real Android and iOS devices, fix what turns up
 
@@ -444,7 +444,7 @@ IceUniverse gets rounds.
 
 ### Member absences
 
-- **Status:** idea
+- **Status:** done (2026-12-20)
 - **Source:** fork github.com/Frighty91/iudb (2026-12-17); maintainer, 2026-12-18
 - **Area:** `accounts` (new model, member list)
 
@@ -452,6 +452,12 @@ Members enter planned absences ("abwesend vom … bis …") themselves; admins, 
 and delete them for others. The member list shows current and upcoming absences; past ones
 drop out. Open: whether others need more than the dates (a note, a sitter), and whether an
 absence should show up elsewhere (orders, reservations).
+
+Done (2026-12-20): `accounts.Absence` with dates and an optional note (no sitter: the game has
+no sitting). Page "Abwesenheiten" under Mitglieder; column "Abwesend" in the member list ("bis
+24.12." while away, "ab 27.12." before). Entries for others are logged with `AuditEvent`.
+Guests see no absences, since they show when members are open to attack. Past absences stay in
+the database but are not shown. Open: show absences with orders and reservations, if wanted.
 
 ## Done
 

@@ -1,0 +1,38 @@
+{% extends "core/base.html" %}
+{% block title %}Abwesenheiten · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Abwesenheiten</h2>
+  <nav><a href="{% url 'member_list' %}">Mitglieder</a></nav>
+</div>
+<p class="muted"><small>Wer wann nicht spielt. Vergangene Abwesenheiten fallen heraus. Gäste sehen diese Seite nicht.
+  Eintragen und löschen kann jedes Mitglied für sich; Admins, HP und HC auch für andere.</small></p>
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Mitglied</th><th>Von</th><th>Bis</th><th>Notiz</th><th>Eingetragen von</th><th></th></tr></thead>
+  <tbody>
+  {% for absence in absences %}
+    <tr>
+      <td>{{ absence.user.username }}{% if absence.current %} <span class="badge">jetzt</span>{% endif %}</td>
+      <td>{{ absence.start|date:"D d.m.Y" }}</td>
+      <td>{{ absence.end|date:"D d.m.Y" }}</td>
+      <td>{{ absence.note|default:"–" }}</td>
+      <td>{% if absence.created_by and absence.created_by != absence.user %}{{ absence.created_by.username }}{% else %}<span class="muted">selbst</span>{% endif %}</td>
+      <td>{% if absence.deletable %}<form method="post" action="{% url 'absence_delete' absence.pk %}" class="inline-form">{% csrf_token %}<button type="submit" class="secondary outline">löschen</button></form>{% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="6" class="muted">Niemand hat eine Abwesenheit eingetragen.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<h3>Abwesenheit eintragen</h3>
+<form method="post" style="max-width: 30rem;">{% csrf_token %}
+  {{ form.non_field_errors }}
+  {% if "user" in form.fields %}{{ form.user.as_field_group }}{% endif %}
+  <div class="grid">
+    <div>{{ form.start.as_field_group }}</div>
+    <div>{{ form.end.as_field_group }}</div>
+  </div>
+  {{ form.note.as_field_group }}
+  <button type="submit">Eintragen</button>
+</form>
+{% endblock %}

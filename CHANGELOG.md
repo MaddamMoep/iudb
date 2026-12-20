@@ -10,6 +10,10 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ### Added
 
+- Member absences: members enter "abwesend vom … bis …" with an optional note; admins, HP and
+  HC also for others. New page "Abwesenheiten" under Mitglieder and a column in the member
+  list. Guests do not see them. Needs a migration.
+
 - Bookmarklet "An iudb senden": sends the open game page to iudb with one click instead of
   copying and pasting; a small iudb window shows the result. Instructions for PC, Android and
   iOS on the paste page. Can be switched off in the settings. Needs a migration.

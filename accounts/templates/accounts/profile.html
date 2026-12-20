@@ -17,5 +17,5 @@
   </fieldset>
   <button type="submit">Speichern</button>
 </form>
-<p><a href="{% url 'password_change' %}">Passwort ändern</a></p>
+<p><a href="{% url 'password_change' %}">Passwort ändern</a>{% if user.can_submit %} · <a href="{% url 'absence_list' %}">Abwesenheit eintragen</a>{% endif %}</p>
 {% endblock %}

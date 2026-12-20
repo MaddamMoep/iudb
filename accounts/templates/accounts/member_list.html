@@ -3,11 +3,11 @@
 {% block content %}
 <div class="page-head">
   <h2>Mitglieder</h2>
-  <nav><a href="{% url 'member_planets' %}">Planeten</a><a href="{% url 'member_buildings' %}">Gebäude</a>{% if user.can_see_economy %}<a href="{% url 'member_ships' %}">Schiffe</a>{% endif %}{% if user.can_manage_members %}<a href="{% url 'invite_list' %}" role="button" class="secondary">Mitglied einladen</a>{% endif %}</nav>
+  <nav>{% if show_absences %}<a href="{% url 'absence_list' %}">Abwesenheiten</a>{% endif %}<a href="{% url 'member_planets' %}">Planeten</a><a href="{% url 'member_buildings' %}">Gebäude</a>{% if user.can_see_economy %}<a href="{% url 'member_ships' %}">Schiffe</a>{% endif %}{% if user.can_manage_members %}<a href="{% url 'invite_list' %}" role="button" class="secondary">Mitglied einladen</a>{% endif %}</nav>
 </div>
 <div class="overflow-auto">
 <table class="compact">
-  <thead><tr><th>Spielname</th><th>Rang</th><th>Zugang</th><th>Spielstil</th><th>Heimatplanet</th><th>Zuletzt da</th><th></th></tr></thead>
+  <thead><tr><th>Spielname</th><th>Rang</th><th>Zugang</th><th>Spielstil</th><th>Heimatplanet</th>{% if show_absences %}<th>Abwesend</th>{% endif %}<th>Zuletzt da</th><th></th></tr></thead>
   <tbody>
   {% for member in members %}
     <tr {% if not member.is_active %}class="muted"{% endif %}>
@@ -16,6 +16,7 @@
       <td>{{ member.get_role_display }}</td>
       <td>{% if member.play_style %}<span class="badge style-{{ member.play_style }}">{{ member.get_play_style_display }}</span>{% else %}–{% endif %}</td>
       <td>{{ member.home_planet|default:"–" }}</td>
+      {% if show_absences %}<td>{% if member.absent_now %}<span class="badge" title="{{ member.absence.note }}">bis {{ member.absence.end|date:"d.m." }}</span>{% elif member.absence %}<small class="muted" title="{{ member.absence.note }}">ab {{ member.absence.start|date:"d.m." }}</small>{% else %}–{% endif %}</td>{% endif %}
       <td>{{ member.last_login|date:"d.m.Y H:i"|default:"nie" }}</td>
       <td>{% if member.editable %}<a href="{% url 'member_edit' member.pk %}">bearbeiten</a>{% endif %}</td>
     </tr>

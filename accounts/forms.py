@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.utils import timezone
 
-from .models import DEFAULT_GRAVITY_MAX, DEFAULT_GRAVITY_MIN, Invite, User
+from .models import DEFAULT_GRAVITY_MAX, DEFAULT_GRAVITY_MIN, Absence, Invite, User
 
 
 class RegisterForm(UserCreationForm):
@@ -96,3 +96,40 @@ class LeaderMemberEditForm(forms.ModelForm):
 
 
 __all__ = ["RegisterForm", "ProfileForm", "InviteForm", "MemberEditForm", "LeaderMemberEditForm", "Invite"]
+
+
+class AbsenceForm(forms.ModelForm):
+    """Members enter their own absence; managers (admins, HP, HC) may pick another member."""
+
+    class Meta:
+        model = Absence
+        fields = ["user", "start", "end", "note"]
+        widgets = {
+            "start": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "end": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        }
+
+    def __init__(self, *args, acting_user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.acting_user = acting_user
+        if acting_user.can_manage_members:
+            self.fields["user"].queryset = User.objects.filter(is_active=True).order_by("username")
+            self.fields["user"].initial = acting_user.pk
+        else:
+            del self.fields["user"]
+
+    def clean(self):
+        cleaned = super().clean()
+        start, end = cleaned.get("start"), cleaned.get("end")
+        if start and end:
+            if end < start:
+                self.add_error("end", "Muss am oder nach dem ersten Tag liegen.")
+            elif end < timezone.localdate():
+                self.add_error("end", "Liegt in der Vergangenheit.")
+        return cleaned
+
+    def save(self, commit=True):
+        if "user" not in self.fields:
+            self.instance.user = self.acting_user
+        self.instance.created_by = self.acting_user
+        return super().save(commit)

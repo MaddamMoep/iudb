@@ -8,9 +8,9 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .forms import InviteForm, LeaderMemberEditForm, MemberEditForm, ProfileForm, RegisterForm
-from .models import AuditEvent, Invite, User
-from .permissions import admin_required, manager_required
+from .forms import AbsenceForm, InviteForm, LeaderMemberEditForm, MemberEditForm, ProfileForm, RegisterForm
+from .models import Absence, AuditEvent, Invite, User
+from .permissions import admin_required, manager_required, submit_required
 
 RANK_ORDER = {User.GameRank.HP: 0, User.GameRank.HC: 1, User.GameRank.MEMBER: 2, "": 3}
 
@@ -56,9 +56,50 @@ def member_list(request):
     if not request.user.can_manage_members:
         members = [m for m in members if m.is_active]
     members.sort(key=lambda m: (not m.is_active, RANK_ORDER.get(m.game_rank, 3), m.username.lower()))
+    # Absences tell when a member is open to attack: members see them, guests do not.
+    show_absences = request.user.can_submit
+    absences: dict[int, Absence] = {}
+    if show_absences:
+        for absence in Absence.objects.not_over().order_by("start"):
+            absences.setdefault(absence.user_id, absence)  # the next or current one per member
+    today = timezone.localdate()
     for member in members:
         member.editable = request.user.can_edit_member(member)
-    return render(request, "accounts/member_list.html", {"members": members})
+        member.absence = absences.get(member.pk)
+        member.absent_now = bool(member.absence and member.absence.is_current(today))
+    context = {"members": members, "show_absences": show_absences}
+    return render(request, "accounts/member_list.html", context)
+
+
+@submit_required
+def absence_list(request):
+    """Current and upcoming absences of all members, and the form to add one."""
+    form = AbsenceForm(request.POST or None, acting_user=request.user)
+    if request.method == "POST" and form.is_valid():
+        absence = form.save()
+        if absence.user_id != request.user.pk:
+            AuditEvent.log(request, "absence.created", f"Abwesenheit für {absence.user} eingetragen: {absence}"[:250])
+        messages.success(request, f"Abwesenheit eingetragen: {absence.start:%d.%m.} bis {absence.end:%d.%m.%Y}.")
+        return redirect("absence_list")
+    today = timezone.localdate()
+    absences = list(Absence.objects.not_over(today).filter(user__is_active=True).select_related("user", "created_by"))
+    for absence in absences:
+        absence.deletable = absence.can_delete(request.user)
+        absence.current = absence.is_current(today)
+    return render(request, "accounts/absence_list.html", {"form": form, "absences": absences})
+
+
+@submit_required
+@require_POST
+def absence_delete(request, pk):
+    absence = get_object_or_404(Absence.objects.select_related("user"), pk=pk)
+    if not absence.can_delete(request.user):
+        raise PermissionDenied("Diese Abwesenheit darfst du nicht löschen.")
+    if absence.user_id != request.user.pk:
+        AuditEvent.log(request, "absence.deleted", f"Abwesenheit von {absence.user} gelöscht: {absence}"[:250])
+    absence.delete()
+    messages.success(request, "Abwesenheit gelöscht.")
+    return redirect("absence_list")
 
 
 @manager_required

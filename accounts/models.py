@@ -134,6 +134,48 @@ class User(AbstractUser):
         return self.is_active and self.role in (self.Role.ADMIN, self.Role.MEMBER)
 
 
+class AbsenceQuerySet(models.QuerySet):
+    def not_over(self, today=None):
+        """Current and upcoming absences: past ones drop out."""
+        return self.filter(end__gte=today or timezone.localdate())
+
+
+class Absence(models.Model):
+    """A member's planned absence ("abwesend vom … bis …"), entered by the member or by a manager."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="absences", verbose_name="Mitglied")
+    start = models.DateField("Von")
+    end = models.DateField("Bis", help_text="Letzter Tag der Abwesenheit.")
+    note = models.CharField(
+        "Notiz", max_length=200, blank=True, help_text="Optional, z. B. „nur am Handy“ oder „Urlaub“."
+    )
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="Eingetragen von"
+    )
+    created_at = models.DateTimeField("Eingetragen", auto_now_add=True)
+
+    objects = AbsenceQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "Abwesenheit"
+        verbose_name_plural = "Abwesenheiten"
+        ordering = ["start", "end", "pk"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(end__gte=models.F("start")), name="absence_end_after_start")
+        ]
+
+    def __str__(self):
+        return f"{self.user}: {self.start:%d.%m.%Y} – {self.end:%d.%m.%Y}"
+
+    def is_current(self, today=None) -> bool:
+        today = today or timezone.localdate()
+        return self.start <= today <= self.end
+
+    def can_delete(self, user) -> bool:
+        """The member themselves and managers (admins, HP, HC) may remove an absence."""
+        return user.can_submit and (user.pk == self.user_id or user.can_manage_members)
+
+
 def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
