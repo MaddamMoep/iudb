@@ -234,7 +234,40 @@ To build:
   "Userscripts" app) if the bookmarklet is too fiddly on phones.
 
 Not planned: sending every visited page automatically. That is automated reading of the game
-and needs the game developer's approval first (design rule 8).
+and needs the game developer's approval first (design rule 8). See "Passive capture while
+playing" for the variant that would need it.
+
+### Passive capture while playing
+
+- **Status:** blocked (needs the game developer's approval; design rule 8)
+- **Source:** maintainer, 2026-12-20, follow-up of "Send a game page to iudb with one click"
+- **Area:** new userscript (outside the Django apps, e.g. `tools/userscript/`), `ingest`
+  (upload endpoint and token shared with the bookmarklet), `accounts`, `docs/`
+
+A userscript (Tampermonkey/Violentmonkey on the desktop; Firefox for Android or the Safari app
+"Userscripts" on phones; not Chrome for Android) that runs in the member's own game tab and
+sends what the member opens anyway, without a click:
+
+- Preferably the JSON responses the game client already loads (galaxy, system, research,
+  buildings, shipyard, …), read by wrapping `fetch`/`XMLHttpRequest`. The `api_*` parsers exist;
+  structured data is more stable than page text. Fall back to `innerText` for pages without JSON.
+- **Passive only:** not a single request to the game beyond what the page makes itself, no
+  clicks, no navigation. Requests of its own (e.g. walking through all systems) stay out; that
+  would be a bot.
+- Same personal token as the bookmarklet (profile, revocable, `AuditEvent`); pause switch in
+  the script; no game passwords or game session tokens leave the browser.
+- iudb side: drop duplicates (the same response arrives on every visit), rate limit per token,
+  store as `Paste` like any other input, so `reparse` and the raw-text rule still hold.
+
+Open, before building:
+
+- **Ask the game developer** whether passive capture is fine. Only with a yes is design rule 8
+  relaxed, narrowly: "passively capture what a member opens, with the developer's approval".
+  Without a yes the bookmarklet stays the way.
+- Ask at the same time whether the game would rather offer something official (export or share
+  links, an API key per player); that would replace the script (see "Fetch reports through
+  official share links").
+- Whether the game's CSP or a future change to its client breaks wrapping `fetch`.
 
 **Features from the old iwdb.** The topics below come from a comparison with the old iwdb (local archive r281 and the newer
 GitHub version Olias/iwdb, 2012) on 2026-12-11. Marks: *(GitHub)* only in the GitHub version,
