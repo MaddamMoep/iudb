@@ -6,6 +6,7 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.models import AuditEvent
 from core.models import SiteSettings
 from economy.models import PlanetStatus
 from fleet.models import FleetSnapshot
@@ -336,11 +337,103 @@ def test_transport_booking_is_capped_and_completes_order(make_user):
     assert order.status == Order.Status.DONE
 
 
-def test_transport_not_booked_when_ambiguous_or_unknown_sender(make_user):
+def test_transport_not_booked_from_unknown_sender(make_user):
     receiver = make_user("SpielerB")
-    _order(receiver), _order(receiver)
+    _order(receiver)
     submit(fixture_text(TRANSPORT), receiver)
-    assert not Delivery.objects.exists()  # sender is no member, and two orders match
+    assert not Delivery.objects.exists()  # SpielerA is no member
+
+
+def test_transport_fills_open_orders_oldest_first(make_user):
+    """1000 Chemie: the older order needs 600, the newer one gets the remaining 400."""
+    make_user("SpielerA")
+    receiver = make_user("SpielerB")
+    older, newer = _order(receiver, quantity=600), _order(receiver, quantity=1500)
+    elsewhere = Order.objects.create(requester=receiver, galaxy=3, system=42, position=4)
+    OrderLine.objects.create(order=elsewhere, resource=Resource.for_name("Chemie"), quantity=500)
+    paste = submit(fixture_text(TRANSPORT), receiver).paste
+    assert Delivery.objects.get(line__order=older).quantity == 600
+    assert Delivery.objects.get(line__order=newer).quantity == 400
+    assert not Delivery.objects.filter(line__order=elsewhere).exists()
+    older.refresh_from_db(), newer.refresh_from_db()
+    assert older.status == Order.Status.DONE and newer.status == Order.Status.OPEN
+    message = paste.result[0]["message"]
+    assert f"Bestellung #{older.pk}: 600 Chemie; #{newer.pk}: 400 Chemie" in message
+
+
+# --- assigning transfers to orders by hand ------------------------------------------------------
+
+
+def _unbooked_transfer(make_user, quantity=1500):
+    """SpielerA's 1000 Chemie to SpielerB arrived before SpielerB ordered: nothing is booked."""
+    sender, receiver = make_user("SpielerA"), make_user("SpielerB")
+    submit(fixture_text(TRANSPORT), receiver)
+    return Transfer.objects.get(), _order(receiver, quantity=quantity), sender, receiver
+
+
+def _assign(client, transfer, order):
+    return client.post(reverse("transfer_assign", args=[transfer.pk]), {"order": order.pk, "period": "all"})
+
+
+def test_transfer_list_offers_open_orders_to_assign(client, make_user):
+    transfer, order, sender, receiver = _unbooked_transfer(make_user)
+    client.force_login(receiver)
+    (shown,) = [t for t in client.get(reverse("transfer_list"), {"period": "all"}).context["recent"]]
+    assert shown.assign_orders == [order]
+    assert reverse("transfer_assign", args=[transfer.pk]) in client.get(reverse("transfer_list")).content.decode()
+    client.force_login(make_user("dritter"))  # neither side nor manager
+    (shown,) = client.get(reverse("transfer_list"), {"period": "all"}).context["recent"]
+    assert shown.assign_orders == []
+
+
+def test_sender_assigns_transfer_to_order(client, make_user):
+    transfer, order, sender, receiver = _unbooked_transfer(make_user, quantity=600)
+    client.force_login(sender)
+    response = _assign(client, transfer, order)
+    assert response.status_code == 302 and response.url.endswith("?period=all")
+    delivery = Delivery.objects.get()
+    assert (delivery.supplier, delivery.quantity, delivery.transfer) == (sender, 600, transfer)
+    order.refresh_from_db()
+    assert order.status == Order.Status.DONE
+    assert AuditEvent.objects.filter(action="order.delivery").exists()
+    # the 400 left fit a second order; the done one is no longer offered
+    second = _order(receiver, quantity=1000)
+    (shown,) = client.get(reverse("transfer_list"), {"period": "all"}).context["recent"]
+    assert shown.assign_orders == [second]
+    _assign(client, transfer, second)
+    assert Delivery.objects.get(line__order=second).quantity == 400
+    (shown,) = client.get(reverse("transfer_list"), {"period": "all"}).context["recent"]
+    assert shown.assign_orders == []  # nothing left
+
+
+def test_assign_refuses_others_and_foreign_orders(client, make_user):
+    transfer, order, sender, receiver = _unbooked_transfer(make_user)
+    client.force_login(make_user("dritter"))
+    _assign(client, transfer, order)
+    foreign = _order(sender)  # an order of the sender, not the receiver
+    client.force_login(receiver)
+    _assign(client, transfer, foreign)
+    order.status = Order.Status.DONE
+    order.save()
+    _assign(client, transfer, order)  # no longer open
+    client.post(reverse("transfer_assign", args=[transfer.pk]), {"order": "x"})
+    assert not Delivery.objects.exists()
+
+
+def test_requester_deletes_wrong_booking_and_assigns_again(client, make_user):
+    sender, receiver = make_user("SpielerA"), make_user("SpielerB")
+    wrong = _order(receiver)
+    submit(fixture_text(TRANSPORT), receiver)
+    right = _order(receiver)
+    booked = Delivery.objects.get(line__order=wrong)
+    client.force_login(receiver)  # not the supplier, but the report booked it on their order
+    client.post(reverse("delivery_delete", args=[booked.pk]))
+    assert not Delivery.objects.exists()
+    _assign(client, Transfer.objects.get(), right)
+    assert Delivery.objects.get().line.order == right
+    manual = Delivery.objects.create(line=right.lines.get(), supplier=sender, quantity=1)
+    client.post(reverse("delivery_delete", args=[manual.pk]))  # booked by hand: only the supplier
+    assert Delivery.objects.filter(pk=manual.pk).exists()
 
 
 def _claim(provider, claimer, quantity, galaxy=3, system=42, position=3):

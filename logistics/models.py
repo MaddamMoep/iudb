@@ -250,7 +250,13 @@ class Delivery(models.Model):
         return f"{self.quantity} {self.line.item} von {self.supplier}"
 
     def can_delete(self, user) -> bool:
-        return user.can_submit and (user.pk == self.supplier_id or user.can_manage_members)
+        """The supplier, admins, HP and HC; the requester too if a report booked it, so a
+        transport booked on the wrong order can be assigned again."""
+        if not user.can_submit:
+            return False
+        if user.pk == self.supplier_id or user.can_manage_members:
+            return True
+        return self.transfer_id is not None and user.pk == self.line.order.requester_id
 
 
 class Offer(models.Model):

@@ -67,8 +67,8 @@
       <td>{{ delivery.created_at|date:"d.m. H:i" }}</td>
       <td>{{ delivery.supplier }}</td>
       <td class="num">{{ delivery.quantity|de_number }}</td>
-      <td>{{ delivery.line.item }}</td>
-      <td>{% if order.status != "cancelled" and user.can_submit %}{% if delivery.supplier_id == user.pk or user.can_manage_members %}
+      <td>{{ delivery.line.item }}{% if delivery.transfer_id %} <small class="muted">(aus Transportbericht)</small>{% endif %}</td>
+      <td>{% if order.status != "cancelled" and user.can_submit %}{% if delivery.supplier_id == user.pk or user.can_manage_members or delivery.transfer_id and order.requester_id == user.pk %}
         <form method="post" action="{% url 'delivery_delete' delivery.pk %}" class="inline-form">{% csrf_token %}<button class="outline secondary">löschen</button></form>
       {% endif %}{% endif %}</td>
     </tr>

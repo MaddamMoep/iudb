@@ -176,6 +176,9 @@ pre.raw { max-height: 30rem; overflow: auto; white-space: pre-wrap; font-size: .
 .sort-active { text-decoration: underline; }
 .inline-form { display: inline; }
 .inline-form button { width: auto; padding: .2rem .7rem; margin: 0; font-size: .85rem; }
+.assign-form { display: flex; gap: .3rem; align-items: center; margin: 0; }
+.assign-form select { width: auto; margin: 0; padding: .2rem 2rem .2rem .5rem; font-size: .85rem; }
+.assign-form button { width: auto; padding: .2rem .7rem; margin: 0; font-size: .85rem; }
 .order-actions { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: var(--pico-spacing); }
 .order-actions small { flex-basis: 100%; }
 .order-actions a[role=button] { padding: .2rem .7rem; margin: 0; font-size: .85rem; }

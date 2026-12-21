@@ -9,7 +9,7 @@
     <a href="{% url 'treasury' %}">Allianzkasse</a>
   </nav>
 </div>
-<p class="muted"><small>Aus eingefügten Transport- und Schiffsübergabeberichten (Nachrichten → Flottenberichte). Absender und Empfänger können denselben Bericht einfügen, er zählt nur einmal. Passt ein Transport zu Annahmen des Empfängers an einem Angebot des Absenders (gleicher Zielplanet, volle Menge), werden sie als verschickt markiert; was übrig bleibt, wird als Lieferung gebucht, wenn genau eine offene Bestellung des Empfängers am Zielplaneten passt.</small></p>
+<p class="muted"><small>Aus eingefügten Transport- und Schiffsübergabeberichten (Nachrichten → Flottenberichte). Absender und Empfänger können denselben Bericht einfügen, er zählt nur einmal. Passt ein Transport zu Annahmen des Empfängers an einem Angebot des Absenders (gleicher Zielplanet, volle Menge), werden sie als verschickt markiert; was übrig bleibt, wird als Lieferung auf die offenen Bestellungen des Empfängers am Zielplaneten gebucht, die älteste zuerst. Was danach noch übrig ist, können Absender, Empfänger, Admins, HP und HC unter „Letzte Transporte“ einer offenen Bestellung zuordnen, z. B. wenn die Bestellung erst nach dem Transport angelegt wurde. Eine falsch gebuchte Lieferung löscht man auf der Bestellung und ordnet den Transport neu zu.</small></p>
 <nav class="subnav">
   {% for key, label in periods %}<a href="?period={{ key }}" {% if period == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 </nav>
@@ -39,7 +39,12 @@
       <td>{{ transfer.receiver_name }}</td>
       <td>{{ transfer.start }} → {{ transfer.target }}</td>
       <td>{% for ship in transfer.ships.all %}{{ ship.count|de_number }} {{ ship.ship_name }}{% if not forloop.last or transfer.items.all %}, {% endif %}{% endfor %}{% for item in transfer.items.all %}{{ item.delivered|de_number }} {{ item.resource }}{% if item.expired %} <small class="muted">({{ item.expired|de_number }} verfallen)</small>{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
-      <td>{% regroup transfer.deliveries.all by line.order_id as booked %}{% for group in booked %}<a href="{% url 'order_detail' group.grouper %}">#{{ group.grouper }}</a> {% endfor %}</td>
+      <td>{% regroup transfer.deliveries.all by line.order_id as booked %}{% for group in booked %}<a href="{% url 'order_detail' group.grouper %}">#{{ group.grouper }}</a> {% endfor %}
+        {% if transfer.assign_orders %}<form method="post" action="{% url 'transfer_assign' transfer.pk %}" class="assign-form">{% csrf_token %}
+          <input type="hidden" name="period" value="{{ assign_period }}">
+          <select name="order" aria-label="Bestellung">{% for order in transfer.assign_orders %}<option value="{{ order.pk }}">#{{ order.pk }}{% if order.purpose %} {{ order.purpose }}{% endif %} ({{ order.created_at|date:"d.m." }})</option>{% endfor %}</select>
+          <button class="outline secondary">zuordnen</button>
+        </form>{% endif %}</td>
     </tr>
   {% empty %}<tr><td colspan="6" class="muted">Noch keine Transport- oder Schiffsübergabeberichte eingefügt.</td></tr>{% endfor %}
   </tbody>

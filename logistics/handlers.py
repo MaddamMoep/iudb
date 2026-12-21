@@ -16,7 +16,7 @@ def _coords(value) -> str:
     return "{}:{}:{}".format(*value)
 
 
-def _key(line) -> tuple[str, int]:
+def line_key(line) -> tuple[str, int]:
     """Key of a resource or ship in the amounts a transfer carried."""
     return ("ship", line.ship_id) if line.ship_id else ("resource", line.resource_id)
 
@@ -24,10 +24,45 @@ def _key(line) -> tuple[str, int]:
 def carried(transfer: Transfer) -> dict[tuple[str, int], int]:
     """What a transfer handed over: delivered resources and ships of a known type."""
     available = {("resource", item.resource_id): item.delivered for item in transfer.items.all()}
-    for ship in transfer.ships.filter(ship__isnull=False):
-        key = ("ship", ship.ship_id)
-        available[key] = available.get(key, 0) + ship.count
+    for ship in transfer.ships.all():  # .all() so a prefetch in the transfer list is used
+        if ship.ship_id:
+            key = ("ship", ship.ship_id)
+            available[key] = available.get(key, 0) + ship.count
     return available
+
+
+def unassigned(transfer: Transfer) -> dict[tuple[str, int], int]:
+    """What a transfer handed over that no delivery or claim booked yet (only amounts above 0)."""
+    available = carried(transfer)
+    for booking in [*transfer.deliveries.all(), *transfer.claims.all()]:
+        key = line_key(booking.line)
+        if key in available:
+            available[key] -= booking.quantity
+    return {key: amount for key, amount in available.items() if amount > 0}
+
+
+def book_on_order(order: Order, transfer: Transfer, available: dict[tuple[str, int], int]) -> list[str]:
+    """Book what the order still needs out of ``available`` as deliveries by the transfer's sender,
+    linked to the transfer; returns the booked items. Uses up ``available``."""
+    booked = []
+    for line in order.lines.with_delivered().select_related("resource", "ship"):
+        key = line_key(line)
+        quantity = min(available.get(key, 0), line.remaining)
+        if quantity > 0:
+            available[key] -= quantity
+            Delivery.objects.create(line=line, supplier=transfer.sender, quantity=quantity, transfer=transfer)
+            booked.append(f"{quantity} {line.item}")
+    if booked:
+        order.refresh_status()
+    return booked
+
+
+def open_orders_for(transfer: Transfer):
+    """Open orders of the receiver at the target planet, oldest first."""
+    galaxy, system, position = (int(part) for part in transfer.target.split(":"))
+    return Order.objects.filter(
+        status=Order.Status.OPEN, requester=transfer.receiver, galaxy=galaxy, system=system, position=position
+    ).order_by("created_at", "pk")
 
 
 def match_transfer(transfer: Transfer) -> str:
@@ -72,7 +107,7 @@ def match_claims(transfer: Transfer, available: dict[tuple[str, int], int]) -> s
     )
     marked, linked, offers = [], [], set()
     for claim in claims:
-        key = _key(claim.line)
+        key = line_key(claim.line)
         if available.get(key, 0) >= claim.quantity:
             available[key] -= claim.quantity
             (linked if claim.sent_at else marked).append(f"{claim.quantity} {claim.line.item}")
@@ -114,7 +149,7 @@ def link_deliveries(transfer: Transfer, available: dict[tuple[str, int], int]) -
     )
     linked, orders = [], set()
     for delivery in deliveries:
-        key = _key(delivery.line)
+        key = line_key(delivery.line)
         if available.get(key, 0) >= delivery.quantity:
             available[key] -= delivery.quantity
             delivery.transfer = transfer
@@ -128,29 +163,16 @@ def link_deliveries(transfer: Transfer, available: dict[tuple[str, int], int]) -
 
 
 def match_orders(transfer: Transfer, available: dict[tuple[str, int], int]) -> str:
-    """Book what is left of a transport as delivery to the receiver's open order at the target
-    planet. Only an unambiguous match (exactly one open order) is booked."""
-    galaxy, system, position = (int(part) for part in transfer.target.split(":"))
-    orders = list(
-        Order.objects.select_for_update().filter(
-            status=Order.Status.OPEN, requester=transfer.receiver, galaxy=galaxy, system=system, position=position
-        )
-    )
-    if len(orders) != 1:
-        return f" {len(orders)} offene Bestellungen passen, keine Lieferung gebucht." if orders else ""
-    order = orders[0]
-    booked = []
-    for line in order.lines.with_delivered().select_related("resource", "ship"):
-        key = _key(line)
-        quantity = min(available.get(key, 0), line.remaining)
-        if quantity > 0:
-            available[key] -= quantity
-            Delivery.objects.create(line=line, supplier=transfer.sender, quantity=quantity, transfer=transfer)
-            booked.append(f"{quantity} {line.item}")
-    if not booked:
+    """Book what is left of a transport as deliveries on the receiver's open orders at the target
+    planet, oldest order first: what the oldest does not need goes on to the next one."""
+    parts = []
+    for order in open_orders_for(transfer).select_for_update():
+        booked = book_on_order(order, transfer, available)
+        if booked:
+            parts.append(f"#{order.pk}: {', '.join(booked)}")
+    if not parts:
         return ""
-    order.refresh_status()
-    return f" Als Lieferung zu Bestellung #{order.pk} gebucht: {', '.join(booked)}."
+    return f" Als Lieferung gebucht auf Bestellung {'; '.join(parts)}."
 
 
 @handles("transport")

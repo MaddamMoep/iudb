@@ -914,9 +914,14 @@ paste for the submitter (`PlanetStatus`, newest snapshot per planet flagged). Th
 storage that is at least 90 % full. A member with several planets is one summary row (sums,
 oldest snapshot) that opens the planet rows (user, 2026-12-19). Transport reports become `Transfer` records (one per
 transport, even if both sides paste it); the page "Transfers" sums what each player sent and
-received per resource for 7/30/90 days or all time. A transport to the receiver's only open
-order at the target planet is booked there as a delivery (once per transport; capped at the
-open quantity).
+received per resource for 7/30/90 days or all time. A transport is booked as a delivery on
+the receiver's open orders at the target planet, oldest order first, each capped at its open
+quantity (once per transport). Until 2026-12-21 only a single open order was booked; with two
+open orders at one planet (e.g. a repeating order whose predecessor was not complete) nothing
+was booked (user, 2026-12-21). What a transport carried and no delivery or claim booked can be
+assigned to an open order of the receiver by hand under "Letzte Transporte" (sender, receiver,
+admins, HP, HC); the requester may delete deliveries a report booked on their order, so a
+wrong booking can be assigned again.
 
 Decisions (user, 2026-12-11): automatic booking on orders; guests do not see economy data by
 default, configurable in the site settings ("Gäste sehen Wirtschaftsdaten").

@@ -5,6 +5,7 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import F, Prefetch, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -15,6 +16,7 @@ from ingest.parsers.util import parse_coords
 from techtree.models import Cost, Resource
 
 from .forms import ClaimForm, DeliveryForm, OfferFilterForm, OfferForm, OrderFilterForm, OrderForm
+from .handlers import book_on_order, line_key, open_orders_for, unassigned
 from .models import Delivery, Offer, OfferClaim, OfferLine, Order, OrderLine, Transfer, TransferItem, TransferShip
 
 TRANSFER_PERIODS = [("7", "7 Tage"), ("30", "30 Tage"), ("90", "90 Tage"), ("all", "alle")]
@@ -188,7 +190,9 @@ def delivery_delete(request, pk):
     delivery = get_object_or_404(Delivery.objects.select_related("line__order", "line__resource", "line__ship"), pk=pk)
     order = delivery.line.order
     if not delivery.can_delete(request.user):
-        messages.error(request, "Nur eigene Lieferungen oder als Admin, HP oder HC.")
+        messages.error(
+            request, "Nur eigene Lieferungen, als Besteller die aus Transportberichten, oder als Admin, HP oder HC."
+        )
         return redirect(order)
     if order.status == Order.Status.CANCELLED:
         messages.error(request, "Die Bestellung ist storniert.")
@@ -590,11 +594,15 @@ def transfer_list(request):
     sender_columns, senders = _pivot(_side(flows, "transfer__sender_name"), "name", weights)
     receiver_columns, receivers = _pivot(_side(flows, "transfer__receiver_name"), "name", weights)
     balance_columns, balances = _pivot(_balance_items(flows), "name", weights)
-    recent = transfers.prefetch_related(
-        Prefetch("items", queryset=TransferItem.objects.select_related("resource")),
-        Prefetch("ships", queryset=TransferShip.objects.all()),
-        Prefetch("deliveries", queryset=Delivery.objects.select_related("line")),
-    )[:100]
+    recent = list(
+        transfers.select_related("sender", "receiver").prefetch_related(
+            Prefetch("items", queryset=TransferItem.objects.select_related("resource")),
+            Prefetch("ships", queryset=TransferShip.objects.all()),
+            Prefetch("deliveries", queryset=Delivery.objects.select_related("line")),
+            Prefetch("claims", queryset=OfferClaim.objects.select_related("line")),
+        )[:100]
+    )
+    _add_assignable_orders(recent, request.user)
     context = {
         "periods": TRANSFER_PERIODS,
         "period": period,
@@ -605,6 +613,76 @@ def transfer_list(request):
         "balance_columns": balance_columns,
         "balances": balances,
         "recent": recent,
+        "assign_period": period,
         "weights": [(name, f"{factor:g}".replace(".", ",")) for name, factor in site.transfer_weight_list()],
     }
     return render(request, "logistics/transfer_list.html", context)
+
+
+def can_assign(transfer: Transfer, user) -> bool:
+    """Sender, receiver, admins, HP and HC may book a transfer on an order of the receiver."""
+    if transfer.sender_id is None or transfer.receiver_id is None or not user.is_authenticated:
+        return False
+    return user.can_submit and (user.pk in (transfer.sender_id, transfer.receiver_id) or user.can_manage_members)
+
+
+def _add_assignable_orders(transfers, user) -> None:
+    """Set ``assign_orders`` on each transfer: open orders of the receiver at the target planet
+    that still need something the transfer carried and nothing booked yet."""
+    candidates = [t for t in transfers if can_assign(t, user)]
+    if not candidates:
+        for transfer in transfers:
+            transfer.assign_orders = []
+        return
+    orders: dict[tuple, list[Order]] = {}
+    open_orders = Order.objects.filter(
+        status=Order.Status.OPEN, requester_id__in={t.receiver_id for t in candidates}
+    ).prefetch_related(_lines_prefetch())
+    for order in open_orders.order_by("created_at", "pk"):
+        orders.setdefault((order.requester_id, order.coords), []).append(order)
+    for transfer in transfers:
+        transfer.assign_orders = []
+        matching = orders.get((transfer.receiver_id, transfer.target)) if transfer in candidates else None
+        if not matching:
+            continue
+        free = unassigned(transfer)
+        transfer.assign_orders = [
+            order
+            for order in matching
+            if any(line.remaining and free.get(line_key(line)) for line in order.lines.all())
+        ]
+
+
+@require_POST
+@submit_required
+def transfer_assign(request, pk):
+    """Book what a transfer carried and nothing booked yet on an open order the user picks."""
+    period = request.POST.get("period", "30")
+    back = reverse("transfer_list") + f"?period={period if period in dict(TRANSFER_PERIODS) else '30'}"
+    with transaction.atomic():
+        # no select_related on the nullable sender/receiver: PostgreSQL refuses FOR UPDATE on outer joins
+        transfer = get_object_or_404(Transfer.objects.select_for_update(), pk=pk)
+        if not can_assign(transfer, request.user):
+            messages.error(
+                request, "Zuordnen dürfen Absender, Empfänger, Admins, HP und HC, wenn beide Mitglieder sind."
+            )
+            return redirect(back)
+        order_pk = request.POST.get("order", "")
+        order = (
+            open_orders_for(transfer).select_for_update().filter(pk=order_pk).first() if order_pk.isdigit() else None
+        )
+        if order is None:
+            messages.error(request, "Keine offene Bestellung des Empfängers an diesem Zielplaneten gewählt.")
+            return redirect(back)
+        booked = book_on_order(order, transfer, unassigned(transfer))
+    if not booked:
+        messages.error(request, f"Bestellung #{order.pk} braucht nichts mehr von dem, was der Transport übrig hat.")
+        return redirect(back)
+    summary = ", ".join(booked)
+    AuditEvent.log(
+        request, "order.delivery", f"Transport {transfer} als Lieferung zu Bestellung #{order.pk} gebucht: {summary}"
+    )
+    messages.success(request, f"Als Lieferung zu Bestellung #{order.pk} gebucht: {summary}.")
+    if order.status == Order.Status.DONE:
+        messages.success(request, f"Bestellung #{order.pk} ist vollständig geliefert.")
+    return redirect(back)

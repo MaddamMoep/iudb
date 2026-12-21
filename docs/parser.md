@@ -101,9 +101,10 @@ entry, or the base values of the building JSON.
   account. An older paste never overrides a newer rank (later paste or manual change).
 
 - **Transport report:** Nachrichten → Flottenberichte → open the "Transportbericht" → copy.
-  Stores the transfer once, even if sender and receiver both paste it. If the receiver has
-  exactly one open order at the target planet, the delivered resources are booked on it as a
-  delivery by the sender (up to the open quantity, once per transport).
+  Stores the transfer once, even if sender and receiver both paste it. The delivered resources
+  are booked as deliveries by the sender on the receiver's open orders at the target planet,
+  oldest order first (each up to its open quantity, once per transport). What is left can be
+  assigned to an open order by hand on the page "Transfers" (sender, receiver, admins, HP, HC).
 - **Ship transfer report:** Nachrichten → Flottenberichte → open the "Schiffsübergabebericht" →
   copy. Stored like a transport (once, with the unloaded resources) plus the ships. Ships of a
   known type are booked on the receiver's ship claims and ship orders like resources. A ship
