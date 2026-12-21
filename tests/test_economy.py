@@ -30,6 +30,8 @@ OWN_SYSTEM = "galaxy_system_own_2026-12-10.txt"
 TRANSPORT = "transport_report_2026-12-09.txt"
 SHIP_TRANSFER = "ship_transfer_report_2026-12-20.txt"
 COMPACT = "planet_status_compact_2026-12-16.txt"
+START_PHONE = "start_page_phone_2026-12-20.txt"
+START_COLONY = "start_page_colony_2026-12-21.txt"
 
 
 # --- planet status parser -----------------------------------------------------------------------
@@ -66,6 +68,37 @@ def test_planet_status_parser_compact_layout():
     assert data["population"] == {"free": 64, "total": 2550, "max": 2550}
     assert (data["satisfaction"], data["satisfaction_per_hour"], data["fp_per_hour"]) == (100.0, 0.2, 432.0)
     assert data["storage"]["Eis/Wasser"] == 25000 and data["bunker"]["Stahl"] == 250
+
+
+def test_planet_status_parser_phone_start_page():
+    """The phone layout has no "AKTIVER PLANET"; the start page names it under "PLANETENÜBERSICHT"."""
+    data = parse_status(fixture_text(START_PHONE))
+    assert (data["galaxy"], data["system"], data["position"], data["planet_name"]) == (3, 43, 1, "Kolonie")
+    assert data["own_planets"] == [
+        {"galaxy": 3, "system": 42, "position": 3, "name": "Homeworld"},
+        {"galaxy": 3, "system": 43, "position": 1, "name": "Kolonie"},
+    ]
+    assert data["resources"]["Eisen"] == {"amount": 3550, "per_hour": 0.0}
+    assert data["population"] == {"free": 200, "total": 200, "max": 150}
+
+
+def test_planet_status_parser_desktop_start_page_without_coordinates_line():
+    data = parse_status(fixture_text(START_COLONY))
+    assert (data["galaxy"], data["system"], data["position"], data["planet_name"]) == (3, 43, 1, "Kolonie")
+    assert len(data["own_planets"]) == 2
+
+
+def desktop_sidebar_without_coordinates():
+    """The desktop sidebar names the active planet without coordinates ("Kolonie" / "Kolonie")."""
+    text = fixture_text(START_COLONY)
+    return text[: text.index("AUSBAUSTATUS")]
+
+
+def test_planet_status_parser_active_planet_name():
+    data = parse_status(desktop_sidebar_without_coordinates())
+    assert "galaxy" not in data and "own_planets" not in data
+    assert data["active_planet_name"] == "Kolonie"
+    assert detect(desktop_sidebar_without_coordinates()).key == "planet_status"
 
 
 def compact_without_page_name():
@@ -157,6 +190,48 @@ def test_compact_sidebar_uses_the_only_known_planet(member):
     result = submit(compact_without_page_name() + "\nTransportbericht\n", member)
     assert "einziger bekannter Planet" in result.paste.result[-1]["message"]
     assert PlanetStatus.objects.get().coords == "3:42:5"
+
+
+def test_start_page_stores_the_active_planet(member):
+    result = submit(fixture_text(START_PHONE), member)
+    assert result.paste.result[-1]["status"] == "created"
+    status = PlanetStatus.objects.get()
+    assert (status.coords, status.planet_name) == ("3:43:1", "Kolonie")
+
+
+def test_desktop_sidebar_finds_planet_by_active_name(member):
+    submit(fixture_text(OVERVIEW), member)  # 3:42:3 "Homeworld"
+    planet = Planet.objects.create(galaxy=3, system=43, position=1)
+    Occupation.objects.create(
+        planet=planet, owner=Player.by_name(member.username), planet_name="Kolonie", seen_at=timezone.now()
+    )
+    backdate_all(1)
+    result = submit(desktop_sidebar_without_coordinates(), member)
+    entry = result.paste.result[-1]
+    assert entry["status"] == "created" and "über den Planetennamen" in entry["message"]
+    assert PlanetStatus.objects.get(paste=result.paste).coords == "3:43:1"
+
+
+def _phone_page_without_overview():
+    text = fixture_text(START_PHONE)
+    return text.replace("PLANETENÜBERSICHT\nPlanet\n[3:43:1] Kolonie\n", "")
+
+
+def test_build_status_planets_reveal_a_second_planet(member):
+    """With only the home planet known, the page's "AUSBAUSTATUS" shows there are two."""
+    member.home_planet = "3:42:3"
+    member.save()
+    result = submit(_phone_page_without_overview(), member)
+    assert result.paste.result[-1]["status"] == "skipped"
+    assert "mehrere Planeten" in result.paste.result[-1]["message"]
+
+
+def test_build_status_planets_alone_are_not_the_only_planet(member):
+    """ "AUSBAUSTATUS" lists only planets with work in progress; the active one may be missing."""
+    one_planet = _phone_page_without_overview().replace("3-43-1 · Kolonie\n", "")
+    result = submit(one_planet, member)
+    assert result.paste.result[-1]["status"] == "skipped"
+    assert PlanetStatus.objects.count() == 0
 
 
 def test_compact_sidebar_with_several_planets_is_skipped(member):

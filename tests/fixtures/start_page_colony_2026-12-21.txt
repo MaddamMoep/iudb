@@ -1,0 +1,141 @@
+IceUniverse Pinguin-Logo
+◈ KOMMANDOZENTRALE
+🚪 Logout
+♙
+Mein Profil
+SpielerA · Profil bearbeiten
+KOMMANDO
+AKTIVER PLANET
+2 eigene Planeten
+◈
+Kolonie
+Kolonie
+▦
+Gebäude
+Planeten ausbauen
+▥
+Wirtschaft
+Produktion & Verbrauch
+⌬
+Forschung
+Technologien entwickeln
+♛
+Herrscherinfo
+Staatsform & Genetik
+△
+Werft
+Schiffe konstruieren
+✦
+Flotte
+Einheiten verwalten
+UNIVERSUM
+◎
+Galaxie
+Universum erkunden
+🏆
+Rangliste
+Gesamt · Gebäude · Forschung
+◇
+Allianzen
+Diplomatie & Gemeinschaft
+✧
+IU News
+Ereignisse im Universum
+✉
+Nachrichten
+Kommunikation
+☷
+Forum
+IceUniverse Community
+Discord
+Chat & Community
+📖
+Starthilfe
+Mission Eiszeit · 10 Kapitel
+PLANETENSTATUS
+⛓️ Eisen(0/h)
+12450
+🔩 Stahl(0/h)
+4400
+🧪 Chemie(0/h)
+1940
+🔷 VV4A(0/h)
+0
+👥 Bevölkerung(0/h)
+194
+Frei: 189 / Gesamt: 194 / Maximal: 150
+😊 Zufriedenheit(-0,02/h)
+74,56 %
+🧊 Eis37,00% Eisdichte(−7,8/h)
+128
+💧 Wasser(0/h)
+198
+⚡ Energie(−3,9/h)
+4619
+💰 Credits(+7,3/h)
+29663
+🔬 Forschungspunkte
+1.178,91 FP/h
+🧪 verbesserte Bautechnik
+13.931,5 / 35.000 FP
+LAGER
+🧪 Chemie 5.000🧊💧 Eis/Wasser 5.000⚡ Energie 5.000
+BUNKER
+⛓️ Eisen 500🔩 Stahl 250🔷 VV4A 0🧪 Chemie 500🧊💧 Eis/Wasser 500⚡ Energie 500👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+AUSBAUSTATUS
+3-42-3 · Homeworld
+Bauplatz 1kleines StahlwerkIm BauFertig um 21.12., 15:20 Uhr02:48:32
+Abbruch×
+Bauplatz 2grosses HausWarteschlangeFertig um 21.12., 16:20 Uhr03:48:32
+Abbruch×
+3-43-1 · Kolonie
+Bauplatz 1grosse EisenmineIm BauFertig um 21.12., 16:19 Uhr03:47:22
+Abbruch×
+Bauplatz 2EnergielagerWarteschlangeFertig um 21.12., 19:19 Uhr06:47:22
+Abbruch×
+SCHIFFSBAU
+Keine laufenden oder wartenden Schiffbauaufträge.
+FORSCHUNGSSTATUS
+Aktuelle Forschung
+verbesserte Bautechnik
+Forschungsfortschritt
+39.8 %
+13.931,5 / 35.000 FP
+1.178,91 FP/h
+Geschätzte Restlaufzeit: ca. 17 Std. 53 Min.
+Voraussichtliche Fertigstellung: 22.12.2026, 06:24:05
+Schätzung bei gleichbleibender Forschungsleistung. Bei Ressourcen- oder Energiemangel kann sich die Dauer verlängern.
+PLANETENÜBERSICHT
+Planet
+[3:43:1] Kolonie
+✎
+Herrscher
+SpielerA
+SPIELER
+Heimatplanet
+Lebensbedingungen
+149 %
+Flottenscanner-Reichweite
+00:30:00
+Aktuelle / maximale Kolonien
+2 / 2
+SCHIFFSBESTAND
+0
+Keine Schiffe vorhanden
+VERTEIDIGUNGSANLAGEN
+Verteidigungsanlagen noch nicht verfügbar.
+Planetare Bauplätze
+–
+Orbitale Bauplätze
+–
+EIGENE FLOTTENBEWEGUNGEN
+3-43-1
+Kolonie
+59.1 %
+3-42-3
+Homeworld
+01:20:09
+↑ Transfer
+Flotte zurückrufen

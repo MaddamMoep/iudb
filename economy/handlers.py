@@ -70,16 +70,22 @@ def _known_planets(user, before) -> dict[tuple, str]:
 def _find_planet(data: dict, user, when) -> tuple[tuple | None, str, str]:
     """(coordinates, planet name, how they were found) for a sidebar without coordinates.
 
-    The compact sidebar (since about 2026-12-11) names no planet. A page may name it
-    ("Wirtschaftsübersicht von …"); otherwise a member with exactly one known planet is on it.
+    The compact sidebar (since about 2026-12-11) names no planet. The desktop sidebar may name it
+    without coordinates, a page may name it ("Wirtschaftsübersicht von …"); otherwise a member with
+    exactly one known planet is on it. Own planets the same page lists ("AUSBAUSTATUS") help to
+    match the name and may show that there are several; as that list holds only planets with work
+    in progress, they alone never make a planet the only one.
     """
     planets = _known_planets(user, when)
-    name = data.get("page_planet_name", "")
+    known_before = bool(planets)
+    for planet in data.get("own_planets", []):
+        planets[(planet["galaxy"], planet["system"], planet["position"])] = planet["name"]
+    name = data.get("active_planet_name") or data.get("page_planet_name", "")
     if name:
         found = [coords for coords, known in planets.items() if known.lower() == name.lower()]
         if len(found) == 1:
             return found[0], name, "über den Planetennamen"
-        if len(planets) == 1 and not next(iter(planets.values())):
+        if len(planets) == 1 and known_before and not next(iter(planets.values())):
             return next(iter(planets)), name, "einziger bekannter Planet"
         if found:
             return None, name, f"Planet „{name}“ ist unter deinen bekannten Planeten nicht eindeutig."
@@ -91,10 +97,10 @@ def _find_planet(data: dict, user, when) -> tuple[tuple | None, str, str]:
                 "seine Detailansicht oder die Flottenseite mit diesem Planeten ein."
             ),
         )
-    if len(planets) == 1:
+    if len(planets) == 1 and known_before:
         ((coords, known),) = planets.items()
         return coords, known, "einziger bekannter Planet"
-    if not planets:
+    if not known_before:
         return None, "", "Aktiver Planet nicht erkannt; trag deinen Heimatplaneten im Profil ein."
     return None, "", "Aktiver Planet nicht erkannt; du hast mehrere Planeten."
 

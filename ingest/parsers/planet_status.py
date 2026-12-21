@@ -39,9 +39,17 @@ their own, the population as "280 / 3250 / 3250" over "Frei / Gesamt / Maximal",
     (−2,1/h)
     2885
 
-Without coordinates the record carries the planet name a page shows, if any
-("Wirtschaftsübersicht von Homeworld"), and the handler finds the planet among the member's
-known ones.
+Other places that name the active planet (as of 2026-12-21):
+
+- the desktop sidebar without the coordinates line: "AKTIVER PLANET", "2 eigene Planeten", "◈",
+  "Heimatwelt" or "Kolonie", then the planet name;
+- the start page in both layouts: "PLANETENÜBERSICHT", "Planet", "[3:42:3] Homeworld";
+- the start page lists the own planets with work in progress under "AUSBAUSTATUS" as
+  "3-42-3 · Homeworld" (only those, not all of them).
+
+Without coordinates the record carries the name of the active planet or the planet name a page
+shows ("Wirtschaftsübersicht von Homeworld"), plus the own planets of "AUSBAUSTATUS", and the
+handler finds the planet among the member's known ones.
 
 The block belongs to the active planet of the member who copied the page. ``ingest.services``
 adds this record to every paste that contains the block; on its own (a page without a parser
@@ -59,6 +67,9 @@ RATE_RE = re.compile(r"^(?P<head>.*?)\((?P<rate>[^()]*)/h\)$")
 RATE_ONLY_RE = re.compile(r"^\((?P<rate>[^()]*)/h\)$")
 LETTER_RE = re.compile(r"[A-Za-zÄÖÜäöüß]")
 PAGE_PLANET_RE = re.compile(r"^Wirtschaftsübersicht von (?P<name>.+)$")
+PLANET_KINDS = ("Heimatwelt", "Kolonie")
+OWN_PLANET_RE = re.compile(r"^(\d+)-(\d+)-(\d+) · (.+)$")
+BUILD_STATUS_END = frozenset({"SCHIFFSBAU", "FORSCHUNGSSTATUS", "PLANETENÜBERSICHT", "PLANETENSTATUS"})
 # The name ends with a non-space character, so it cannot compete with "\s+" for spaces (no ReDoS).
 STORE_RE = re.compile(
     r"^[^A-Za-zÄÖÜäöüß]*(?P<name>[A-Za-zÄÖÜäöüß](?:[\wÄÖÜäöüß/ .]*[\wÄÖÜäöüß/.])?)\s+(?P<value>∞|[\d.,]+)$"
@@ -100,6 +111,45 @@ def _index(lines: list[str], label: str, start: int = 0) -> int | None:
     return None
 
 
+def _coords_and_name(line: str) -> tuple[tuple[int, int, int], str] | None:
+    """ "[3:42:3] Homeworld" -> ((3, 42, 3), "Homeworld")."""
+    coords = parse_coords(line) if line.startswith("[") and "]" in line else None
+    return (coords, line.split("]", 1)[1].strip()[:100]) if coords else None
+
+
+def _active_planet(lines: list[str]) -> tuple[tuple[int, int, int] | None, str]:
+    """Coordinates (if shown) and name of the active planet, from the sidebar or the start page."""
+    active = _index(lines, "AKTIVER PLANET")
+    if active is not None and active + 1 < len(lines) and (found := _coords_and_name(lines[active + 1])):
+        return found
+    overview = _index(lines, "PLANETENÜBERSICHT")
+    if overview is not None:
+        for line in lines[overview + 1 : overview + 4]:
+            if found := _coords_and_name(line):
+                return found
+    if active is not None:
+        block = lines[active + 1 : active + 7]
+        for index, line in enumerate(block[:-1]):
+            if line in PLANET_KINDS:
+                return None, block[index + 1][:100]
+    return None, ""
+
+
+def _own_planets(lines: list[str]) -> list[dict]:
+    """The planets listed under "AUSBAUSTATUS" as "3-42-3 · Homeworld"."""
+    start = _index(lines, "AUSBAUSTATUS")
+    if start is None:
+        return []
+    planets = []
+    for line in lines[start + 1 : start + 300]:
+        if line in BUILD_STATUS_END:
+            break
+        if match := OWN_PLANET_RE.match(line):
+            galaxy, system, position = (int(part) for part in match.groups()[:3])
+            planets.append({"galaxy": galaxy, "system": system, "position": position, "name": match[4][:100]})
+    return planets
+
+
 def _store_resource(data: dict, head: str, rate: float | None, rest: list[str]) -> None:
     """Store one resource line: ``head`` like "Eis 98,68% Eisdichte", ``rest`` the amount line
     and the line after it."""
@@ -132,15 +182,24 @@ def parse_status(text: str) -> dict | None:
     if start is None:
         return None
     data: dict = {"resources": {}, "storage": {}, "bunker": {}}
-    active = _index(lines, "AKTIVER PLANET")
-    coords = parse_coords(lines[active + 1]) if active is not None and active + 1 < len(lines) else None
-    if coords and lines[active + 1].startswith("["):
+    coords, name = _active_planet(lines)
+    own = _own_planets(lines)
+    if coords is None and name:
+        # The start page names the active planet; "AUSBAUSTATUS" may give its coordinates.
+        matches = [planet for planet in own if planet["name"].lower() == name.lower()]
+        if len(matches) == 1:
+            coords = (matches[0]["galaxy"], matches[0]["system"], matches[0]["position"])
+    if coords:
         data["galaxy"], data["system"], data["position"] = coords
-        data["planet_name"] = lines[active + 1].split("]", 1)[1].strip()[:100]
+        data["planet_name"] = name
+    elif name:
+        data["active_planet_name"] = name
     else:
         page = next((m for line in lines if (m := PAGE_PLANET_RE.match(line))), None)
         if page:
             data["page_planet_name"] = page.group("name").strip()[:100]
+    if own:
+        data["own_planets"] = own
 
     storage_at = _index(lines, "LAGER", start)
     end = storage_at if storage_at is not None else min(len(lines), start + 60)
@@ -191,7 +250,7 @@ def status_record(text: str) -> ParsedRecord | None:
     if data is None:
         return None
     warnings = []
-    if "galaxy" not in data and "page_planet_name" not in data:
+    if not {"galaxy", "active_planet_name", "page_planet_name"} & data.keys():
         warnings.append("Aktiver Planet nicht auf der Seite; Zuordnung über die bekannten Planeten.")
     coords = f"{data['galaxy']}:{data['system']}:{data['position']}" if "galaxy" in data else "?"
     return ParsedRecord(kind="planet_status", label=f"Planetenstatus {coords}", data=data, warnings=warnings)
@@ -201,7 +260,7 @@ def status_record(text: str) -> ParsedRecord | None:
 class PlanetStatusParser(Parser):
     key = "planet_status"
     label = "Planetenstatus"
-    version = 3
+    version = 4
 
     def recognize(self, text: str) -> float:
         # Only for pages without a parser of their own; every other parser scores higher.

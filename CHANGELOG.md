@@ -32,6 +32,11 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   detail view with the member as owner) and from the fleet overview, not only from a desktop
   copy with the full sidebar. A Wirtschaft page of a planet iudb does not know yet says what to
   paste.
+- Resources: the start page names the active planet with coordinates ("PLANETENÜBERSICHT"),
+  also on the phone, so a copy of it is stored for the right colony. The desktop sidebar that
+  shows only "Heimatwelt" or "Kolonie" and the name is matched by that name. The own planets
+  under "AUSBAUSTATUS" help to find the planet by name and show that a member has several
+  (parser version 4).
 - Economy overview: a member with several planets is shown as one summary row (sums, oldest
   snapshot, FP/h); the ▸ button opens the planet rows. Without JavaScript all rows stay visible.
 

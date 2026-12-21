@@ -1,0 +1,139 @@
+IceUniverse Pinguin-Logo
+◈ KOMMANDOZENTRALE
+
+5
+
+🚪 Logout
+☰ Menü
+PLANETENSTATUS
+⛓️ Eisen
+(0/h)
+3550
+🔩 Stahl
+(0/h)
+1900
+🧪 Chemie
+(0/h)
+681
+🔷 VV4A
+(0/h)
+0
+👥 Bevölkerung
+(0/h)
+200 / 200 / 150
+Frei / Gesamt / Maximal
+😊 Zufriedenheit
+(-0,07/h)
+74,91 %
+🧊 Eis
+103,00% Eisdichte
+(0/h)
+90
+💧 Wasser
+(−4/h)
+94
+⚡ Energie
+(+20/h)
+652
+💰 Credits
+(+63,9/h)
+41723
+🔬 Forschungspunkte
+659,93 FP/h
+🧪 semiintelligente KI Technik
+51.838,5 / 70.000 FP
+LAGER
+🧪 Chemie 5.000
+🧊💧 Eis/Wasser 5.000
+⚡ Energie 5.000
+BUNKER
+⛓️ Eisen 500
+🔩 Stahl 250
+🔷 VV4A 0
+🧪 Chemie 500
+🧊💧 Eis/Wasser 500
+⚡ Energie 500
+👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+AUSBAUSTATUS
+3-42-3 · Homeworld
+Bauplatz 1
+Bevölkerungszentrum
+Im Bau
+Fertig um 21.12., 10:10 Uhr
+12:37:18
+Abbruch
+×
+Bauplatz 2
+–
+Frei
+–
+–
+3-43-1 · Kolonie
+Bauplatz 1
+Solarplatten
+Im Bau
+Fertig um 20.12., 22:25 Uhr
+00:51:32
+Abbruch
+×
+Bauplatz 2
+Tauchsieder MK4
+Warteschlange
+Fertig um 21.12., 02:25 Uhr
+04:51:32
+Abbruch
+×
+SCHIFFSBAU
+Keine laufenden oder wartenden Schiffbauaufträge.
+FORSCHUNGSSTATUS
+Aktuelle Forschung
+semiintelligente KI Technik
+Forschungsfortschritt
+74.1 %
+51.838,5 / 70.000 FP
+659,93 FP/h
+Geschätzte Restlaufzeit: ca. 27 Std. 32 Min.
+Voraussichtliche Fertigstellung: 22.12.2026, 01:04:40
+Schätzung bei gleichbleibender Forschungsleistung. Bei Ressourcen- oder Energiemangel kann sich die Dauer verlängern.
+PLANETENÜBERSICHT
+Planet
+[3:43:1] Kolonie
+✎
+Herrscher
+SpielerA
+SPIELER
+Heimatplanet
+Lebensbedingungen
+157 %
+Flottenscanner-Reichweite
+00:30:00
+Aktuelle / maximale Kolonien
+2 / 2
+SCHIFFSBESTAND
+0
+Keine Schiffe vorhanden
+VERTEIDIGUNGSANLAGEN
+Verteidigungsanlagen noch nicht verfügbar.
+Planetare Bauplätze
+–
+Orbitale Bauplätze
+–
+EIGENE FLOTTENBEWEGUNGEN
+3-42-3
+Homeworld
+39.5 %
+3-43-1
+Kolonie
+01:25:30
+↓ Transport
+Flotte zurückrufen
+3-42-3
+Homeworld
+38.0 %
+3-43-1
+Kolonie
+01:27:38
+↓ Transport
+Flotte zurückrufen

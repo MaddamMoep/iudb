@@ -920,7 +920,11 @@ contains: stock, production per hour, storage and bunker of the active planet, s
 paste for the submitter (`PlanetStatus`, newest snapshot per planet flagged). The page
 "Wirtschaft" lists members and colonies with totals per member and for the alliance, and marks
 storage that is at least 90 % full. A member with several planets is one summary row (sums,
-oldest snapshot) that opens the planet rows (user, 2026-12-19). Transport reports become `Transfer` records (one per
+oldest snapshot) that opens the planet rows (user, 2026-12-19). Without coordinates in the
+sidebar the active planet comes from the start page ("PLANETENÜBERSICHT [g:s:p] Name", also on
+the phone), from the name under "Heimatwelt"/"Kolonie" in the desktop sidebar, or from the page
+title of "Wirtschaft"; the own planets under "AUSBAUSTATUS" (only those with work in progress)
+help to match the name (2026-12-21, idea from the fork of Frighty91). Transport reports become `Transfer` records (one per
 transport, even if both sides paste it); the page "Transfers" sums what each player sent and
 received per resource for 7/30/90 days or all time. A transport is booked as a delivery on
 the receiver's open orders at the target planet, oldest order first, each capped at its open
