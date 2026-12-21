@@ -976,9 +976,12 @@ class ApiSystemParser(Parser):
 
     def recognize(self, text: str) -> float:
         data = load(text)
-        if data is None or not _dicts(data.get("positions")):
+        if data is None or "galaxy_number" not in data or "system_number" not in data:
             return 0.0
-        return 0.99 if "galaxy_number" in data and "system_number" in data else 0.0
+        if _dicts(data.get("positions")):
+            return 0.99
+        # a stargate has no positions: "positions": []
+        return 0.95 if data.get("system_type") == "stargate" and data.get("positions") == [] else 0.0
 
     def parse(self, text: str) -> ParseResult:
         result = ParseResult(warnings=[UNOFFICIAL])

@@ -32,6 +32,7 @@ RANKING = "api_ranking_2026-12-10.json"
 GALAXIES = "api_galaxies_2026-12-10.json"
 SYSTEMS = "api_systems_2026-12-10.json"
 SYSTEM = "api_system_2026-12-10.json"
+STARGATE = "api_system_stargate_2026-12-21.json"
 SYSTEM_TYPES = "api_system_types_2026-12-14.json"
 SYSTEM_ION_STORM = "api_system_ion_storm_2026-12-16.json"
 SYSTEM_ANOMALY = "api_system_anomaly_2026-12-16.json"
@@ -48,6 +49,7 @@ SHIPYARD_YARD = "api_shipyard_2026-12-18.json"
         (GALAXIES, "api_galaxies"),
         (SYSTEMS, "api_systems"),
         (SYSTEM, "api_system"),
+        (STARGATE, "api_system"),
         (SHIPYARD, "api_shipyard"),
         (SHIPYARD_YARD, "api_shipyard"),
     ],
@@ -514,3 +516,18 @@ def test_shipyard_import_links_research_and_fleet_names(member, member_client):
     assert "Besatzung" in body and "Kampfdaten" in body and "kleine orbitale Werft" in body
     process(paste)
     assert {entry["status"] for entry in paste.result} == {"unchanged"}
+
+
+@pytest.mark.django_db
+def test_stargate_system_without_positions(member):
+    """A stargate has no positions; the userscript sends it on every visit (2026-12-21)."""
+    paste = submit(fixture_text(STARGATE), member).paste
+    assert paste.status == "ok"
+    assert [(r["label"], r["status"], r["message"]) for r in paste.result] == [
+        ("System 2:102", "created", "Sternentor")
+    ]
+    system = SolarSystem.objects.get(galaxy=2, system=102)
+    assert (system.kind, system.discovered, system.scanned_by) == ("stargate", True, member)
+    assert not Planet.objects.exists()
+    # an empty list of an ordinary system is not a stargate
+    assert ApiSystemParser().recognize(fixture_text(STARGATE).replace('"stargate"', '"normal"')) == 0.0

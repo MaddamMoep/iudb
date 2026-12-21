@@ -280,6 +280,12 @@ Done (2026-12-21):
   before the game's first request. Fixed on the way: messages are accepted by origin, since
   Tampermonkey's sandbox wraps `window` (`event.source` never matched); each URL is sent at most
   every 10 minutes, since the game reloads `/research` about every 30 seconds.
+- Unrecognized texts in production checked (2026-12-21): a stargate system from the game API
+  (`"positions": []`, sent by the userscript on every visit) is now recognized. Left as they are:
+  a geo report without its heading (no date, so it would duplicate the full report already
+  stored), the geo section of a planet view without coordinates, a cut-off building overview, a
+  fragment of "Aktive Flotten" with one of four flights (storing it would drop the other flights)
+  and a copy of an iudb page.
 - Fixed (2026-12-21): ships named by game id took the name of a ship placeholder ("gorgol 9")
   when the tech tree knew the ship only as prototype research with the same game id, so a
   transfer from the text report and from the JSON renamed each other's ship on every load.
