@@ -240,13 +240,12 @@ Open:
 - Optional later: userscript variant if the bookmarklet is too fiddly on phones (see "Passive
   capture while playing").
 
-Not planned: sending every visited page automatically. That is automated reading of the game
-and needs the game developer's approval first (design rule 8). See "Passive capture while
-playing" for the variant that would need it.
+Sending every visited page automatically is covered by "Passive capture while playing"
+(design rule 8 allows it since 2026-12-21).
 
 ### Passive capture while playing
 
-- **Status:** blocked (needs the game developer's approval; design rule 8)
+- **Status:** open (design rule 8 allows passive capture since 2026-12-21)
 - **Source:** maintainer, 2026-12-20, follow-up of "Send a game page to iudb with one click"
 - **Area:** new userscript (outside the Django apps, e.g. `tools/userscript/`), `ingest`
   (the bookmarklet popup, or an endpoint with a personal token if a script cannot use a popup), `accounts`, `docs/`
@@ -268,12 +267,12 @@ sends what the member opens anyway, without a click:
 
 Open, before building:
 
-- **Ask the game developer** whether passive capture is fine. Only with a yes is design rule 8
-  relaxed, narrowly: "passively capture what a member opens, with the developer's approval".
-  Without a yes the bookmarklet stays the way.
-- Ask at the same time whether the game would rather offer something official (export or share
-  links, an API key per player); that would replace the script (see "Fetch reports through
-  official share links").
+- Design rule 8 was relaxed on 2026-12-21 by the maintainer: passive capture of what a member's
+  own game tab loads or shows anyway is allowed, without asking the game developer first. Own
+  requests to the game, clicks and navigation stay out.
+- Optional: ask the game developer whether the game would rather offer something official
+  (export or share links, an API key per player); that would replace the script (see "Fetch
+  reports through official share links").
 - Whether the game's CSP or a future change to its client breaks wrapping `fetch`.
 
 **Features from the old iwdb.** The topics below come from a comparison with the old iwdb (local archive r281 and the newer
