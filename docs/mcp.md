@@ -13,7 +13,7 @@ The profile page says so next to the connection details.
 
 ## Connecting
 
-The server address is `https://<iudb>/mcp/`. Guests cannot connect.
+The server address is `https://<iudb>/mcp`. Guests cannot connect.
 
 **With OAuth** (connectors in claude.ai, Claude Desktop and the Claude apps, ChatGPT and other
 clients that add remote servers by URL): add a custom connector with the address. The client
@@ -25,7 +25,7 @@ listed in the profile and can be disconnected there.
 profile ("Userscript und Zugangsschlüssel"; the same tokens serve the userscript; a separate
 one named "MCP" can be revoked on its own) and sends it as `Authorization: Bearer iudb_…`.
 
-- **Claude Code:** `claude mcp add --transport http iudb https://<iudb>/mcp/ --header "Authorization: Bearer iudb_…"`
+- **Claude Code:** `claude mcp add --transport http iudb https://<iudb>/mcp --header "Authorization: Bearer iudb_…"`
 - **Clients with a JSON configuration** (Claude Desktop, Cursor, VS Code): either as an HTTP
   server with that header, if the client supports it, or through the bridge `mcp-remote`:
 
@@ -34,7 +34,7 @@ one named "MCP" can be revoked on its own) and sends it as `Authorization: Beare
     "mcpServers": {
       "iudb": {
         "command": "npx",
-        "args": ["mcp-remote", "https://<iudb>/mcp/", "--header", "Authorization:${IUDB_AUTH}"],
+        "args": ["mcp-remote", "https://<iudb>/mcp", "--header", "Authorization:${IUDB_AUTH}"],
         "env": {"IUDB_AUTH": "Bearer iudb_…"}
       }
     }
@@ -82,10 +82,10 @@ the MCP authorization specification:
 
 | What | Where |
 |---|---|
-| Protected resource metadata (RFC 9728) | `/.well-known/oauth-protected-resource` (also with `/mcp/` appended); named in the `WWW-Authenticate` header of every 401 from `/mcp/` |
+| Protected resource metadata (RFC 9728) | `/.well-known/oauth-protected-resource` (also with `/mcp` appended); named in the `WWW-Authenticate` header of every 401 from `/mcp` |
 | Authorization server metadata (RFC 8414) | `/.well-known/oauth-authorization-server`; the issuer is the site root |
 | Dynamic client registration (RFC 7591) | `POST /oauth/register/`: public clients only (`token_endpoint_auth_method` `none`), redirect URIs on https or http loopback, at most 10 registrations per IP and minute |
-| Authorization | `GET /oauth/authorize/`: login, then the consent page; code flow with PKCE (`S256` only); `resource` (RFC 8707) must name `/mcp/` if sent; answers carry `iss` |
+| Authorization | `GET /oauth/authorize/`: login, then the consent page; code flow with PKCE (`S256` only); `resource` (RFC 8707) must name `/mcp` (with or without slash) if sent; answers carry `iss` |
 | Token | `POST /oauth/token/`: `authorization_code` (one use, 10 minutes, bound to client, redirect URI and challenge) and `refresh_token` (rotated on every use, bound to the client) |
 
 Access tokens start with `iudba_`, refresh tokens with `iudbr_`; only their SHA-256 hashes are

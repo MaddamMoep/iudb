@@ -219,7 +219,7 @@ def test_absences(token, member):
 
 
 def test_profile_shows_mcp_only_when_allowed(member_client):
-    assert "http://testserver/mcp/" in member_client.get(reverse("profile")).content.decode()
+    assert 'http://testserver/mcp"' in member_client.get(reverse("profile")).content.decode()
     site = SiteSettings.load()
     site.allow_mcp = False
     site.save()

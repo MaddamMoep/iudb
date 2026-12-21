@@ -80,7 +80,7 @@ def _oauth_error(error: str, description: str, status: int = 400) -> JsonRespons
 @login_not_required
 @require_GET
 def resource_metadata(request, suffix=None):
-    """RFC 9728, at /.well-known/oauth-protected-resource and …/mcp/."""
+    """RFC 9728, at /.well-known/oauth-protected-resource and …/mcp."""
     _enabled()
     return _json(
         {

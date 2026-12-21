@@ -21,7 +21,7 @@ from mcp.models import OAuthClient, OAuthCode, OAuthGrant
 pytestmark = pytest.mark.django_db
 
 CALLBACK = "https://claude.ai/api/mcp/auth_callback"
-RESOURCE = "http://testserver/mcp/"
+RESOURCE = "http://testserver/mcp"
 
 
 @pytest.fixture(autouse=True)
@@ -308,3 +308,18 @@ def test_cleanup(member_client):
     call_command("cleanup", verbosity=0)
     assert not OAuthCode.objects.exists() and not OAuthClient.objects.filter(pk=unused.pk).exists()
     assert OAuthGrant.objects.count() == 1  # still connected
+
+
+def test_mcp_answers_with_and_without_slash(member_client):
+    """claude.ai posts to /mcp as entered; a redirect to /mcp/ would turn the POST into a GET."""
+    _, tokens = connect(member_client)
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "ping"})
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+    for path in ("/mcp", "/mcp/"):
+        response = Client().post(path, body, content_type="application/json", headers=headers)
+        assert response.status_code == 200 and response.json()["result"] == {}
+    # the resource may be named with or without the slash
+    client_id = register().json()["client_id"]
+    _, challenge = pkce()
+    page = member_client.get(reverse("oauth_authorize"), auth_params(client_id, challenge, resource=RESOURCE + "/"))
+    assert page.status_code == 200
