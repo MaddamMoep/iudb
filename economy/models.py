@@ -27,7 +27,15 @@ class PlanetStatus(models.Model):
     planet_name = models.CharField("Planet", max_length=100, blank=True)
     resources = models.JSONField("Rohstoffe", default=dict)
     satisfaction = models.FloatField("Zufriedenheit (%)", null=True, blank=True)
-    fp_per_hour = models.FloatField("Forschungspunkte pro Stunde", null=True, blank=True)
+    fp_per_hour = models.FloatField(
+        "Forschungspunkte pro Stunde", null=True, blank=True, help_text="Wert des Spielers aus der Seitenleiste"
+    )
+    fp_planet_per_hour = models.FloatField(
+        "Forschungspunkte des Planeten pro Stunde",
+        null=True,
+        blank=True,
+        help_text="Wert des Planeten aus der Spiel-API",
+    )
     population_free = models.PositiveIntegerField("Freie Bevölkerung", null=True, blank=True)
     seen_at = models.DateTimeField("Stand", db_index=True)
     is_latest = models.BooleanField(default=False, db_index=True)
@@ -56,16 +64,26 @@ class PlanetStatus(models.Model):
             cls.objects.filter(pk=newest.pk).update(is_latest=True)
 
     @classmethod
-    def research_rate(cls, user) -> float | None:
-        """Research points per hour of a member. The sidebar shows the player's global rate (the
-        same on every planet), so the newest snapshot counts. None when no rate is known."""
-        newest = (
+    def research_rate(cls, user, latest=None) -> float | None:
+        """Research points per hour of a member, None when no rate is known.
+
+        The sidebar of a text page shows the player's rate (the same on every planet); the game
+        API gives the rate of the active planet only (0 on a planet without research). When the
+        newest snapshot of every planet has the planet's rate, their sum is the player's rate.
+        The newer of the two counts. ``latest``: the member's newest snapshots, if already loaded."""
+        player = (
             cls.objects.filter(user=user, fp_per_hour__isnull=False)
             .order_by("-seen_at", "-pk")
-            .values_list("fp_per_hour", flat=True)
+            .values_list("seen_at", "fp_per_hour")
             .first()
         )
-        return newest
+        if latest is None:
+            latest = list(cls.objects.filter(user=user, is_latest=True))
+        if latest and all(status.fp_planet_per_hour is not None for status in latest):
+            summed = (min(s.seen_at for s in latest), sum(s.fp_planet_per_hour for s in latest))
+            if player is None or summed[0] > player[0]:
+                return summed[1]
+        return player[1] if player else None
 
 
 # Credits in the treasury have up to six decimals.

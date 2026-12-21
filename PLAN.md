@@ -850,6 +850,11 @@ waiting are not included. The sidebar FP/h is the player's global rate (user, 20
 the newest snapshot counts; the economy overview no longer sums it over planets but shows it
 once per member, and the alliance total sums the members.
 
+Fixed 2026-12-21: the game API (`/planet`, userscript) gives the FP/h of the active planet only
+(0 on a colony without research), not the player's rate, and set the rate to 0 once a colony was
+captured. It is now stored apart (`fp_planet_per_hour`); when the newest snapshot of every planet
+has it, the sum is the player's rate, otherwise the newest sidebar value counts.
+
 ### Member overview: planets and buildings
 
 - **Status:** done (2026-12-13)

@@ -616,6 +616,7 @@ def economy(ctx: Context, args: dict) -> dict:
                 "planet_name": status.planet_name or None,
                 "seen_at": _date(status.seen_at),
                 "fp_per_hour": status.fp_per_hour,
+                "fp_planet_per_hour": status.fp_planet_per_hour,
                 "satisfaction": status.satisfaction,
                 "resources": resources,
             }

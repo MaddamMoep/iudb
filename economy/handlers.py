@@ -129,6 +129,7 @@ def save_planet_status(record, paste):
             "resources": _resources(data),
             "satisfaction": data.get("satisfaction"),
             "fp_per_hour": data.get("fp_per_hour"),
+            "fp_planet_per_hour": data.get("fp_planet_per_hour"),
             "population_free": population.get("free"),
             "seen_at": paste.submitted_at,
         },

@@ -87,9 +87,7 @@ def overview(request):
         by_user[status.user].append(status)
     fp_rates = {}
     for user, planets in by_user.items():
-        # FP/h is the player's global rate: the newest planet snapshot counts, not a sum
-        rated = [status for status in planets if status.fp_per_hour is not None]
-        fp_rates[user.pk] = max(rated, key=lambda status: status.seen_at).fp_per_hour if rated else None
+        fp_rates[user.pk] = PlanetStatus.research_rate(user, planets)
 
     sort = request.GET.get("sort", "mitglied")
     key = sort.removeprefix("-")

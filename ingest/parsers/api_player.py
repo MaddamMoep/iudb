@@ -94,7 +94,7 @@ class ApiPlanetParser(Parser):
 
     key = "api_planet"
     label = "Planetenstatus (JSON aus der Spiel-API, inoffiziell)"
-    version = 1
+    version = 2
 
     def recognize(self, text: str) -> float:
         data = load(text)
@@ -130,7 +130,8 @@ class ApiPlanetParser(Parser):
             "bunker": self._capacities(data.get("bunkerCapacities")),
             "satisfaction": _rate(planet.get("satisfaction")),
             "satisfaction_per_hour": _rate(rates.get("satisfaction")),
-            "fp_per_hour": _rate(rates.get("research_points")),
+            # the rate of this planet only, unlike the sidebar of the text pages (the player's rate)
+            "fp_planet_per_hour": _rate(rates.get("research_points")),
             "population": {
                 "free": _int(employment.get("freePopulation")),
                 "total": _int(employment.get("totalPopulation")),

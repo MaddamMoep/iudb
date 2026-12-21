@@ -72,7 +72,9 @@ def test_planet_status():
     assert data["storage"] == {"Chemie": 45000, "Energie": 45000, "Eis/Wasser": 5000}
     assert data["bunker"]["Stahl"] == 250
     assert data["population"] == {"free": 157, "total": 3972, "max": 4250}
-    assert (data["satisfaction"], data["fp_per_hour"]) == (97.92, 803.13)
+    # the rate of this planet; the player's rate is the sum over the planets
+    assert (data["satisfaction"], data["fp_planet_per_hour"]) == (97.92, 803.13)
+    assert "fp_per_hour" not in data
 
 
 @pytest.mark.django_db
@@ -333,3 +335,29 @@ def test_text_and_json_transfer_stay_the_same_with_prototypes(member, prototypes
     assert [r["status"] for r in json_paste.result] == ["duplicate"]
     transfer = Transfer.objects.get()
     assert [s.ship_name for s in transfer.ships.all()] == ["KIS-01 (Systemkolonieschiff)"]
+
+
+def _colony_json(rate=0):
+    data = json.loads(fixture_text(PLANET))
+    data["planet"].update(id=136, name="Kolonie", is_homeworld=False, planet_position=5)
+    data["hourlyRates"]["research_points"] = rate
+    return json.dumps(data)
+
+
+@pytest.mark.django_db
+def test_research_rate_sums_the_planets_from_the_api(member):
+    """As in production on 2026-12-21: a colony without research must not set the rate to 0."""
+    submit(fixture_text("research_overview_2026-12-09.txt"), member)  # sidebar: 487,31 FP/h of the player
+    assert PlanetStatus.research_rate(member) == 487.31
+    submit(fixture_text(PLANET), member)  # API: 803,13 FP/h on the home planet 3:40:3
+    submit(_colony_json(), member)  # API: 0 FP/h on the colony 3:40:5, newest
+    # the text snapshot of the old home planet 3:42:3 is still the newest of that planet
+    assert PlanetStatus.research_rate(member) == 487.31
+    PlanetStatus.objects.filter(galaxy=3, system=42, position=3).delete()
+    assert PlanetStatus.research_rate(member) == 803.13
+    # a newer sidebar wins again
+    status = PlanetStatus.objects.get(position=5)
+    status.fp_per_hour = 900
+    status.seen_at = timezone.now() + timedelta(minutes=1)
+    status.save()
+    assert PlanetStatus.research_rate(member) == 900
