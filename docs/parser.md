@@ -49,6 +49,10 @@ A parser recognizes a specific game page in pasted text and turns it into record
 | `api_galaxies` | `ingest/parsers/api_json.py` | JSON of the game API galaxy list (`galaxies` with `galaxy_number`) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_systems` | `ingest/parsers/api_json.py` | JSON of the game API systems of one galaxy (`galaxy`, `systems`) | **unofficial**, verified with a real response from 2026-12-10 |
 | `api_system` | `ingest/parsers/api_json.py` | JSON of the game API solar system (`galaxy_number`, `system_number`, `positions`) | **unofficial**, verified with real responses from 2026-12-10, 2026-12-14 and 2026-12-16 |
+| `api_planet` | `ingest/parsers/api_player.py` | JSON of the game API `/planet?planetId=…` (`planet` with `galaxy_number`, `hourlyRates`) | **unofficial**, verified with a real response from 2026-12-21; gives the same `planet_status` record as the sidebar text (resources, rates, storage with ice and water shared as "Eis/Wasser", bunker, population free/total/max) |
+| `api_fleet` | `ingest/parsers/api_player.py` | JSON of the game API `/fleet` (`ships` with `ship_data`) | **unofficial**, verified with a real response from 2026-12-21; all of the member's ships, grouped per planet as a `fleet_overview` record without flights; ships in flight have no location and are skipped. The list is complete (`complete`): planets of the member missing from it are emptied. Ships carry their game id; the handler takes the German name from the tech tree |
+| `api_flights` | `ingest/parsers/api_player.py` | JSON of the game API `/fleet/flights` (`flights` with `flightId`) | **unofficial**, verified with a real response from 2026-12-21; a `fleet_overview` record with flights only, absolute arrival times (`arrival_at`); a returning flight goes from its target back to its origin. The list is complete (`flights_complete`): it replaces all of the member's flights |
+| `api_fleet_reports` | `ingest/parsers/api_player.py` | JSON of the game API `/messages/fleet-reports?page=…` (`reports` with `mission`, `report`) | **unofficial**, verified with a real response from 2026-12-21; one `transport` record per transport (`mission` "transport") and ship transfer ("transfer", with `ships`), like the text reports: the time is `created_at` in local time to the second, so a report pasted as text and sent as JSON is the same transfer (checked against the text fixture of 2026-12-20). Returns, colonization and geo survey reports are skipped |
 | `api_shipyard` | `ingest/parsers/api_json.py` | JSON of the game API `/shipyard` (object with a `catalog` list) | **unofficial**, verified with real responses from 2026-12-16 (no shipyard) and 2026-12-18 (one busy shipyard); version 2 also gives the submitter's shipyards per planet (`planets[].yards`: slots, occupied, available) as a `shipyard_slots` record. Handler in `fleet`: one `YardSnapshot` per member replaces all their shipyards, separate from the orders of the text page; shown as "Werftplätze" on "Schiffe der Mitglieder" |
 
 What to copy (in-game menu names are German):
@@ -62,9 +66,10 @@ What to copy (in-game menu names are German):
 - **Userscript (passive capture)** (Profil → "Userscript und Zugangsschlüssel"): a userscript
   served by iudb (`/einfuegen/iudb.user.js`) runs in the member's game tab, wraps `fetch` and
   forwards the GET responses of `/research`, `/buildings`, `/shipyard`, `/ranking/overview`,
-  `/galaxies`, `/galaxy/systems` and `/galaxy/system` as soon as the member opens those views.
-  It sends no request to the game of its own, clicks nothing, and forwards nothing else
-  (messages, notepad and account stay in the game; design rule 8). The responses go to
+  `/galaxies`, `/galaxy/systems`, `/galaxy/system`, `/planet`, `/fleet`, `/fleet/flights` and
+  `/messages/fleet-reports` as soon as the member opens those views (`/planet` comes with almost
+  every page). It sends no request to the game of its own, clicks nothing, and forwards nothing
+  else (private messages, notepad and account stay in the game; design rule 8). The responses go to
   `POST /einfuegen/erfassen/` with a personal access token (`Authorization: Bearer iudb_…`) and
   are stored and parsed by the `api_*` parsers like a pasted response. A response already
   stored is not processed again; the script itself skips a URL whose body has not changed and

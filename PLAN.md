@@ -24,7 +24,7 @@ ranking. Also on `main`: the page "Noch nicht gescannt" (pull request #7).
 
 - Member absences (done)
 - Send a game page to iudb with one click (done on the desktop; test with the real game and on phones)
-- Passive capture while playing (done, tested in Chrome/Tampermonkey; test on phones)
+- Passive capture while playing (done, tested in Chrome/Tampermonkey; planet status, fleet and fleet reports added; test on phones)
 - MCP server: ask iudb from an AI assistant (in progress: read-only tools and OAuth done, works
   in Claude Code and claude.ai; next: write tools)
 - Record failed scans
@@ -280,10 +280,18 @@ Done (2026-12-21):
   before the game's first request. Fixed on the way: messages are accepted by origin, since
   Tampermonkey's sandbox wraps `window` (`event.source` never matched); each URL is sent at most
   every 10 minutes, since the game reloads `/research` about every 30 seconds.
+- Planet status (`/planet`), fleet (`/fleet`, `/fleet/flights`) and fleet reports
+  (`/messages/fleet-reports`, transports and ship transfers) added (2026-12-21, script 1.1.0;
+  parsers in `ingest/parsers/api_player.py`). Private messages have other paths and stay out.
 
 Open:
 
 - Try it on phones: Violentmonkey (Firefox for Android) and the Safari app "Userscripts".
+- Test the new paths with the real game after the update (fleet reports page 2+, a colony,
+  a partly delivered transport: `deliveryStatus` values other than `fully_delivered` are shown
+  as they come).
+- The fleet reports also hold geo survey reports (`source` "scan", `findings` with densities,
+  gravity, habitability): could become geo scans without pasting the report.
 - No fallback to `innerText` for pages without JSON yet (the bookmarklet covers those).
 - Watch for a CSP or a client change that stops the hook.
 - Optional: ask the game developer whether the game would rather offer something official

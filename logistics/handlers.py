@@ -220,7 +220,13 @@ def _save_ships(transfer: Transfer, ships: list[dict]) -> bool:
     """Store the ships of a ship transfer report; True if something changed."""
     counts: dict[str, dict] = {}
     for ship in ships:
-        entry = counts.setdefault(ship["name"][:150], {"count": 0, "crew": 0})
+        name = ship["name"]
+        if ship.get("game_id"):
+            # the game API names ships by game id; use the German name so a report pasted as
+            # text and sent as JSON stays the same row
+            item = TechItem.find(name, TechItem.Kind.SHIP, ship["game_id"])
+            name = item.name if item is not None else name
+        entry = counts.setdefault(name[:150], {"count": 0, "crew": 0})
         entry["count"] += ship["count"]
         entry["crew"] += ship["crew"]
     changed = False

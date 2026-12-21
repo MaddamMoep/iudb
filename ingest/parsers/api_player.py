@@ -1,0 +1,394 @@
+"""JSON responses of the game API about the member's own planet, fleet and fleet reports.
+
+Like ``api_json`` these come from the unofficial game API (``api.iceuniverse.de``), forwarded by
+the userscript or copied from the browser's developer tools (as of 2026-12-21):
+
+- ``/planet?planetId=…``: the active planet (sidebar "PLANETENSTATUS") -> ``planet_status``
+- ``/fleet``: every ship of the member with its location -> ``fleet_overview`` (ships per planet)
+- ``/fleet/flights``: the member's active flights -> ``fleet_overview`` (flights only)
+- ``/messages/fleet-reports?page=…``: a page of fleet reports -> one ``transport`` record per
+  transport or ship transfer report. Other reports (returns, colonization, geo surveys) are
+  skipped. Private messages have another path and are never read.
+
+The records have the same shape as those of the text parsers (``planet_status``,
+``fleet_overview``, ``transport_report``, ``ship_transfer_report``), so the same handlers store
+them and a report pasted as text and sent as JSON is the same transfer. Ships are named by game
+id; the handlers look up the German name in the tech tree.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from django.conf import settings
+
+from .api_json import RESOURCE_NAMES, UNOFFICIAL, _dicts, _number, _provisional_name, load
+from .base import ParsedRecord, Parser, ParseResult, register
+from .util import parse_coords
+
+MISSIONS = {
+    "transport": "Transport",
+    "geological_scan": "Geosondierung",
+    "transfer": "Schiffsübergabe",
+    "colonize": "Kolonisierung",
+}
+DIRECTIONS = {"outbound": "Hinflug", "returning": "Rückflug"}
+SHIP_STATUS = {"stationed": "Auf dem Planeten"}
+OWNERSHIP = {"own": "Eigener Planet"}
+# report "mission" -> the text report's "Mission" line, by the member's perspective
+PERSPECTIVES = {"recipient": "Eingehend", "sender": "Ausgehend", "own": "Eigener Planet"}
+DELIVERY_STATUS = {
+    "fully_delivered": "Fracht vollständig übergeben",
+    "partially_delivered": "Fracht teilweise übergeben",
+}
+TRANSFER_OUTCOMES = {"transferred": "Schiffe erfolgreich übergeben"}
+# resources in the order of the text pages
+CARGO_ORDER = ("iron", "steel", "vv4a", "chemicals", "ice", "water", "energy", "population")
+FUEL_NAMES = {"chemicals": "Chemie", "energy": "Energie"}
+
+
+def _int(value) -> int | None:
+    number = _number(value)
+    return None if number is None else int(number)
+
+
+def _rate(value) -> int | float | None:
+    """A rate per hour, rounded to two decimals like the game shows it (API: 320.00000000000364)."""
+    number = _number(value)
+    if number is None:
+        return None
+    number = round(float(number), 2)
+    return int(number) if number.is_integer() else number
+
+
+def _moment(value) -> datetime | None:
+    """An API time ("2026-12-21T11:54:44.055Z") in local time, to the second like the game pages."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if moment.tzinfo is None:
+        return None
+    return moment.astimezone(ZoneInfo(settings.TIME_ZONE)).replace(microsecond=0)
+
+
+def _coords(value) -> list[int] | None:
+    coords = parse_coords(value) if isinstance(value, str) else None
+    return list(coords) if coords else None
+
+
+def _ship(game_id: str, **values) -> dict:
+    return {"name": _provisional_name(game_id), "game_id": game_id, **values}
+
+
+# --------------------------------------------------------------------------- planet status
+
+
+@register
+class ApiPlanetParser(Parser):
+    """The active planet (``/planet?planetId=…``): resources, rates, storage, bunker, population."""
+
+    key = "api_planet"
+    label = "Planetenstatus (JSON aus der Spiel-API, inoffiziell)"
+    version = 1
+
+    def recognize(self, text: str) -> float:
+        data = load(text)
+        if data is None or not isinstance(data.get("planet"), dict):
+            return 0.0
+        return 0.99 if "galaxy_number" in data["planet"] and "hourlyRates" in data else 0.0
+
+    def parse(self, text: str) -> ParseResult:
+        result = ParseResult(warnings=[UNOFFICIAL])
+        data = load(text) or {}
+        planet = data.get("planet") or {}
+        coords = [_int(planet.get(k)) for k in ("galaxy_number", "system_number", "planet_position")]
+        if None in coords:
+            result.warnings.append("Koordinaten des Planeten fehlen.")
+            return result
+        rates = data.get("hourlyRates") if isinstance(data.get("hourlyRates"), dict) else {}
+        resources = {}
+        for key in ("iron", "steel", "chemicals", "vv4a", "population", "ice", "water", "energy", "credits"):
+            if planet.get(key) is None:
+                continue
+            entry = {"amount": _int(planet[key]), "per_hour": _rate(rates.get(key))}
+            if key == "ice" and _number(planet.get("ice_density_current")) is not None:
+                entry["percent"] = round(float(_number(planet["ice_density_current"])), 2)
+            resources[RESOURCE_NAMES[key]] = entry
+        employment = data.get("populationEmployment") if isinstance(data.get("populationEmployment"), dict) else {}
+        record = {
+            "galaxy": coords[0],
+            "system": coords[1],
+            "position": coords[2],
+            "planet_name": str(planet.get("name") or "")[:100],
+            "resources": resources,
+            "storage": self._capacities(data.get("storageCapacities"), shared=True),
+            "bunker": self._capacities(data.get("bunkerCapacities")),
+            "satisfaction": _rate(planet.get("satisfaction")),
+            "satisfaction_per_hour": _rate(rates.get("satisfaction")),
+            "fp_per_hour": _rate(rates.get("research_points")),
+            "population": {
+                "free": _int(employment.get("freePopulation")),
+                "total": _int(employment.get("totalPopulation")),
+                "max": _int(data.get("populationCapacity")),
+            },
+        }
+        label = "Planetenstatus {}:{}:{}".format(*coords)
+        result.records.append(ParsedRecord(kind="planet_status", label=label, data=record))
+        return result
+
+    @staticmethod
+    def _capacities(values, shared: bool = False) -> dict[str, int]:
+        """Capacities by German name; ice and water share one storage ("Eis/Wasser") like on the page."""
+        if not isinstance(values, dict):
+            return {}
+        capacities = {
+            RESOURCE_NAMES[k]: _int(v) for k, v in values.items() if k in RESOURCE_NAMES and _int(v) is not None
+        }
+        if shared and capacities.get("Eis") is not None and capacities.get("Eis") == capacities.get("Wasser"):
+            capacities["Eis/Wasser"] = capacities.pop("Eis")
+            del capacities["Wasser"]
+        return capacities
+
+
+# --------------------------------------------------------------------------- fleet
+
+
+@register
+class ApiFleetParser(Parser):
+    """All ships of the member (``/fleet``). Ships in flight have no location and are skipped:
+    they are in ``/fleet/flights``. The list is complete, so a planet missing from it has no
+    ships left (``complete``)."""
+
+    key = "api_fleet"
+    label = "Flotte (JSON aus der Spiel-API, inoffiziell)"
+    version = 1
+
+    def recognize(self, text: str) -> float:
+        data = load(text)
+        if data is None or not isinstance(data.get("ships"), list):
+            return 0.0
+        ships = _dicts(data["ships"])
+        if not ships:
+            return 0.6 if "playerId" in data and "roundId" in data else 0.0
+        return 0.99 if "ship_data" in ships[0] else 0.0
+
+    def parse(self, text: str) -> ParseResult:
+        result = ParseResult(warnings=[UNOFFICIAL])
+        data = load(text) or {}
+        planets: dict[tuple, dict] = {}
+        totals = {"ships": 0, "on_planet": 0, "crew": 0}
+        for entry in _dicts(data.get("ships")):
+            ship = entry.get("ship_data") if isinstance(entry.get("ship_data"), dict) else {}
+            game_id = ship.get("ship_id")
+            if not isinstance(game_id, str) or not game_id:
+                continue
+            crew = _int(ship.get("crew")) or 0
+            totals["ships"] += 1
+            totals["crew"] += crew
+            location = entry.get("location") if isinstance(entry.get("location"), dict) else None
+            coords = _coords(location.get("coordinate")) if location else None
+            if coords is None:
+                continue  # in flight
+            planet = planets.setdefault(
+                tuple(coords),
+                {
+                    "name": str(location.get("planetName") or "")[:100],
+                    "coords": coords,
+                    "kind": OWNERSHIP.get(location.get("ownership"), str(location.get("ownership") or "")),
+                    "ships": {},
+                },
+            )
+            status = SHIP_STATUS.get(ship.get("status"), str(ship.get("status") or ""))
+            stock = planet["ships"].setdefault((game_id, status), _ship(game_id, status=status, crew=0, count=0))
+            stock["crew"] += crew
+            stock["count"] += 1
+            if status == SHIP_STATUS["stationed"]:
+                totals["on_planet"] += 1
+        blocks = [{**planet, "ships": list(planet["ships"].values())} for planet in planets.values()]
+        record = {
+            "planet_name": "",
+            "coords": None,
+            "totals": totals,
+            "planets": blocks,
+            "stand": "",
+            "complete": True,  # no "missions": the flights come from /fleet/flights
+        }
+        label = f"Flotte ({totals['ships']} Schiffe, {len(blocks)} Planeten)"
+        result.records.append(ParsedRecord(kind="fleet_overview", label=label, data=record))
+        return result
+
+
+@register
+class ApiFlightsParser(Parser):
+    """The member's active flights (``/fleet/flights``). The list is complete, so flights stored
+    before and missing from it have ended (``flights_complete``)."""
+
+    key = "api_flights"
+    label = "Flugaufträge (JSON aus der Spiel-API, inoffiziell)"
+    version = 1
+
+    def recognize(self, text: str) -> float:
+        data = load(text)
+        if data is None or not isinstance(data.get("flights"), list):
+            return 0.0
+        flights = _dicts(data["flights"])
+        if not flights:
+            return 0.6 if "playerId" in data else 0.0
+        return 0.99 if "flightId" in flights[0] and "mission" in flights[0] else 0.0
+
+    def parse(self, text: str) -> ParseResult:
+        result = ParseResult(warnings=[UNOFFICIAL])
+        data = load(text) or {}
+        missions = []
+        for flight in _dicts(data.get("flights")):
+            origin, target = _coords(flight.get("origin")), _coords(flight.get("destination"))
+            if origin is None or target is None:
+                result.warnings.append(f"Flugauftrag {flight.get('flightId')} ohne lesbare Koordinaten.")
+                continue
+            status = flight.get("status")
+            # returning: the ships fly back to the origin
+            arrival = _moment(flight.get("returnArrivesAt") if status == "returning" else flight.get("arrivesAt"))
+            if status == "returning":
+                origin, target = target, origin
+            ships: dict[str, dict] = {}
+            crew = 0
+            for ship in _dicts(flight.get("ships")):
+                game_id = ship.get("shipId")
+                if not isinstance(game_id, str) or not game_id:
+                    continue
+                ships.setdefault(game_id, _ship(game_id, count=0))["count"] += 1
+                crew += _int(ship.get("crew")) or 0
+            fuel = flight.get("storedFuel") if isinstance(flight.get("storedFuel"), dict) else {}
+            fuel_text = ", ".join(
+                f"{round(amount)} {FUEL_NAMES[key]}"
+                for key in FUEL_NAMES
+                if (amount := _number(fuel.get(key))) is not None and amount > 0
+            )
+            missions.append(
+                {
+                    "mission": MISSIONS.get(flight.get("mission"), str(flight.get("mission") or "")),
+                    "direction": DIRECTIONS.get(status, str(status or "")),
+                    "origin": origin,
+                    "target": target,
+                    "remaining_seconds": None,
+                    "arrival_at": arrival.isoformat() if arrival else None,
+                    "ships": list(ships.values()),
+                    "crew": crew or None,
+                    "fuel": fuel_text,
+                }
+            )
+            if arrival is None:
+                result.warnings.append(f"Flugauftrag {flight.get('flightId')} ohne Ankunftszeit.")
+        record = {
+            "planet_name": "",
+            "coords": None,
+            "totals": {},
+            "planets": [],
+            "missions": missions,
+            "stand": "",
+            "flights_complete": True,
+        }
+        result.records.append(ParsedRecord(kind="fleet_overview", label=f"Flugaufträge ({len(missions)})", data=record))
+        return result
+
+
+# --------------------------------------------------------------------------- fleet reports
+
+
+def _cargo(receipt: dict) -> list[dict]:
+    """Cargo rows like the text report: only resources with an amount, in the order of the page."""
+    parts = {
+        key: receipt.get(key) if isinstance(receipt.get(key), dict) else {}
+        for key in ("delivered", "discarded", "remaining")
+    }
+    rows = []
+    for key in CARGO_ORDER:
+        delivered, expired, returned = (
+            _int(parts[part].get(key)) or 0 for part in ("delivered", "discarded", "remaining")
+        )
+        if delivered or expired or returned:
+            rows.append(
+                {"resource": RESOURCE_NAMES[key], "delivered": delivered, "expired": expired, "returned": returned}
+            )
+    return rows
+
+
+def _report_record(entry: dict) -> tuple[ParsedRecord | None, str]:
+    """A transport record for a transport or ship transfer report; (None, warning) if incomplete."""
+    report = entry.get("report") if isinstance(entry.get("report"), dict) else {}
+    transfer = entry.get("mission") == "transfer"
+    data = {
+        "sent_at": _moment(entry.get("created_at")),
+        "status": (
+            TRANSFER_OUTCOMES.get(report.get("outcome"), str(report.get("outcome") or ""))
+            if transfer
+            else DELIVERY_STATUS.get(report.get("deliveryStatus"), str(report.get("deliveryStatus") or ""))
+        )[:100],
+        "mission": PERSPECTIVES.get(entry.get("perspective"), str(entry.get("perspective") or "")),
+        "sender": str(entry.get("sender_username") or "")[:100],
+        "receiver": str(entry.get("recipient_username") or "")[:100],
+        "start": _coords(report.get("originCoordinate")),
+        "target": _coords(report.get("destinationCoordinate") or entry.get("target_coordinate")),
+    }
+    missing = [
+        label
+        for label, key in (
+            ("Zeit", "sent_at"),
+            ("Absender", "sender"),
+            ("Empfänger", "receiver"),
+            ("Start", "start"),
+            ("Ziel", "target"),
+        )
+        if not data[key]
+    ]
+    if missing:
+        return None, f"Bericht {entry.get('id')} unvollständig: " + ", ".join(missing)
+    if transfer:
+        receipt = report.get("outboundCargoReceipt") if isinstance(report.get("outboundCargoReceipt"), dict) else {}
+        data["cargo"] = _cargo(receipt)
+        data["ships"] = [
+            _ship(ship["shipType"], count=_int(ship.get("count")) or 0, crew=_int(ship.get("crew")) or 0)
+            for ship in _dicts(report.get("ships"))
+            if isinstance(ship.get("shipType"), str) and ship["shipType"]
+        ]
+        noun = "Schiffsübergabe"
+    else:
+        data["cargo"] = _cargo(report)
+        noun = "Transport"
+    label = f"{noun} {data['sender']} → {data['receiver']} ({data['sent_at']:%d.%m. %H:%M})"
+    return ParsedRecord(kind="transport", label=label, data=data), ""
+
+
+@register
+class ApiFleetReportsParser(Parser):
+    """A page of fleet reports (``/messages/fleet-reports?page=…``): transports and ship transfers."""
+
+    key = "api_fleet_reports"
+    label = "Flottenberichte (JSON aus der Spiel-API, inoffiziell)"
+    version = 1
+
+    def recognize(self, text: str) -> float:
+        data = load(text)
+        if data is None or not isinstance(data.get("reports"), list):
+            return 0.0
+        reports = _dicts(data["reports"])
+        if not reports:
+            return 0.6 if "totalCount" in data else 0.0
+        return 0.99 if "mission" in reports[0] and "report" in reports[0] else 0.0
+
+    def parse(self, text: str) -> ParseResult:
+        result = ParseResult(warnings=[UNOFFICIAL])
+        data = load(text) or {}
+        for entry in _dicts(data.get("reports")):
+            if entry.get("mission") not in ("transport", "transfer"):
+                continue
+            record, warning = _report_record(entry)
+            if record is not None:
+                result.records.append(record)
+            else:
+                result.warnings.append(warning)
+        return result

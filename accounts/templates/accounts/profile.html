@@ -22,7 +22,7 @@
 <section id="userscript">
   <h3>Userscript und Zugangsschlüssel</h3>
   {% if allow_userscript %}
-  <p>Das Userscript läuft in deinem Spiel-Tab und sendet Forschung, Gebäude, Werft, Rangliste und Galaxieansichten (mit deinen Geoscans) an iudb, sobald du sie im Spiel öffnest. Es stellt selbst keine Anfragen ans Spiel und klickt nichts; Nachrichten, Notizblock und Konto bleiben im Spiel. Unten links im Spiel zeigt ein kleines „iudb“-Feld den Stand; ein Tipp darauf pausiert oder setzt fort.</p>
+  <p>Das Userscript läuft in deinem Spiel-Tab und sendet Forschung, Gebäude, Werft, Rangliste, Galaxieansichten (mit deinen Geoscans), Planetenstatus, Flotte mit Flugaufträgen und deine Flottenberichte (Transporte, Schiffsübergaben) an iudb, sobald du sie im Spiel öffnest. Es stellt selbst keine Anfragen ans Spiel und klickt nichts; private Nachrichten, Notizblock und Konto bleiben im Spiel. Unten links im Spiel zeigt ein kleines „iudb“-Feld den Stand; ein Tipp darauf pausiert oder setzt fort.</p>
   <ol>
     <li>Eine Userscript-Erweiterung installieren: PC Tampermonkey oder Violentmonkey; Android Firefox mit Violentmonkey; iPhone/iPad die App „Userscripts“ für Safari.</li>
     <li><a href="{% url 'userscript' %}">Userscript installieren</a> (die Erweiterung fragt nach).</li>

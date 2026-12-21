@@ -130,7 +130,13 @@ def test_capture_can_be_switched_off(member):
 
 @pytest.mark.parametrize(
     "url",
-    ["https://api.iceuniverse.de/messages", "https://api.iceuniverse.de/notepad", "", None],
+    [
+        "https://api.iceuniverse.de/messages",
+        "https://api.iceuniverse.de/messages/inbox",
+        "https://api.iceuniverse.de/notepad",
+        "",
+        None,
+    ],
 )
 def test_capture_only_takes_listed_paths(member, url):
     _, plain = ApiToken.create(user=member, name="t")
@@ -182,7 +188,9 @@ def test_userscript_is_served_without_login():
     assert f'"minInterval": {SCRIPT_MIN_INTERVAL}' in script
     for path in CAPTURE_PATHS:
         assert f'"{path}"' in script
-    assert "/messages" not in script and "&quot;" not in script
+    # of the messages only the fleet reports: private messages stay in the game
+    assert [p for p in CAPTURE_PATHS if p.startswith("/messages")] == ["/messages/fleet-reports"]
+    assert '"/messages"' not in script and "&quot;" not in script
 
 
 def test_profile_explains_the_userscript(member_client):

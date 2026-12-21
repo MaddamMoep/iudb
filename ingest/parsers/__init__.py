@@ -16,6 +16,7 @@ MODULES = [
     "ingest.parsers.highscore",
     "ingest.parsers.diplomacy",
     "ingest.parsers.api_json",
+    "ingest.parsers.api_player",
     "ingest.parsers.planet_status",
     "ingest.parsers.transport_report",
     "ingest.parsers.ship_transfer_report",

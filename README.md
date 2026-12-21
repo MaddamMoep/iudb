@@ -63,7 +63,8 @@ The user interface is in German, like the game. Code, comments and documentation
   withdrawals per member and each member's tax statement.
   Guests see this only if the site settings allow it.
 - **Userscript (optional):** forwards the research, buildings, shipyard, ranking and galaxy
-  views a member opens in the game, without copying (passive; see [docs/parser.md](docs/parser.md)).
+  views, the planet status, the fleet with its flights and the fleet reports (transports, ship
+  transfers) a member opens in the game, without copying (passive; see [docs/parser.md](docs/parser.md)).
 - **AI assistants (optional, off by default):** an MCP server lets members ask iudb from Claude,
   ChatGPT or IDE agents, read-only and with their own rights (see [docs/mcp.md](docs/mcp.md)).
 - **Monitoring (optional):** Prometheus metrics at `/metrics` behind a token, and logfmt lines

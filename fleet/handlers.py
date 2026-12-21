@@ -29,8 +29,16 @@ def reference_time(stand: str, submitted_at: datetime) -> datetime:
     return max(candidates) if candidates else submitted_at
 
 
-def _ship_item(name: str):
-    return TechItem.find(name, TechItem.Kind.SHIP)
+def _ship_item(name: str, game_id: str = ""):
+    return TechItem.find(name, TechItem.Kind.SHIP, game_id)
+
+
+def _ship_name(ship: dict) -> tuple[str, object]:
+    """(display name, tech item) of a ship. The game API names ships by game id only
+    ("lurch_systemtransporter_klasse_2"); the tech tree knows the German name."""
+    item = _ship_item(ship["name"], ship.get("game_id") or "")
+    name = item.name if item is not None and ship.get("game_id") else ship["name"]
+    return name, item
 
 
 def _store_planet(user, coords, name, ships, observed_at, paste) -> bool:
@@ -47,10 +55,11 @@ def _store_planet(user, coords, name, ships, observed_at, paste) -> bool:
     for ship in ships:
         if not ship.get("count"):
             continue
+        ship_name, item = _ship_name(ship)
         ShipStock.objects.create(
             snapshot=snapshot,
-            name=ship["name"][:150],
-            item=_ship_item(ship["name"]),
+            name=ship_name[:150],
+            item=item,
             status=(ship.get("status") or "")[:100],
             count=ship["count"],
             crew=ship.get("crew"),
@@ -58,17 +67,33 @@ def _store_planet(user, coords, name, ships, observed_at, paste) -> bool:
     return True
 
 
-def _store_flights(user, data, origins: set[str], observed_at, paste) -> int:
-    """Replace the flights starting at the page's planets, unless a newer page is stored."""
-    existing = Flight.objects.filter(user=user, origin__in=origins)
+def _arrival(mission: dict, observed_at: datetime) -> datetime | None:
+    """Absolute arrival time (game API) or the page time plus the remaining flight time (text page)."""
+    if mission.get("arrival_at"):
+        return datetime.fromisoformat(mission["arrival_at"])
+    seconds = mission.get("remaining_seconds")
+    return None if seconds is None else observed_at + timedelta(seconds=seconds)
+
+
+def _store_flights(user, data, origins: set[str], observed_at, paste) -> int | None:
+    """Replace the flights starting at the page's planets, unless a newer page is stored; a
+    complete list of flights (game API) replaces all of the member's flights.
+
+    Returns the number of stored flights, or None if a newer page is stored."""
+    existing = Flight.objects.filter(user=user)
+    if not data.get("flights_complete"):
+        existing = existing.filter(origin__in=origins)
     if existing.filter(observed_at__gt=observed_at).exists():
-        return 0
+        return None
     existing.delete()
     count = 0
     for mission in data.get("missions") or []:
-        seconds = mission.get("remaining_seconds")
-        if seconds is None:
+        arrival_at = _arrival(mission, observed_at)
+        if arrival_at is None:
             continue
+        ships = []
+        for ship in mission.get("ships") or []:
+            ships.append({**ship, "name": _ship_name(ship)[0]} if ship.get("game_id") else ship)
         galaxy, system, position = mission["target"]
         Flight.objects.create(
             user=user,
@@ -78,8 +103,8 @@ def _store_flights(user, data, origins: set[str], observed_at, paste) -> int:
             galaxy=galaxy,
             system=system,
             position=position,
-            arrival_at=observed_at + timedelta(seconds=seconds),
-            ships=mission.get("ships") or [],
+            arrival_at=arrival_at,
+            ships=ships,
             crew=mission.get("crew"),
             fuel=(mission.get("fuel") or "")[:100],
             observed_at=observed_at,
@@ -102,16 +127,31 @@ def save_fleet_overview(record, paste):
     if coords and not any(p["coords"] == coords for p in planets):
         # the shown planet has no ships left: an empty block
         planets.append({"name": data.get("planet_name") or "", "coords": coords, "ships": []})
+    if data.get("complete"):
+        # all of the member's ships (game API): planets missing from the list have none left
+        listed = {tuple(p["coords"]) for p in planets}
+        for snapshot in FleetSnapshot.objects.filter(user=user):
+            if (snapshot.galaxy, snapshot.system, snapshot.position) not in listed:
+                where = [snapshot.galaxy, snapshot.system, snapshot.position]
+                planets.append({"name": snapshot.planet_name, "coords": where, "ships": []})
     stored = [p for p in planets if _store_planet(user, p["coords"], p["name"], p["ships"], observed_at, paste)]
 
-    origins = {"{}:{}:{}".format(*p["coords"]) for p in planets}
-    origins |= {"{}:{}:{}".format(*m["origin"]) for m in data.get("missions") or []}
-    flights = _store_flights(user, data, origins, observed_at, paste)
+    # A record without "missions" (all ships from the game API) leaves the flights alone.
+    flights = None
+    if "missions" in data:
+        origins = {"{}:{}:{}".format(*p["coords"]) for p in planets}
+        origins |= {"{}:{}:{}".format(*m["origin"]) for m in data["missions"]}
+        flights = _store_flights(user, data, origins, observed_at, paste)
 
     ships = sum(s["count"] or 0 for p in stored for s in p["ships"])
-    if not stored and not flights:
+    if not stored and flights is None:
         return Outcome("unchanged", "Neuere Flottenübersicht vorhanden.")
-    return Outcome("updated", f"{ships} Schiffe, {flights} Flugaufträge", reverse("member_ships"))
+    parts = []
+    if planets:
+        parts.append(f"{ships} Schiffe")
+    if flights is not None:
+        parts.append(f"{flights} Flugaufträge")
+    return Outcome("updated", ", ".join(parts), reverse("member_ships"))
 
 
 @handles("ship_orders")

@@ -2,7 +2,7 @@
 // @name         {{ name }}
 // @namespace    {{ script_url }}
 // @version      {{ version }}
-// @description  Sendet Forschung, Gebäude, Werft, Rangliste und Galaxieansichten, die du im Spiel öffnest, an iudb. Keine eigenen Anfragen ans Spiel.
+// @description  Sendet Forschung, Gebäude, Werft, Rangliste, Galaxieansichten, Planetenstatus, Flotte und Flottenberichte, die du im Spiel öffnest, an iudb. Keine eigenen Anfragen ans Spiel; private Nachrichten bleiben im Spiel.
 {% for match in matches %}// @match        {{ match }}
 {% endfor %}// @connect      {{ connect }}
 // @run-at       document-start
@@ -18,7 +18,7 @@
 
 // Passive capture for iudb (design rule 8): forwards only what this tab loads anyway.
 // - No request to the game of its own, no clicks, no navigation.
-// - Only GET responses of the listed API paths; messages, notepad and account stay in the game.
+// - Only GET responses of the listed API paths; private messages, notepad and account stay in the game.
 // - Game cookies and passwords never leave the browser; iudb gets the response body and its URL.
 (function () {
   "use strict";

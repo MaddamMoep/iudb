@@ -1,0 +1,223 @@
+"""Game API responses about the member's planet, fleet and fleet reports (2026-12-21)."""
+
+import json
+from datetime import datetime, timedelta
+
+import pytest
+from django.utils import timezone
+
+from economy.models import PlanetStatus
+from fleet.models import FleetSnapshot, Flight, ShipStock
+from ingest.parsers.api_player import (
+    ApiFleetParser,
+    ApiFleetReportsParser,
+    ApiFlightsParser,
+    ApiPlanetParser,
+)
+from ingest.parsers.base import detect
+from ingest.services import process, submit
+from logistics.models import Transfer
+from techtree.models import TechItem
+from tests.helpers import fixture_text
+
+PLANET = "api_planet_2026-12-21.json"
+FLEET = "api_fleet_2026-12-21.json"
+FLIGHTS = "api_flights_2026-12-21.json"
+REPORTS = "api_fleet_reports_2026-12-21.json"
+SHIP_TRANSFER_TEXT = "ship_transfer_report_2026-12-20.txt"
+
+
+def _ship(name, game_id):
+    return TechItem.objects.create(name=name, slug=TechItem.free_slug(name, "ship"), kind="ship", game_id=game_id)
+
+
+@pytest.fixture
+def ships(db):
+    return {
+        "lurch": _ship("Lurch (Systemtransporter Klasse 2)", "lurch_systemtransporter_klasse_2"),
+        "scout": _ship("Scout", "scout"),
+        "kis": _ship("KIS-01 (Systemkolonieschiff)", "kis_01_systemkolonieschiff"),
+    }
+
+
+@pytest.mark.parametrize(
+    ("name", "key"),
+    [
+        (PLANET, "api_planet"),
+        (FLEET, "api_fleet"),
+        (FLIGHTS, "api_flights"),
+        (REPORTS, "api_fleet_reports"),
+    ],
+)
+def test_detects_player_api_json(name, key):
+    assert detect(fixture_text(name)).key == key
+
+
+@pytest.mark.parametrize("parser", [ApiPlanetParser, ApiFleetParser, ApiFlightsParser, ApiFleetReportsParser])
+@pytest.mark.parametrize("name", ["api_research_2026-12-10.json", "api_shipyard_2026-12-16.json", "{}"])
+def test_player_parsers_ignore_other_json(parser, name):
+    text = name if name == "{}" else fixture_text(name)
+    assert parser().recognize(text) == 0
+
+
+def test_planet_status():
+    (record,) = ApiPlanetParser().parse(fixture_text(PLANET)).records
+    data = record.data
+    assert record.kind == "planet_status"
+    assert (data["galaxy"], data["system"], data["position"], data["planet_name"]) == (3, 40, 3, "Homeworld")
+    assert data["resources"]["Eisen"] == {"amount": 18309, "per_hour": 450}
+    assert data["resources"]["Stahl"] == {"amount": 5976, "per_hour": 320}
+    assert data["resources"]["Eis"] == {"amount": 2070, "per_hour": -3.35, "percent": 98.32}
+    assert data["storage"] == {"Chemie": 45000, "Energie": 45000, "Eis/Wasser": 5000}
+    assert data["bunker"]["Stahl"] == 250
+    assert data["population"] == {"free": 157, "total": 3972, "max": 4250}
+    assert (data["satisfaction"], data["fp_per_hour"]) == (97.92, 803.13)
+
+
+@pytest.mark.django_db
+def test_planet_status_is_stored(member):
+    paste = submit(fixture_text(PLANET), member).paste
+    assert paste.status == "ok"
+    status = PlanetStatus.objects.get(user=member)
+    assert (status.galaxy, status.system, status.position, status.planet_name) == (3, 40, 3, "Homeworld")
+    assert status.resources["eisen"]["amount"] == 18309
+    assert status.resources["eis"]["storage"] == 5000 and status.resources["wasser"]["storage"] == 5000
+    assert status.population_free == 157
+
+
+def test_fleet_groups_ships_per_planet():
+    (record,) = ApiFleetParser().parse(fixture_text(FLEET)).records
+    data = record.data
+    assert data["complete"] and "missions" not in data
+    assert data["totals"] == {"ships": 8, "on_planet": 5, "crew": 70}
+    (planet,) = data["planets"]
+    assert planet["coords"] == [3, 40, 3] and planet["kind"] == "Eigener Planet"
+    scouts = next(s for s in planet["ships"] if s["game_id"] == "scout")
+    assert scouts == {"name": "scout", "game_id": "scout", "status": "Auf dem Planeten", "crew": 10, "count": 2}
+
+
+@pytest.mark.django_db
+def test_fleet_is_stored_with_german_names(member, ships):
+    Flight.objects.create(
+        user=member,
+        mission="Transport",
+        origin="3:40:3",
+        galaxy=3,
+        system=44,
+        position=8,
+        arrival_at=timezone.now() + timedelta(hours=1),
+        observed_at=timezone.now() - timedelta(hours=1),
+    )
+    old = FleetSnapshot.objects.create(
+        user=member, galaxy=3, system=44, position=8, observed_at=timezone.now() - timedelta(hours=1)
+    )
+    ShipStock.objects.create(snapshot=old, name="Scout", count=3)
+
+    paste = submit(fixture_text(FLEET), member).paste
+    assert paste.status == "ok"
+    snapshot = FleetSnapshot.objects.get(user=member, system=40)
+    names = {s.name: (s.count, s.item_id) for s in snapshot.ships.all()}
+    assert names["Lurch (Systemtransporter Klasse 2)"] == (1, ships["lurch"].pk)
+    assert names["Scout"] == (2, ships["scout"].pk)
+    assert names["eisbaer"] == (1, None)  # unknown to the tech tree: the game id stays
+    # the list is complete: the other planet has no ships left, the flights stay untouched
+    assert not FleetSnapshot.objects.get(pk=old.pk).ships.exists()
+    assert Flight.objects.filter(user=member).count() == 1
+
+
+def test_flights():
+    (record,) = ApiFlightsParser().parse(fixture_text(FLIGHTS)).records
+    data = record.data
+    assert data["flights_complete"] and data["planets"] == []
+    outbound, survey, returning = data["missions"]
+    assert outbound["mission"] == "Transport" and outbound["direction"] == "Hinflug"
+    assert (outbound["origin"], outbound["target"]) == ([3, 40, 3], [3, 44, 8])
+    assert outbound["arrival_at"] == "2026-12-21T15:03:32+01:00"
+    assert outbound["fuel"] == "40 Chemie" and outbound["crew"] == 15
+    assert survey["mission"] == "Geosondierung" and survey["target"] == [3, 48, 2]
+    # flying back: from the target of the transport to its origin
+    assert returning["direction"] == "Rückflug"
+    assert (returning["origin"], returning["target"]) == ([3, 40, 3], [3, 44, 8])
+    assert returning["arrival_at"] == "2026-12-21T13:42:30+01:00"
+
+
+@pytest.mark.django_db
+def test_flights_replace_all_flights(member, ships):
+    Flight.objects.create(
+        user=member,
+        mission="Geosondierung",
+        origin="3:44:8",  # another origin: replaced anyway, the list is complete
+        galaxy=3,
+        system=1,
+        position=1,
+        arrival_at=timezone.now() + timedelta(hours=1),
+        observed_at=timezone.now() - timedelta(hours=1),
+    )
+    paste = submit(fixture_text(FLIGHTS), member).paste
+    assert paste.status == "ok"
+    flights = list(Flight.objects.filter(user=member).order_by("arrival_at"))
+    assert [f.target for f in flights] == ["3:48:2", "3:44:8", "3:44:8"]
+    survey = flights[0]
+    assert survey.arrival_at == datetime.fromisoformat("2026-12-21T12:23:50+00:00")
+    assert survey.ships == [{"name": "Scout", "game_id": "scout", "count": 1}]
+    process(paste)  # again: replaced, not added
+    assert Flight.objects.filter(user=member).count() == 3
+
+
+def test_fleet_reports():
+    result = ApiFleetReportsParser().parse(fixture_text(REPORTS))
+    assert result.warnings[1:] == []
+    records = result.records
+    # transports and ship transfers only; returns, colonization and geo surveys are skipped
+    assert [r.label for r in records] == [
+        "Transport SpielerB → SpielerA (21.12. 12:54)",
+        "Transport SpielerB → SpielerA (21.12. 12:29)",
+        "Transport SpielerA → SpielerA (21.12. 10:01)",
+        "Schiffsübergabe SpielerA → SpielerC (20.12. 17:07)",
+        "Schiffsübergabe SpielerA → SpielerA (20.12. 16:43)",
+    ]
+    transport = records[0].data
+    assert transport["status"] == "Fracht vollständig übergeben" and transport["mission"] == "Eingehend"
+    assert (transport["start"], transport["target"]) == ([3, 44, 9], [3, 40, 3])
+    assert transport["cargo"] == [
+        {"resource": "Eisen", "delivered": 5000, "expired": 0, "returned": 0},
+        {"resource": "Stahl", "delivered": 5000, "expired": 0, "returned": 0},
+        {"resource": "Energie", "delivered": 10000, "expired": 0, "returned": 0},
+    ]
+    transfer = records[3].data
+    assert transfer["status"] == "Schiffe erfolgreich übergeben"
+    assert transfer["cargo"] == [{"resource": "Bevölkerung", "delivered": 85, "expired": 0, "returned": 0}]
+    assert transfer["ships"] == [
+        {"name": "kis 01 systemkolonieschiff", "game_id": "kis_01_systemkolonieschiff", "count": 1, "crew": 50}
+    ]
+
+
+def test_fleet_report_without_names_is_skipped_with_warning():
+    data = json.loads(fixture_text(REPORTS))
+    data["reports"][1]["sender_username"] = None
+    result = ApiFleetReportsParser().parse(json.dumps(data))
+    assert len(result.records) == 4
+    assert any("unvollständig: Absender" in w for w in result.warnings)
+
+
+@pytest.mark.django_db
+def test_fleet_reports_are_stored_once(member, ships):
+    paste = submit(fixture_text(REPORTS), member).paste
+    assert paste.status == "ok"
+    assert Transfer.objects.count() == 5
+    process(paste)  # the next page load sends the same reports: no new transfers
+    assert Transfer.objects.count() == 5
+
+
+@pytest.mark.django_db
+def test_text_and_json_report_are_the_same_transfer(member, ships):
+    """The ship transfer of the text fixture, sent as JSON (names and coordinates as in the text)."""
+    submit(fixture_text(SHIP_TRANSFER_TEXT), member)
+    data = json.loads(fixture_text(REPORTS))
+    entry = next(r for r in data["reports"] if r["id"] == "mission:2518")
+    entry.update(sender_username="SpielerB", recipient_username="SpielerA", target_coordinate="3-94-3")
+    entry["report"].update(originCoordinate="3-42-3", destinationCoordinate="3-94-3")
+    submit(json.dumps({"reports": [entry], "page": 1, "totalCount": 1}), member)
+    transfer = Transfer.objects.get()
+    assert [(s.ship_name, s.count, s.crew) for s in transfer.ships.all()] == [("KIS-01 (Systemkolonieschiff)", 1, 50)]
+    assert [(i.resource.name, i.delivered) for i in transfer.items.all()] == [("Bevölkerung", 85)]
