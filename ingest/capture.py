@@ -40,7 +40,7 @@ CAPTURE_PATHS = (
     "/galaxy/system",
 )
 # Bump when the script changes, so the userscript managers offer the update.
-SCRIPT_VERSION = "1.0.0"
+SCRIPT_VERSION = "1.0.1"
 SOURCE = "Userscript"
 
 

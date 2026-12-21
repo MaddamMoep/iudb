@@ -91,7 +91,9 @@
 
   window.addEventListener("message", function (event) {
     var data = event.data;
-    if (event.source !== window || !data || data.channel !== CHANNEL) return;
+    // Check the origin, not event.source: Tampermonkey's sandbox wraps `window` in a proxy, so
+    // event.source (the page's window) never equals it there and every message was dropped.
+    if (event.origin !== location.origin || !data || data.channel !== CHANNEL) return;
     if (typeof data.url !== "string" || typeof data.text !== "string" || !data.text.trim()) return;
     if (state.paused || state.blocked || !state.token || lastText[data.url] === data.text) return;
     lastText[data.url] = data.text;
