@@ -15,6 +15,7 @@ from core.models import SiteSettings
 from ingest.parsers.util import parse_coords
 from techtree.models import Cost, Resource
 
+from .booking import BookingError, book_claim, book_delivery, form_messages
 from .forms import ClaimForm, DeliveryForm, OfferFilterForm, OfferForm, OrderFilterForm, OrderForm
 from .handlers import book_on_order, line_key, open_orders_for, unassigned
 from .models import Delivery, Offer, OfferClaim, OfferLine, Order, OrderLine, Transfer, TransferItem, TransferShip
@@ -156,26 +157,13 @@ def order_detail(request, pk):
 @require_POST
 @submit_required
 def delivery_create(request, pk):
-    with transaction.atomic():
-        # lock the order so two deliveries cannot exceed the open quantity together
-        order = get_object_or_404(Order.objects.select_for_update(), pk=pk)
-        if not order.is_open:
-            messages.error(request, "Die Bestellung ist nicht mehr offen.")
-            return redirect(order)
-        lines = list(OrderLine.objects.with_delivered().filter(order=order).select_related("resource", "ship"))
-        form = DeliveryForm(request.POST, lines=lines)
-        if not form.is_valid():
-            for error in form.non_field_errors():
-                messages.error(request, error)
-            for name, errors in form.errors.items():
-                if name != "__all__":
-                    messages.error(request, f"{form.fields[name].label}: {' '.join(errors)}")
-            return redirect(order)
-        items = form.items()
-        Delivery.objects.bulk_create(
-            Delivery(line=line, supplier=request.user, quantity=quantity) for line, quantity in items
-        )
-        order.refresh_status()
+    order = get_object_or_404(Order, pk=pk)
+    try:
+        order, items = book_delivery(order.pk, request.user, request.POST)
+    except BookingError as error:
+        for message in error.messages:
+            messages.error(request, message)
+        return redirect(order)
     summary = ", ".join(f"{quantity} {line.item}" for line, quantity in items)
     AuditEvent.log(request, "order.delivery", f"Lieferung zu Bestellung #{order.pk}: {summary}")
     messages.success(request, f"Lieferung eingetragen: {summary}.")
@@ -281,11 +269,8 @@ def _home(user) -> str:
 
 
 def _form_errors(request, form):
-    for error in form.non_field_errors():
-        messages.error(request, error)
-    for name, errors in form.errors.items():
-        if name != "__all__":
-            messages.error(request, f"{form.fields[name].label}: {' '.join(errors)}")
+    for message in form_messages(form):
+        messages.error(request, message)
 
 
 def offer_list(request):
@@ -391,26 +376,14 @@ def offer_detail(request, pk):
 @require_POST
 @submit_required
 def offer_claim(request, pk):
-    with transaction.atomic():
-        # lock the offer so two claims cannot exceed what is left together
-        offer = get_object_or_404(Offer.objects.select_for_update(), pk=pk)
-        if not offer.can_claim(request.user):
-            messages.error(request, "Das Angebot ist nicht mehr offen oder es ist dein eigenes.")
-            return redirect(offer)
-        lines = list(OfferLine.objects.with_claimed().filter(offer=offer).select_related("resource", "ship"))
-        form = ClaimForm(request.POST, lines=lines)
-        if not form.is_valid():
-            _form_errors(request, form)
-            return redirect(offer)
-        galaxy, system, position = form.cleaned_data["target"]
-        items = form.items()
-        OfferClaim.objects.bulk_create(
-            OfferClaim(line=line, claimer=request.user, galaxy=galaxy, system=system, position=position, quantity=qty)
-            for line, qty in items
-        )
-        offer.refresh_status()
+    offer = get_object_or_404(Offer, pk=pk)
+    try:
+        offer, items, target = book_claim(offer.pk, request.user, request.POST)
+    except BookingError as error:
+        for message in error.messages:
+            messages.error(request, message)
+        return redirect(offer)
     summary = ", ".join(f"{qty} {line.item}" for line, qty in items)
-    target = f"{galaxy}:{system}:{position}"
     AuditEvent.log(request, "offer.claimed", f"Angebot #{offer.pk}: {summary} an {target}")
     messages.success(request, f"Angenommen: {summary} an {target}. {offer.provider} sieht das am Angebot.")
     return redirect(offer)

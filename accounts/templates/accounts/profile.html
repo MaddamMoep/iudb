@@ -34,7 +34,7 @@
   {% if mcp_url %}
   <details id="mcp">
     <summary>iudb mit einem KI-Assistenten verbinden (MCP)</summary>
-    <p>Mit einem Zugangsschlüssel kannst du iudb in einem KI-Assistenten als MCP-Server eintragen und ihn fragen, z. B. „Welche freien Planeten mit Gold gibt es in Galaxie 3 nahe 3:42:3?“, „Was fehlt noch an Bestellung 12?“ oder „Was brauche ich noch für Werft 3?“. Er liest nur, mit deinen Rechten.</p>
+    <p>Mit einem Zugangsschlüssel kannst du iudb in einem KI-Assistenten als MCP-Server eintragen und ihn fragen, z. B. „Welche freien Planeten mit Gold gibt es in Galaxie 3 nahe 3:42:3?“, „Was fehlt noch an Bestellung 12?“ oder „Was brauche ich noch für Werft 3?“. Er liest mit deinen Rechten.{% if mcp_write %} Er kann in deinem Namen auch Spielseiten einfügen, Planeten reservieren und freigeben, Lieferungen eintragen und Angebote annehmen; das steht im Protokoll wie deine eigenen Aktionen.{% else %} Er ändert nichts.{% endif %}</p>
     <p><strong>Achtung:</strong> Deine Fragen und die Antworten von iudb gehen an den Anbieter des Assistenten. Damit verlassen Allianzdaten die Allianz; frag nur, was du auch weitergeben würdest.</p>
     <label for="mcp-url">Adresse des MCP-Servers</label>
     <input id="mcp-url" type="text" readonly value="{{ mcp_url }}" spellcheck="false">
@@ -66,7 +66,7 @@
   <article id="new-token">
     <p><strong>Neuer Zugangsschlüssel – jetzt kopieren, er wird nur dieses eine Mal angezeigt:</strong></p>
     <input type="text" readonly value="{{ new_token }}" spellcheck="false" aria-label="Neuer Zugangsschlüssel">
-    <small class="muted">Wer den Schlüssel hat, kann in deinem Namen Texte an iudb senden und, wenn MCP erlaubt ist, iudb lesen. Nicht weitergeben; bei Verdacht widerrufen.</small>
+    <small class="muted">Wer den Schlüssel hat, kann in deinem Namen Texte an iudb senden und, wenn MCP erlaubt ist, iudb lesen{% if mcp_write %} und ändern{% endif %}. Nicht weitergeben; bei Verdacht widerrufen.</small>
   </article>
   {% endif %}
   {% if tokens %}

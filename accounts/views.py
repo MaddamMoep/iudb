@@ -70,6 +70,7 @@ def _render_profile(request, *, form=None, token_form=None, new_token=""):
         "new_token": new_token,
         "allow_userscript": site.allow_userscript,
         "mcp_url": request.build_absolute_uri(reverse("mcp")) if site.allow_mcp else "",
+        "mcp_write": site.allow_mcp_write,
         # connected assistants (OAuth, app mcp) through the reverse relation, without importing mcp
         "grants": request.user.oauth_grants.filter(revoked=False).select_related("client")
         if request.user.can_submit

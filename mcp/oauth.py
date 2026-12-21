@@ -252,6 +252,7 @@ def authorize(request):
         "client": client,
         "redirect_host": urlsplit(found["redirect_uri"]).netloc,
         "hidden": hidden,
+        "write": SiteSettings.load().allow_mcp_write,
     }
     return render(request, "mcp/authorize.html", context)
 

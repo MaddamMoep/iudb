@@ -4,7 +4,7 @@ Stateless "streamable HTTP" transport with plain JSON answers: every JSON-RPC re
 POST and gets one JSON response; notifications get 202 without a body. No server-sent events,
 no sessions. Authenticated by a personal access token (``Authorization: Bearer iudb_…``), the
 same as the userscript, or by an OAuth access token of a connected assistant (``oauth.py``);
-the tools read with that member's rights (see ``tools.py``).
+the tools read, and if the settings allow it write, with that member's rights (see ``tools.py``).
 """
 
 from __future__ import annotations
@@ -102,6 +102,11 @@ def _call_tool(ctx: Context, params: dict) -> dict:
     tool = TOOLS.get(name)
     if tool is None:
         raise LookupError(f"Unbekanntes Tool: {name}")
+    if not tool.available(ctx):
+        return {
+            "content": [{"type": "text", "text": "Schreiben per KI-Assistent ist in iudb nicht erlaubt."}],
+            "isError": True,
+        }
     if not isinstance(arguments, dict):
         raise TypeError("arguments muss ein Objekt sein.")
     unknown = set(arguments) - set(tool.schema["properties"])
@@ -127,7 +132,7 @@ def _handle(message, ctx: Context) -> dict | None:
     if method == "ping":
         return _result(request_id, {})
     if method == "tools/list":
-        return _result(request_id, {"tools": [tool.describe() for tool in TOOLS.values()]})
+        return _result(request_id, {"tools": [tool.describe() for tool in TOOLS.values() if tool.available(ctx)]})
     if method == "tools/call":
         try:
             return _result(request_id, _call_tool(ctx, params if isinstance(params, dict) else {}))
@@ -160,7 +165,7 @@ def endpoint(request):
     except (ValueError, UnicodeDecodeError):
         return JsonResponse(_error(None, PARSE_ERROR, "Kein gültiges JSON."), status=400)
 
-    ctx = Context(user=user, site=SiteSettings.load(), base_url=request.build_absolute_uri)
+    ctx = Context(user=user, site=SiteSettings.load(), base_url=request.build_absolute_uri, request=request)
     if isinstance(message, list):  # batches (older protocol versions)
         answers = [answer for answer in (_handle(m, ctx) for m in message) if answer is not None]
         return JsonResponse(answers, safe=False) if answers else HttpResponse(status=202)

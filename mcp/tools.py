@@ -1,8 +1,10 @@
-"""Read-only tools of the MCP server.
+"""Tools of the MCP server.
 
 Each tool is a function ``(ctx, args) -> dict`` registered with ``@tool``. It reads with the
 rights of the token's member and reuses the querysets and filter forms of the pages, so the
-assistant sees what the member sees on the site. Keys are English identifiers; values and
+assistant sees what the member sees on the site. Write tools (``write=True``) are offered only
+when the setting allows them and the member may submit; they reuse the services of the pages
+and log to the audit log like them. Keys are English identifiers; values and
 labels are German like the site. A tool raises ``ToolError`` with a German message for wrong
 input; the endpoint turns it into a tool result with ``isError``.
 """
@@ -12,14 +14,18 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from django.conf import settings
 from django.db.models import Prefetch, Q
+from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import Absence
+from accounts.models import Absence, AuditEvent
 from core.models import SiteSettings
 from economy.models import NEARLY_FULL, PlanetStatus
 from fleet.models import FleetSnapshot, Flight, ShipOrder, Yard
 from ingest.parsers.util import format_coords, parse_coords
+from ingest.services import submit
+from logistics.booking import BookingError, book_claim, book_delivery
 from logistics.models import Offer, OfferClaim, OfferLine, Order, OrderLine
 from scans.filters import SORTS, ScanFilterForm, UnscannedFilterForm
 from scans.models import Planet
@@ -29,6 +35,7 @@ from techtree.costs import government_factors, member_government
 from techtree.graph import plan_for
 from techtree.models import OwnedTech, TechItem
 from universe.models import Alliance, Player, Reservation
+from universe.reservations import ReservationError, may_change, release, reserve
 
 MAX_LIMIT = 50
 
@@ -42,6 +49,11 @@ class Context:
     user: object
     site: SiteSettings
     base_url: Callable[[str], str]  # absolute URL for a site path
+    request: object = None  # for the audit log (IP address)
+
+    @property
+    def may_write(self) -> bool:
+        return self.site.allow_mcp_write and self.user.can_submit
 
 
 @dataclass
@@ -51,26 +63,42 @@ class Tool:
     description: str
     schema: dict
     run: Callable[[Context, dict], dict]
+    write: bool = False
+    idempotent: bool = True
 
     def describe(self) -> dict:
+        annotations = {"readOnlyHint": not self.write, "openWorldHint": False}
+        if self.write:
+            annotations.update(destructiveHint=False, idempotentHint=self.idempotent)
         return {
             "name": self.name,
             "title": self.title,
             "description": self.description,
             "inputSchema": self.schema,
-            "annotations": {"readOnlyHint": True, "openWorldHint": False},
+            "annotations": annotations,
         }
+
+    def available(self, ctx: Context) -> bool:
+        return not self.write or ctx.may_write
 
 
 TOOLS: dict[str, Tool] = {}
 
 
-def tool(name: str, title: str, description: str, properties: dict, required: tuple = ()):
+def tool(
+    name: str,
+    title: str,
+    description: str,
+    properties: dict,
+    required: tuple = (),
+    write: bool = False,
+    idempotent: bool = True,
+):
     def register(func):
         schema = {"type": "object", "properties": properties, "additionalProperties": False}
         if required:
             schema["required"] = list(required)
-        TOOLS[name] = Tool(name, title, description, schema, func)
+        TOOLS[name] = Tool(name, title, description, schema, func, write, idempotent)
         return func
 
     return register
@@ -743,3 +771,197 @@ def tech_plan(ctx: Context, args: dict) -> dict:
         "unknown_costs": [step.name for step in plan.unknown_cost],
         "cycle": plan.cycle,
     }
+
+
+# --- write tools (setting "KI-Assistenten dürfen auch schreiben", members only) -----------------
+
+
+def _log(ctx: Context, action: str, message: str):
+    AuditEvent.log(ctx.request, action, f"{message} (per MCP)", user=ctx.user)
+
+
+ITEMS = {
+    "type": "object",
+    "additionalProperties": {"type": "integer", "minimum": 1},
+    "description": "Menge je Rohstoff oder Schiff, Name wie in der Bestellung bzw. im Angebot, z. B. "
+    '{"Eisen": 5000, "Stahl": 2000}',
+}
+
+
+def _line_data(lines, items, what: str) -> dict:
+    """Form data ``line_<pk>`` = quantity for item names given by the assistant."""
+    if not isinstance(items, dict) or not items:
+        raise ToolError("items: mindestens einen Rohstoff oder ein Schiff mit Menge angeben.")
+    names = ", ".join(f"{line.item.name} (offen {line.remaining})" for line in lines if line.remaining > 0)
+    data = {}
+    for name, quantity in items.items():
+        if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity < 1:
+            raise ToolError(f"items: Menge für „{name}“ muss eine positive ganze Zahl sein.")
+        wanted = str(name).strip().lower()
+        found = [line for line in lines if line.item.name.lower() == wanted] or [
+            line for line in lines if wanted and wanted in line.item.name.lower()
+        ]
+        if len(found) != 1:
+            raise ToolError(
+                f"„{name}“ passt zu {'keiner' if not found else 'mehreren'} Position(en) {what}. "
+                f"Offen: {names or 'nichts'}."
+            )
+        line = found[0]
+        if line.remaining <= 0:
+            raise ToolError(f"{line.item.name} ist {what} nicht mehr offen. Offen: {names or 'nichts'}.")
+        data[f"line_{line.pk}"] = str(quantity)
+    return data
+
+
+@tool(
+    "submit_page",
+    "Spielseite einfügen",
+    "Fügt den Text einer Spielseite in iudb ein, wie die Seite „Einfügen“ (Strg+A, Strg+C im Spiel): Geoscans, "
+    "Techtree, Forschung, Gebäude, Rangliste, Galaxie und weitere Seiten werden erkannt und ausgewertet. Den Text "
+    "unverändert übergeben, nicht zusammenfassen. Ein schon bekannter Text wird nicht doppelt gespeichert.",
+    {"text": {"type": "string", "description": "kompletter kopierter Text der Spielseite"}},
+    required=("text",),
+    write=True,
+)
+def submit_page(ctx: Context, args: dict) -> dict:
+    text = args.get("text")
+    if not isinstance(text, str) or not text.strip():
+        raise ToolError("text: den kopierten Text der Spielseite angeben.")
+    if len(text) > settings.IUDB_MAX_PASTE_CHARS:
+        raise ToolError(f"Der Text ist zu lang (höchstens {settings.IUDB_MAX_PASTE_CHARS} Zeichen).")
+    result = submit(text, ctx.user, source="MCP")
+    paste = result.paste
+    if not result.already_known:
+        _log(ctx, "paste.submitted", f"Text #{paste.pk} eingefügt: {paste.parser_key or 'nicht erkannt'}")
+    return {
+        "paste": paste.pk,
+        "url": ctx.base_url(reverse("paste_detail", args=[paste.pk])),
+        "already_known": result.already_known,
+        "recognized_as": paste.parser_key or None,
+        "status": paste.get_status_display(),
+        "message": paste.message or None,
+        "records": result.counts,
+    }
+
+
+def _planet_for_reservation(args: dict) -> Planet:
+    galaxy, system, position = _coords(args)
+    planet = (
+        Planet.objects.select_related("occupation__owner")
+        .filter(galaxy=galaxy, system=system, position=position)
+        .first()
+    )
+    if planet is None:
+        raise ToolError(f"Planet {format_coords(galaxy, system, position)} ist in iudb nicht bekannt.")
+    return planet
+
+
+@tool(
+    "reserve_planet",
+    "Planet reservieren",
+    "Reserviert einen freien Planeten für mich („bitte nicht besiedeln“), für die in iudb eingestellte Zahl von "
+    "Tagen. Geht nicht, wenn er besiedelt oder schon reserviert ist.",
+    {
+        "coords": {"type": "string", "description": "Koordinaten, z. B. 3:42:3"},
+        "note": {"type": "string", "description": "Notiz, z. B. wofür (optional)"},
+    },
+    required=("coords",),
+    write=True,
+    idempotent=False,
+)
+def reserve_planet(ctx: Context, args: dict) -> dict:
+    planet = _planet_for_reservation(args)
+    try:
+        reservation = reserve(planet, ctx.user, ctx.user, str(args.get("note") or "")[:200])
+    except ReservationError as error:
+        raise ToolError(str(error)) from error
+    _log(ctx, "reservation.created", f"{planet.coords} reserviert für {ctx.user}")
+    return {
+        "coords": planet.coords,
+        "url": ctx.base_url(planet.get_absolute_url()),
+        "reserved_for": ctx.user.username,
+        "until": _date(reservation.expires_at),
+    }
+
+
+@tool(
+    "release_reservation",
+    "Reservierung freigeben",
+    "Gibt die aktive Reservierung eines Planeten frei: die eigene, als Admin, HP oder HC auch die anderer.",
+    {"coords": {"type": "string", "description": "Koordinaten, z. B. 3:42:3"}},
+    required=("coords",),
+    write=True,
+)
+def release_reservation(ctx: Context, args: dict) -> dict:
+    planet = _planet_for_reservation(args)
+    reservation = Reservation.objects.active().filter(planet=planet).select_related("user").first()
+    if reservation is None:
+        raise ToolError(f"{planet.coords} ist nicht reserviert.")
+    if not may_change(reservation, ctx.user):
+        raise ToolError(
+            f"{planet.coords} ist für {reservation.user} reserviert; nur die eigene Reservierung oder "
+            "als Admin, HP oder HC."
+        )
+    release(reservation, ctx.user)
+    _log(ctx, "reservation.released", f"Reservierung {planet.coords} freigegeben")
+    return {"coords": planet.coords, "released": True, "was_for": reservation.user.username}
+
+
+@tool(
+    "add_delivery",
+    "Lieferung eintragen",
+    "Trägt ein, was ich für eine offene Bestellung verschickt habe. Mengen höchstens so viel, wie noch fehlt "
+    "(siehe Tool orders). Liefert die Bestellung danach.",
+    {
+        "order_id": {"type": "integer", "description": "Nummer der Bestellung"},
+        "items": ITEMS,
+    },
+    required=("order_id", "items"),
+    write=True,
+    idempotent=False,
+)
+def add_delivery(ctx: Context, args: dict) -> dict:
+    order_id = args.get("order_id")
+    order = Order.objects.filter(pk=order_id).first() if isinstance(order_id, int) else None
+    if order is None:
+        raise ToolError(f"Keine Bestellung #{order_id}.")
+    lines = list(OrderLine.objects.with_delivered().filter(order=order).select_related("resource", "ship"))
+    data = _line_data(lines, args.get("items"), f"in Bestellung #{order.pk}")
+    try:
+        order, items = book_delivery(order.pk, ctx.user, data)
+    except BookingError as error:
+        raise ToolError(str(error)) from error
+    summary = ", ".join(f"{quantity} {line.item}" for line, quantity in items)
+    _log(ctx, "order.delivery", f"Lieferung zu Bestellung #{order.pk}: {summary}")
+    return {"booked": summary, "order": orders(ctx, {"id": order.pk, "status": "all"})["orders"][0]}
+
+
+@tool(
+    "claim_offer",
+    "Angebot annehmen",
+    "Nimmt von einem offenen Angebot eines anderen Mitglieds etwas an, für einen meiner Planeten. Mengen höchstens "
+    "so viel, wie noch zu haben ist (siehe Tool offers). Der Anbieter sieht die Annahme am Angebot.",
+    {
+        "offer_id": {"type": "integer", "description": "Nummer des Angebots"},
+        "target": {"type": "string", "description": "mein Zielplanet, z. B. 3:42:3"},
+        "items": ITEMS,
+    },
+    required=("offer_id", "target", "items"),
+    write=True,
+    idempotent=False,
+)
+def claim_offer(ctx: Context, args: dict) -> dict:
+    offer_id = args.get("offer_id")
+    offer = Offer.objects.filter(pk=offer_id).first() if isinstance(offer_id, int) else None
+    if offer is None:
+        raise ToolError(f"Kein Angebot #{offer_id}.")
+    lines = list(OfferLine.objects.with_claimed().filter(offer=offer).select_related("resource", "ship"))
+    data = _line_data(lines, args.get("items"), f"in Angebot #{offer.pk}")
+    data["target"] = str(args.get("target") or "")
+    try:
+        offer, items, target = book_claim(offer.pk, ctx.user, data)
+    except BookingError as error:
+        raise ToolError(str(error)) from error
+    summary = ", ".join(f"{quantity} {line.item}" for line, quantity in items)
+    _log(ctx, "offer.claimed", f"Angebot #{offer.pk}: {summary} an {target}")
+    return {"claimed": summary, "to": target, "offer": offers(ctx, {"id": offer.pk, "status": "all"})["offers"][0]}

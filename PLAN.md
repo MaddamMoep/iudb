@@ -25,8 +25,8 @@ ranking. Also on `main`: the page "Noch nicht gescannt" (pull request #7).
 - Member absences (done)
 - Send a game page to iudb with one click (done on the desktop; test with the real game and on phones)
 - Passive capture while playing (done, tested in Chrome/Tampermonkey; planet status, fleet and fleet reports added; test on phones)
-- MCP server: ask iudb from an AI assistant (in progress: read-only tools and OAuth done, works
-  in Claude Code and claude.ai; next: write tools)
+- MCP server: ask iudb from an AI assistant (done: read-only tools, OAuth and write tools; works
+  in Claude Code and claude.ai; other clients still to try)
 - Record failed scans
 - Better use on mobile devices: test on real Android and iOS devices, fix what turns up
 
@@ -438,7 +438,7 @@ modelling ranges across galaxies.
 
 ### MCP server: ask iudb from an AI assistant
 
-- **Status:** in progress (read-only version done 2026-12-21; milestone 0.4.0)
+- **Status:** done (read-only version and write tools 2026-12-21; milestone 0.4.0); open points below
 - **Source:** maintainer, 2026-12-20
 - **Area:** new app `mcp` (endpoint, tools), `accounts` (personal access tokens), `docs/mcp.md`
 
@@ -495,6 +495,13 @@ Done (2026-12-21), read-only version (see `docs/mcp.md`):
   reuse the scan filter forms (base querysets moved to `scans/queries.py` and shared with the
   pages) and the path planner; economy and ships follow `can_see_economy` like their pages.
 
+Done (2026-12-21), write tools: `submit_page`, `reserve_planet`, `release_reservation`,
+`add_delivery`, `claim_offer`, behind the new setting "KI-Assistenten dürfen auch schreiben"
+(off by default) and `can_submit`; hidden from `tools/list` otherwise. They share the services
+of the pages: reservation logic moved to `universe/reservations.py`, deliveries and claims to
+`logistics/booking.py`. Logged with `AuditEvent` like the pages, marked "(per MCP)". Profile and
+consent page say whether the assistant may change something.
+
 Open:
 
 - Test with real clients: Claude Code with a token and the claude.ai connector through OAuth
@@ -504,8 +511,6 @@ Open:
   read-only token.
 - More tools on demand: solar system view, transfer rankings, alliance treasury, members'
   buildings.
-- Write tools, each behind its own permission and logged: submit a pasted page, reserve a
-  planet, add a delivery or a claim.
 - Which questions members actually ask; adjust tool descriptions if the assistant picks the
   wrong tool.
 

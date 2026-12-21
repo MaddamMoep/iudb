@@ -4,7 +4,6 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
-from django.db import transaction
 from django.db.models import Count, F, Max, Prefetch, Q, Sum
 from django.db.models.functions import Lower
 from django.http import Http404
@@ -23,6 +22,7 @@ from scans.rating import rate
 
 from .forms import PLAYER_SORTS, AllianceStatusForm, PlayerFilterForm, ReservationForm
 from .models import Alliance, Galaxy, Occupation, PlanetEvent, Player, PlayerScore, Reservation, SolarSystem
+from .reservations import ReservationError, may_change, release, reserve
 
 
 def age_bucket(dt, site) -> str:
@@ -491,31 +491,18 @@ def reservation_create(request):
         return _back(request, "reservation_list")
     planet = get_object_or_404(Planet.objects.select_related("occupation__owner"), pk=form.cleaned_data["planet"])
     user = form.cleaned_data.get("user") or request.user
-    occupation = getattr(planet, "occupation", None)
-    if occupation is not None and occupation.owner_id:
-        messages.error(request, f"{planet.coords} ist besiedelt und kann nicht reserviert werden.")
+    try:
+        reserve(planet, user, request.user, form.cleaned_data["note"])
+    except ReservationError as error:
+        messages.error(request, str(error))
         return _back(request, "reservation_list")
-    with transaction.atomic():
-        # lock the planet row so two members cannot reserve the same planet at once
-        Planet.objects.select_for_update().get(pk=planet.pk)
-        taken = Reservation.objects.active().filter(planet=planet).select_related("user").first()
-        if taken is not None:
-            messages.error(request, f"{planet.coords} ist schon für {taken.user} reserviert.")
-            return _back(request, "reservation_list")
-        Reservation.objects.create(
-            planet=planet,
-            user=user,
-            note=form.cleaned_data["note"],
-            created_by=request.user,
-            expires_at=timezone.now() + timedelta(days=site.reservation_days),
-        )
     AuditEvent.log(request, "reservation.created", f"{planet.coords} reserviert für {user}")
     messages.success(request, f"{planet.coords} ist für {user} reserviert ({site.reservation_days} Tage).")
     return _back(request, "reservation_list")
 
 
 def _own_or_manager(request, reservation):
-    if reservation.user_id != request.user.pk and not request.user.can_manage_members:
+    if not may_change(reservation, request.user):
         messages.error(request, "Nur die eigene Reservierung oder als Admin, HP oder HC.")
         return False
     return True
@@ -526,9 +513,7 @@ def _own_or_manager(request, reservation):
 def reservation_release(request, pk):
     reservation = get_object_or_404(Reservation.objects.select_related("planet", "user"), pk=pk)
     if _own_or_manager(request, reservation) and reservation.is_active:
-        reservation.released_at = timezone.now()
-        reservation.release_reason = f"freigegeben von {request.user}"[:100]
-        reservation.save(update_fields=["released_at", "release_reason"])
+        release(reservation, request.user)
         AuditEvent.log(request, "reservation.released", f"Reservierung {reservation.planet.coords} freigegeben")
         messages.success(request, f"Reservierung für {reservation.planet.coords} freigegeben.")
     return _back(request, "reservation_list")

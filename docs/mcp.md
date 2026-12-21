@@ -2,14 +2,19 @@
 
 iudb has a small MCP server (Model Context Protocol). A member connects it to an AI assistant
 and asks in plain language, e.g. "Welche freien Planeten mit Gold gibt es in Galaxie 3 nahe
-3:42:3?". The assistant calls iudb's tools and answers from the results. The tools only read,
-with the rights of the member whose access token is used.
+3:42:3?". The assistant calls iudb's tools and answers from the results. The tools read with
+the rights of the member whose access token is used; if the admin allows it, a few tools also
+write in the member's name (see "Write tools").
 
 ## Switching it on
 
 The admin turns on "MCP-Zugang für KI-Assistenten erlauben" in the settings (off by default).
 **Data leaves the alliance:** questions and iudb's answers go to the provider of the assistant.
 The profile page says so next to the connection details.
+
+A second setting, "KI-Assistenten dürfen auch schreiben" (off by default), adds the write
+tools. The profile and the consent page of OAuth tell the member whether the assistant may
+change something.
 
 ## Connecting
 
@@ -63,6 +68,21 @@ one named "MCP" can be revoked on its own) and sends it as `Authorization: Beare
 `economy` and `member_ships` follow the pages: guests only see them if the setting "Gäste sehen
 Wirtschaftsdaten" is on (guests get no tokens today, so this is a safeguard).
 
+### Write tools
+
+Listed in `tools/list` and callable only when both settings are on and the member may submit
+(never for guests); otherwise a call answers with a tool error. Each one uses the same service
+as its page, so the rules are the same, and logs the same `AuditEvent` with "(per MCP)" added.
+Annotations: `readOnlyHint: false`, `destructiveHint: false`.
+
+| Tool | What it does | Built on |
+|---|---|---|
+| `submit_page` | stores and parses a copied game page like the paste page; a known text is not stored twice | `ingest.services.submit` |
+| `reserve_planet` | reserves a free, known planet for the member | `universe.reservations.reserve` |
+| `release_reservation` | releases the active reservation of a planet (own, or any as admin, HP or HC) | `universe.reservations.release` |
+| `add_delivery` | books what the member sent for an open order; items by name, e.g. `{"Eisen": 5000}`, at most what is missing | `logistics.booking.book_delivery` |
+| `claim_offer` | claims items of another member's open offer for one of the member's planets | `logistics.booking.book_claim` |
+
 Results are JSON (`structuredContent`, and the same as text). Keys are English, values and
 labels German like the site; every planet, player, alliance and order carries its `url` on iudb.
 
@@ -73,7 +93,8 @@ request, `initialize`, `ping`, `tools/list` and `tools/call`; notifications get 
 server-sent events (`GET` gives `405`) and no sessions. Protocol versions 2024-11-05 to
 2025-11-25 are accepted. Requests from a browser page of another origin are refused (DNS
 rebinding). At most `IUDB_MCP_PER_MINUTE` requests per token and minute (default 60).
-Tool calls are logged at INFO (`mcp tool=… user=…`), not in the audit log.
+Tool calls are logged at INFO (`mcp tool=… user=…`); only what the write tools change goes to
+the audit log.
 
 ## OAuth
 
@@ -101,5 +122,6 @@ Add a function with `@tool(...)` in `mcp/tools.py`: name, German title and descr
 assistant reads them to pick a tool), and a JSON schema of the arguments. Reuse the querysets
 and forms of the pages instead of writing new queries, check the member's rights like the page
 does, raise `ToolError` with a German message for wrong input, and add a test in
-`tests/test_mcp.py`. Write tools come later, each behind its own permission and logged with
-`AuditEvent`.
+`tests/test_mcp.py`. A tool that changes data gets `write=True` (and `idempotent=False` if a
+second call books again), calls the service the page uses (move the logic out of the view if it
+lives there), logs with `_log`, and gets a test in `tests/test_mcp_write.py`.

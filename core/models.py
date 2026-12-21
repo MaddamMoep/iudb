@@ -110,6 +110,13 @@ class SiteSettings(models.Model):
         "Spielern, Bestellungen oder Forschung; er liest mit ihren Rechten. Achtung: Fragen und Antworten gehen an "
         "den Anbieter des Assistenten, die Daten verlassen also die Allianz.",
     )
+    allow_mcp_write = models.BooleanField(
+        "KI-Assistenten dürfen auch schreiben",
+        default=False,
+        help_text="Zusätzlich zum MCP-Zugang: Ein verbundener Assistent darf im Namen des Mitglieds Spielseiten "
+        "einfügen, Planeten reservieren und freigeben, Lieferungen zu Bestellungen eintragen und Angebote annehmen. "
+        "Alles wird im Protokoll vermerkt. Gäste können nie schreiben.",
+    )
 
     class Meta:
         verbose_name = "Einstellungen"

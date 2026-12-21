@@ -82,7 +82,8 @@ def test_initialize_and_list_tools(token):
     assert rpc(token, "ping").json()["result"] == {}
 
     tools = rpc(token, "tools/list").json()["result"]["tools"]
-    assert {t["name"] for t in tools} == set(TOOLS)
+    # write tools are hidden while the setting is off (default)
+    assert {t["name"] for t in tools} == {name for name, t in TOOLS.items() if not t.write}
     for described in tools:
         assert described["inputSchema"]["type"] == "object" and described["annotations"]["readOnlyHint"]
 

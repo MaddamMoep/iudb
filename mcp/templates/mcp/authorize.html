@@ -6,10 +6,10 @@
   {% if problem %}
   <p>{{ problem }}</p>
   {% else %}
-  <p><strong>{{ client.display_name }}</strong> möchte iudb in deinem Namen lesen (MCP).</p>
+  <p><strong>{{ client.display_name }}</strong> möchte iudb in deinem Namen {% if write %}lesen und ändern{% else %}lesen{% endif %} (MCP).</p>
   <p>Nach der Freigabe kehrst du zu <strong>{{ redirect_host }}</strong> zurück. Prüfe, ob das der Assistent ist, den du gerade verbindest.</p>
   <ul>
-    <li>Der Assistent liest Scans, Planeten, Spieler, Allianzen, Abwesenheiten, Bestellungen, Angebote, Wirtschaft, Schiffe und den Techtree, mit deinen Rechten. Er ändert nichts.</li>
+    <li>Der Assistent liest Scans, Planeten, Spieler, Allianzen, Abwesenheiten, Bestellungen, Angebote, Wirtschaft, Schiffe und den Techtree, mit deinen Rechten.{% if write %} Er kann auch Spielseiten einfügen, Planeten reservieren und freigeben, Lieferungen eintragen und Angebote annehmen; das steht im Protokoll wie deine eigenen Aktionen.{% else %} Er ändert nichts.{% endif %}</li>
     <li><strong>Deine Fragen und die Antworten von iudb gehen an den Anbieter des Assistenten.</strong> Damit verlassen Allianzdaten die Allianz.</li>
     <li>Trennen kannst du die Verbindung jederzeit im <a href="{% url 'profile' %}#mcp">Profil</a>.</li>
   </ul>
