@@ -24,7 +24,7 @@ ranking. Also on `main`: the page "Noch nicht gescannt" (pull request #7).
 
 - Member absences (done)
 - Send a game page to iudb with one click (done on the desktop; test with the real game and on phones)
-- Passive capture while playing (done; test with the real game and the userscript managers)
+- Passive capture while playing (done, tested in Chrome/Tampermonkey; test on phones)
 - MCP server: ask iudb from an AI assistant (in progress: read-only tools and OAuth done, works
   in Claude Code and claude.ai; next: write tools)
 - Record failed scans
@@ -275,11 +275,15 @@ Done (2026-12-21):
   "Userscript … erlauben", known texts are not processed again.
 - Status badge in the game (count, pause, token prompt); stops after 401/403. Tested in Chrome
   with a stand-in game page and the real rendered script (GM functions stubbed).
+- Tested with the real game in Chrome and Tampermonkey: research, buildings, shipyard,
+  ranking, galaxies, system list and a system view arrive and parse; the hook is in place
+  before the game's first request. Fixed on the way: messages are accepted by origin, since
+  Tampermonkey's sandbox wraps `window` (`event.source` never matched); each URL is sent at most
+  every 10 minutes, since the game reloads `/research` about every 30 seconds.
 
 Open:
 
-- Try it with the real game in Tampermonkey, Violentmonkey (Firefox for Android) and the Safari
-  app "Userscripts"; check that `@run-at document-start` comes before the game's first request.
+- Try it on phones: Violentmonkey (Firefox for Android) and the Safari app "Userscripts".
 - No fallback to `innerText` for pages without JSON yet (the bookmarklet covers those).
 - Watch for a CSP or a client change that stops the hook.
 - Optional: ask the game developer whether the game would rather offer something official

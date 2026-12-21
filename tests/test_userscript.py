@@ -9,7 +9,7 @@ from django.urls import reverse
 
 from accounts.models import ApiToken, AuditEvent
 from core.models import SiteSettings
-from ingest.capture import CAPTURE_PATHS, game_hosts
+from ingest.capture import CAPTURE_PATHS, SCRIPT_MIN_INTERVAL, game_hosts
 from ingest.models import Paste
 
 from .helpers import fixture_text
@@ -179,6 +179,7 @@ def test_userscript_is_served_without_login():
     assert "// @connect      testserver" in script
     assert '"captureUrl": "http://testserver/einfuegen/erfassen/"' in script
     assert '"api.iceuniverse.de"' in script
+    assert f'"minInterval": {SCRIPT_MIN_INTERVAL}' in script
     for path in CAPTURE_PATHS:
         assert f'"{path}"' in script
     assert "/messages" not in script and "&quot;" not in script

@@ -67,7 +67,9 @@ What to copy (in-game menu names are German):
   (messages, notepad and account stay in the game; design rule 8). The responses go to
   `POST /einfuegen/erfassen/` with a personal access token (`Authorization: Bearer iudb_…`) and
   are stored and parsed by the `api_*` parsers like a pasted response. A response already
-  stored is not processed again; the script itself skips a URL whose body has not changed.
+  stored is not processed again; the script itself skips a URL whose body has not changed and
+  sends each URL at most once per `SCRIPT_MIN_INTERVAL` (10 minutes), since the game reloads
+  `/research` in the background about every 30 seconds with a slightly different body.
   A badge in the bottom left of the game shows the state; tapping it pauses. Admins can turn it
   off in the settings ("Userscript … erlauben"); the game URL there decides the `@match` hosts
   and the API host (`api.<game host>`). The game sets no Content Security Policy (checked

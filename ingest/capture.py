@@ -40,7 +40,10 @@ CAPTURE_PATHS = (
     "/galaxy/system",
 )
 # Bump when the script changes, so the userscript managers offer the update.
-SCRIPT_VERSION = "1.0.1"
+SCRIPT_VERSION = "1.0.2"
+# The script sends each URL at most once per this many seconds: the game reloads some views in
+# the background (/research about every 30 seconds) with a slightly different body each time.
+SCRIPT_MIN_INTERVAL = 600
 SOURCE = "Userscript"
 
 
@@ -128,6 +131,7 @@ def userscript(request):
                 "profileUrl": request.build_absolute_uri(reverse("profile")),
                 "hosts": hosts,
                 "paths": list(CAPTURE_PATHS),
+                "minInterval": SCRIPT_MIN_INTERVAL,
             }
         ),
     }

@@ -85,6 +85,10 @@
   // --- runs in the userscript: queue, send, status badge ---------------------------------------
   var state = { token: "", paused: false, blocked: false, sent: 0, message: "" };
   var lastText = {};  // URL -> last body sent, so a revisit with the same data sends nothing
+  // URL -> time of the last send. The game reloads some views in the background (/research about
+  // every 30 seconds, with a slightly different body each time); send each URL at most once per
+  // CONFIG.minInterval seconds. Galaxy systems have a URL each, so browsing them is not slowed.
+  var lastSent = {};
   var queue = [];
   var busy = false;
   var badge = null;
@@ -96,7 +100,10 @@
     if (event.origin !== location.origin || !data || data.channel !== CHANNEL) return;
     if (typeof data.url !== "string" || typeof data.text !== "string" || !data.text.trim()) return;
     if (state.paused || state.blocked || !state.token || lastText[data.url] === data.text) return;
+    var now = Date.now();
+    if (lastSent[data.url] && now - lastSent[data.url] < CONFIG.minInterval * 1000) return;
     lastText[data.url] = data.text;
+    lastSent[data.url] = now;
     queue.push({ url: data.url, text: data.text });
     next();
   });
@@ -125,6 +132,7 @@
       state.message = answer.message || "Gesendet.";
     } else {
       delete lastText[item.url];  // try again on the next visit
+      delete lastSent[item.url];
       state.message = answer.message || (status ? "Fehler " + status : "iudb nicht erreichbar.");
       if (status === 401 || status === 403) {
         state.blocked = true;  // wrong token or switched off: stop until the token is set again
