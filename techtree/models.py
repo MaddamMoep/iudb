@@ -144,6 +144,24 @@ class TechItem(models.Model):
         return None
 
     @classmethod
+    def find_ship(cls, name: str, game_id: str = "") -> tuple[str, "TechItem | None"]:
+        """(display name, ship item) for a ship named on a page or by the game API.
+
+        The API names ships by game id only. Its German name comes from the ship item, or, while
+        that is only a placeholder named after the id ("gorgol 9"), from the prototype research
+        with the same game id ("Gorgol 9 (Hyperraumtransporter Klasse 1)"). The ship item is then
+        looked up by that name, as for a text page, so text and API give the same result."""
+        if not game_id:
+            return name, cls.find(name, cls.Kind.SHIP)
+        item = cls.find(name, cls.Kind.SHIP, game_id)
+        if item is not None and not item.is_placeholder:
+            return item.name, item
+        named = cls.objects.filter(game_id=game_id, is_placeholder=False).order_by("pk").first()
+        if named is None:
+            return (item.name if item is not None else name), item
+        return named.name, cls.find(named.name, cls.Kind.SHIP)
+
+    @classmethod
     def get_or_placeholder(cls, name: str, kind: str | None = None, game_id: str = "") -> "TechItem":
         item = cls.find(name, kind, game_id)
         if item is None:

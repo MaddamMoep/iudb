@@ -284,3 +284,52 @@ def test_survey_without_findings_warns_with_its_fields():
     assert result.warnings[1:] == [
         "Sondierungsbericht scan:2667 für 3:52:9 ohne Messwerte (fehlgeschlagen?), Felder: mission, outcome, subject."
     ]
+
+
+@pytest.fixture
+def prototypes(db):
+    """As in production on 2026-12-21: the ship is known only as prototype research with its
+    German name, and as a ship placeholder named after the game id (from an unlock list)."""
+    research = TechItem.objects.create(
+        name="KIS-01 (Systemkolonieschiff)",
+        slug=TechItem.free_slug("KIS-01 (Systemkolonieschiff)", "research"),
+        kind="research",
+        category="Prototypen",
+        game_id="kis_01_systemkolonieschiff",
+    )
+    placeholder = TechItem.objects.create(
+        name="kis 01 systemkolonieschiff",
+        slug=TechItem.free_slug("kis 01 systemkolonieschiff", "ship"),
+        kind="ship",
+        game_id="kis_01_systemkolonieschiff",
+        is_placeholder=True,
+    )
+    return research, placeholder
+
+
+def test_find_ship_takes_the_name_of_the_prototype(prototypes):
+    from_api = TechItem.find_ship("kis 01 systemkolonieschiff", "kis_01_systemkolonieschiff")
+    assert from_api[0] == "KIS-01 (Systemkolonieschiff)"
+    assert from_api == TechItem.find_ship("KIS-01 (Systemkolonieschiff)")  # the same as for a text page
+    # once the ship itself is known (shipyard page, like "Scout" in production), it wins
+    prototypes[1].delete()
+    ship = _ship("KIS-01 (Systemkolonieschiff)", "kis_01_systemkolonieschiff")
+    assert TechItem.find_ship("kis 01 systemkolonieschiff", "kis_01_systemkolonieschiff") == (ship.name, ship)
+    assert TechItem.find_ship("KIS-01 (Systemkolonieschiff)") == (ship.name, ship)
+
+
+@pytest.mark.django_db
+def test_text_and_json_transfer_stay_the_same_with_prototypes(member, prototypes):
+    """The JSON report must not rename the ship of the text report on every load."""
+    text = submit(fixture_text(SHIP_TRANSFER_TEXT), member).paste
+    data = json.loads(fixture_text(REPORTS))
+    entry = next(r for r in data["reports"] if r["id"] == "mission:2518")
+    entry.update(sender_username="SpielerB", recipient_username="SpielerA", target_coordinate="3-94-3")
+    entry["report"].update(originCoordinate="3-42-3", destinationCoordinate="3-94-3")
+    json_paste = submit(_page(entry), member).paste
+    assert [r["status"] for r in json_paste.result] == ["duplicate"]
+    process(text)
+    process(json_paste)
+    assert [r["status"] for r in json_paste.result] == ["duplicate"]
+    transfer = Transfer.objects.get()
+    assert [s.ship_name for s in transfer.ships.all()] == ["KIS-01 (Systemkolonieschiff)"]

@@ -280,6 +280,11 @@ Done (2026-12-21):
   before the game's first request. Fixed on the way: messages are accepted by origin, since
   Tampermonkey's sandbox wraps `window` (`event.source` never matched); each URL is sent at most
   every 10 minutes, since the game reloads `/research` about every 30 seconds.
+- Fixed (2026-12-21): ships named by game id took the name of a ship placeholder ("gorgol 9")
+  when the tech tree knew the ship only as prototype research with the same game id, so a
+  transfer from the text report and from the JSON renamed each other's ship on every load.
+  `TechItem.find_ship` now takes the German name of the prototype and looks the ship up by name,
+  like the text pages.
 - Geo surveys from the fleet reports become geo scans (2026-12-21, `api_fleet_reports` version
   2): opening the list of fleet reports is enough, no report needs to be pasted. The geo scan
   handler treats scans of a planet within two seconds as the same report, since text, system

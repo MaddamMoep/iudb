@@ -29,16 +29,10 @@ def reference_time(stand: str, submitted_at: datetime) -> datetime:
     return max(candidates) if candidates else submitted_at
 
 
-def _ship_item(name: str, game_id: str = ""):
-    return TechItem.find(name, TechItem.Kind.SHIP, game_id)
-
-
 def _ship_name(ship: dict) -> tuple[str, object]:
     """(display name, tech item) of a ship. The game API names ships by game id only
     ("lurch_systemtransporter_klasse_2"); the tech tree knows the German name."""
-    item = _ship_item(ship["name"], ship.get("game_id") or "")
-    name = item.name if item is not None and ship.get("game_id") else ship["name"]
-    return name, item
+    return TechItem.find_ship(ship["name"], ship.get("game_id") or "")
 
 
 def _store_planet(user, coords, name, ships, observed_at, paste) -> bool:
@@ -187,7 +181,7 @@ def save_ship_orders(record, paste):
             snapshot=snapshot,
             number=order["number"],
             ship=order["ship"][:150],
-            item=_ship_item(order["ship"]),
+            item=TechItem.find(order["ship"], TechItem.Kind.SHIP),
             planet_name=(order.get("planet") or "")[:100],
             shipyard=(order.get("shipyard") or "")[:100],
             ordered=order.get("ordered"),
