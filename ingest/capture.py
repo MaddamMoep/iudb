@@ -10,12 +10,10 @@ no page with a CSRF token. Texts are stored as ``Paste`` like any other input.
 from __future__ import annotations
 
 import json
-import time
 from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_not_required
-from django.core.cache import cache
 from django.core.exceptions import RequestDataTooBig
 from django.http import Http404, HttpResponse, JsonResponse
 from django.template.loader import render_to_string
@@ -26,6 +24,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import ApiToken, AuditEvent
 from core.models import SiteSettings
+from core.ratelimit import over_limit
 
 from .services import submit
 
@@ -56,23 +55,6 @@ def _answer(code: int, message: str, **data) -> JsonResponse:
     return JsonResponse({"ok": 200 <= code < 300, "message": message, **data}, status=code)
 
 
-def _bearer(request) -> str:
-    scheme, _, value = request.headers.get("Authorization", "").partition(" ")
-    return value.strip() if scheme.lower() == "bearer" else ""
-
-
-def _over_limit(token: ApiToken) -> bool:
-    """At most ``IUDB_CAPTURE_PER_MINUTE`` requests per token and minute (per server process)."""
-    key = f"iudb-capture:{token.pk}:{int(time.time() // 60)}"
-    cache.add(key, 0, timeout=120)
-    try:
-        count = cache.incr(key)
-    except ValueError:  # expired between add and incr
-        cache.set(key, 1, timeout=120)
-        count = 1
-    return count > settings.IUDB_CAPTURE_PER_MINUTE
-
-
 @login_not_required  # authenticated by the access token, not by the session
 @csrf_exempt  # no cookie is used, so there is nothing to forge
 @never_cache
@@ -81,11 +63,11 @@ def capture(request):
     """Take one game API response from the userscript: JSON ``{"url": …, "text": …}``."""
     if not SiteSettings.load().allow_userscript:
         return _answer(403, "Das Userscript ist in iudb ausgeschaltet.", disabled=True)
-    token = ApiToken.find_valid(_bearer(request))
+    token = ApiToken.from_request(request)
     if token is None:
         return _answer(401, "Zugangsschlüssel ungültig oder widerrufen.")
     token.touch()
-    if _over_limit(token):
+    if over_limit(f"capture:{token.pk}", settings.IUDB_CAPTURE_PER_MINUTE):
         return _answer(429, "Zu viele Anfragen, bitte kurz warten.")
     try:
         payload = json.loads(request.body)

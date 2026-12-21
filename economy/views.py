@@ -5,13 +5,10 @@ from django.shortcuts import render
 
 from accounts.permissions import economy_required
 
-from .models import PlanetStatus, TreasurySnapshot, TreasuryTransaction
+from .models import NEARLY_FULL, PlanetStatus, TreasurySnapshot, TreasuryTransaction
 
 # Transactions shown on the treasury page.
 TRANSACTION_LIMIT = 200
-
-# Storage is shown as nearly full from this share on.
-NEARLY_FULL = 0.9
 
 # Sort keys of the overview besides the resource keys. A leading "-" reverses the order.
 # Natural order: members A-Z, oldest "Stand" first (what needs a new paste), the rest highest first.

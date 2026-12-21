@@ -242,3 +242,6 @@ remove it from access logs before shipping them to a central log store.
   userscript endpoint accepts `IUDB_CAPTURE_PER_MINUTE` requests per token and minute
   (default 60, counted per server process); "Userscript … erlauben" in the settings turns it
   off completely.
+- **MCP server** (`/mcp/`, see [mcp.md](mcp.md)): off by default ("MCP-Zugang … erlauben").
+  When on, members' questions and iudb's answers go to the AI provider they use. Limit:
+  `IUDB_MCP_PER_MINUTE` requests per token and minute (default 60).

@@ -103,6 +103,13 @@ class SiteSettings(models.Model):
         "Galaxieansichten, sobald das Mitglied sie öffnet, mit einem persönlichen Zugangsschlüssel. "
         "Ausgeschaltet nimmt iudb nichts mehr per Userscript an.",
     )
+    allow_mcp = models.BooleanField(
+        "MCP-Zugang für KI-Assistenten erlauben",
+        default=False,
+        help_text="Mitglieder verbinden iudb mit einem KI-Assistenten (Claude, ChatGPT, …) und fragen ihn nach Scans, "
+        "Spielern, Bestellungen oder Forschung; er liest mit ihren Rechten. Achtung: Fragen und Antworten gehen an "
+        "den Anbieter des Assistenten, die Daten verlassen also die Allianz.",
+    )
 
     class Meta:
         verbose_name = "Einstellungen"

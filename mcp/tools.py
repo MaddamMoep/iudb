@@ -1,0 +1,745 @@
+"""Read-only tools of the MCP server.
+
+Each tool is a function ``(ctx, args) -> dict`` registered with ``@tool``. It reads with the
+rights of the token's member and reuses the querysets and filter forms of the pages, so the
+assistant sees what the member sees on the site. Keys are English identifiers; values and
+labels are German like the site. A tool raises ``ToolError`` with a German message for wrong
+input; the endpoint turns it into a tool result with ``isError``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from django.db.models import Prefetch, Q
+from django.utils import timezone
+
+from accounts.models import Absence
+from core.models import SiteSettings
+from economy.models import NEARLY_FULL, PlanetStatus
+from fleet.models import FleetSnapshot, Flight, ShipOrder, Yard
+from ingest.parsers.util import format_coords, parse_coords
+from logistics.models import Offer, OfferClaim, OfferLine, Order, OrderLine
+from scans.filters import SORTS, ScanFilterForm, UnscannedFilterForm
+from scans.models import Planet
+from scans.queries import scanned_planets, unscanned_planets
+from scans.rating import rate, score_info
+from techtree.costs import government_factors, member_government
+from techtree.graph import plan_for
+from techtree.models import OwnedTech, TechItem
+from universe.models import Alliance, Player, Reservation
+
+MAX_LIMIT = 50
+
+
+class ToolError(Exception):
+    """Wrong input or nothing found; the message goes to the assistant."""
+
+
+@dataclass
+class Context:
+    user: object
+    site: SiteSettings
+    base_url: Callable[[str], str]  # absolute URL for a site path
+
+
+@dataclass
+class Tool:
+    name: str
+    title: str
+    description: str
+    schema: dict
+    run: Callable[[Context, dict], dict]
+
+    def describe(self) -> dict:
+        return {
+            "name": self.name,
+            "title": self.title,
+            "description": self.description,
+            "inputSchema": self.schema,
+            "annotations": {"readOnlyHint": True, "openWorldHint": False},
+        }
+
+
+TOOLS: dict[str, Tool] = {}
+
+
+def tool(name: str, title: str, description: str, properties: dict, required: tuple = ()):
+    def register(func):
+        schema = {"type": "object", "properties": properties, "additionalProperties": False}
+        if required:
+            schema["required"] = list(required)
+        TOOLS[name] = Tool(name, title, description, schema, func)
+        return func
+
+    return register
+
+
+# --- helpers -----------------------------------------------------------------------------------
+
+
+def _round(n: float | None, digits: int = 1):
+    return None if n is None else round(n, digits)
+
+
+def _date(value):
+    return timezone.localtime(value).strftime("%Y-%m-%d %H:%M") if value else None
+
+
+def _limit(args: dict, default: int = 20) -> int:
+    value = args.get("limit", default)
+    if not isinstance(value, int) or value < 1:
+        raise ToolError("limit muss eine positive ganze Zahl sein.")
+    return min(value, MAX_LIMIT)
+
+
+def _coords(args: dict, key: str = "coords") -> tuple[int, int, int]:
+    found = parse_coords(str(args.get(key) or ""))
+    if found is None:
+        raise ToolError(f"{key}: Koordinaten wie 3:42:3 angeben.")
+    return found
+
+
+def _owner(occupation) -> dict | None:
+    if occupation is None or occupation.owner is None:
+        return None
+    player = occupation.owner
+    return {"player": player.name, "alliance": player.alliance.tag if player.alliance else None}
+
+
+def _reservation(planet) -> dict | None:
+    reservations = getattr(planet, "active_reservations", None)
+    if reservations is None:
+        reservations = list(Reservation.objects.active().filter(planet=planet).select_related("user"))
+    if not reservations:
+        return None
+    first = reservations[0]
+    return {"member": first.user.username if first.user else None, "until": _date(first.expires_at)}
+
+
+def _scan(scan, site) -> dict:
+    points = score_info(scan, site)
+    _, label = rate(scan, site, points.value)
+    return {
+        "reported_at": _date(scan.reported_at),
+        "planet_type": scan.planet_type,
+        "life_conditions": _round(scan.life_conditions),
+        "score": _round(points.value),
+        "rating": label,
+        "iron_density": _round(scan.iron_density),
+        "chem_density": _round(scan.chem_density),
+        "ice_density": _round(scan.ice_density),
+        "ice_amount": scan.ice_amount,
+        "gravity": _round(scan.gravity, 2),
+        "moon": scan.has_moon,
+        "specials": scan.specials or None,
+        "submitted_by": scan.submitted_by.username if scan.submitted_by else None,
+    }
+
+
+def _form_error(form) -> ToolError:
+    parts = [f"{name}: {' '.join(errors)}" for name, errors in form.errors.items()]
+    return ToolError("Ungültige Filter – " + "; ".join(parts))
+
+
+# --- scans and planets -------------------------------------------------------------------------
+
+SCAN_FILTERS = {
+    "galaxy": {"type": "integer", "description": "Galaxie"},
+    "system_from": {"type": "integer", "description": "System von"},
+    "system_to": {"type": "integer", "description": "System bis"},
+    "planet_type": {"type": "string", "description": "Planetentyp, z. B. Gesteinsplanet"},
+    "min_life": {"type": "integer", "description": "Lebensbedingungen ab (%)"},
+    "rating": {
+        "type": "string",
+        "enum": ["very-good", "medium", "weak", "ice"],
+        "description": "Bewertung: sehr gut, mittel oder besser, schwach, Eisquelle",
+    },
+    "min_score": {"type": "integer", "description": "Punkte der Bewertung ab"},
+    "min_iron": {"type": "integer", "description": "Eisendichte ab (%)"},
+    "min_chem": {"type": "integer", "description": "Chemiedichte ab (%)"},
+    "min_icedens": {"type": "integer", "description": "Eisdichte ab (%)"},
+    "grav_from": {"type": "number", "description": "Gravitation von"},
+    "grav_to": {"type": "number", "description": "Gravitation bis"},
+    "special": {"type": "string", "description": "Besonderheit enthält, z. B. Gold"},
+    "moon": {"type": "boolean", "description": "mit (true) oder ohne (false) Mond"},
+    "max_age": {"type": "integer", "description": "Scan höchstens so viele Tage alt"},
+    "occupancy": {
+        "type": "string",
+        "enum": ["free", "unreserved", "taken"],
+        "description": "free: nicht besiedelt; unreserved: frei und nicht reserviert; taken: besiedelt",
+    },
+    "fits_me": {"type": "boolean", "description": "nur Planeten, deren Gravitation ich besiedeln kann (Profil)"},
+    "sort": {"type": "string", "enum": list(SORTS), "description": "Sortierung, Standard: life"},
+    "limit": {"type": "integer", "description": f"höchstens so viele Treffer (Standard 20, max. {MAX_LIMIT})"},
+}
+
+
+@tool(
+    "search_scans",
+    "Geoscans suchen",
+    "Sucht Planeten mit Geoscan wie die Scanliste von iudb: Filter nach Galaxie, Systembereich, Typ, Bewertung, "
+    "Dichten, Gravitation, Besonderheiten, Mond, Alter und Besiedlung. Liefert je Planet die Werte des neuesten "
+    "Scans, Besitzer und Reservierung.",
+    SCAN_FILTERS,
+)
+def search_scans(ctx: Context, args: dict) -> dict:
+    data = {}
+    for name, value in args.items():
+        if name == "limit":
+            continue
+        if isinstance(value, bool):
+            value = ("1" if value else "0") if name == "moon" else ("on" if value else "")
+        data[name] = str(value)
+    form = ScanFilterForm(data, user=ctx.user)
+    if not form.is_valid():
+        raise _form_error(form)
+    planets = form.filter(scanned_planets())
+    limit = _limit(args)
+    rows = []
+    for planet in planets[:limit]:
+        rows.append(
+            {
+                "coords": planet.coords,
+                "url": ctx.base_url(planet.get_absolute_url()),
+                **_scan(planet.latest_geoscan, ctx.site),
+                "owner": _owner(getattr(planet, "occupation", None)),
+                "reserved": _reservation(planet),
+            }
+        )
+    return {"total": planets.count(), "shown": len(rows), "planets": rows}
+
+
+@tool(
+    "get_planet",
+    "Planet",
+    "Ein Planet mit allen Geoscans (neueste zuerst), Besitzer, Reservierung und Besitzerwechseln.",
+    {"coords": {"type": "string", "description": "Koordinaten, z. B. 3:42:3"}},
+    required=("coords",),
+)
+def get_planet(ctx: Context, args: dict) -> dict:
+    galaxy, system, position = _coords(args)
+    planet = Planet.objects.filter(galaxy=galaxy, system=system, position=position).first()
+    if planet is None:
+        raise ToolError(f"Planet {format_coords(galaxy, system, position)} ist in iudb nicht bekannt.")
+    occupation = getattr(planet, "occupation", None)
+    scans = planet.geoscans.select_related("submitted_by").order_by("-reported_at")[:10]
+    events = planet.events.order_by("-seen_at")[:10]
+    return {
+        "coords": planet.coords,
+        "url": ctx.base_url(planet.get_absolute_url()),
+        "planet_type": planet.planet_type or None,
+        "owner": _owner(occupation),
+        "planet_name": occupation.planet_name if occupation and occupation.planet_name else None,
+        "owner_seen_at": _date(occupation.seen_at) if occupation else None,
+        "reserved": _reservation(planet),
+        "geoscans": [_scan(scan, ctx.site) for scan in scans],
+        "owner_changes": [
+            {
+                "seen_at": _date(event.seen_at),
+                "kind": event.get_kind_display(),
+                "old_owner": event.old_owner or None,
+                "new_owner": event.new_owner or None,
+            }
+            for event in events
+        ],
+    }
+
+
+@tool(
+    "unscanned_planets",
+    "Ungescannte Planeten",
+    "Bekannte Planeten, die man geoscannen kann, aber noch keinen Geoscan haben. Mit near nach Nähe zu einer "
+    "Position sortiert (gleiche Galaxie, Systemabstand).",
+    {
+        "galaxy": {"type": "integer", "description": "Galaxie"},
+        "system_from": {"type": "integer", "description": "System von"},
+        "system_to": {"type": "integer", "description": "System bis"},
+        "planet_type": {"type": "string", "description": "Planetentyp"},
+        "occupancy": SCAN_FILTERS["occupancy"],
+        "near": {"type": "string", "description": "Koordinaten, z. B. 3:42:3; nur diese Galaxie, nach Abstand"},
+        "limit": SCAN_FILTERS["limit"],
+    },
+)
+def unscanned(ctx: Context, args: dict) -> dict:
+    data = {k: str(v) for k, v in args.items() if k in UnscannedFilterForm.base_fields}
+    planets = unscanned_planets()
+    form = UnscannedFilterForm(data, types=set(planets.values_list("planet_type", flat=True).distinct()))
+    if not form.is_valid():
+        raise _form_error(form)
+    planets = form.filter(planets)
+    limit = _limit(args)
+    if args.get("near"):
+        galaxy, system, _ = _coords(args, "near")
+        candidates = list(planets.filter(galaxy=galaxy, system__gte=system - 25, system__lte=system + 25))
+        candidates.sort(key=lambda p: (abs(p.system - system), p.system, p.position))
+        total, shown = len(candidates), candidates[:limit]
+    else:
+        total, shown = planets.count(), list(planets[:limit])
+    rows = [
+        {
+            "coords": p.coords,
+            "url": ctx.base_url(p.get_absolute_url()),
+            "planet_type": p.planet_type,
+            "owner": _owner(getattr(p, "occupation", None)),
+            "reserved": _reservation(p),
+        }
+        for p in shown
+    ]
+    result = {"total": total, "shown": len(rows), "planets": rows}
+    if args.get("near"):
+        result["note"] = "Nur Systeme im Abstand von höchstens 25 in derselben Galaxie."
+    return result
+
+
+# --- universe ----------------------------------------------------------------------------------
+
+
+def _status(alliance: Alliance | None, site) -> str | None:
+    if alliance is None:
+        return None
+    key = alliance.status_for(site.alliance_tag)
+    return "eigene Allianz" if key == "own" else (alliance.get_status_display() or "keine Beziehung")
+
+
+@tool(
+    "find_player",
+    "Spieler",
+    "Spieler nach Name (exakt oder Teil des Namens): Allianz, Diplomatiestatus, Punkte, Rang und bekannte Planeten.",
+    {"name": {"type": "string", "description": "Spielername oder ein Teil davon"}},
+    required=("name",),
+)
+def find_player(ctx: Context, args: dict) -> dict:
+    name = str(args.get("name") or "").strip()
+    if not name:
+        raise ToolError("name angeben.")
+    players = list(Player.objects.filter(name__iexact=name).select_related("alliance"))
+    if not players:
+        players = list(Player.objects.filter(name__icontains=name).select_related("alliance").order_by("name")[:10])
+    if not players:
+        raise ToolError(f"Kein Spieler „{name}“ bekannt.")
+    rows = []
+    for player in players:
+        planets = player.planets.select_related("planet").order_by(
+            "planet__galaxy", "planet__system", "planet__position"
+        )
+        rows.append(
+            {
+                "name": player.name,
+                "url": ctx.base_url(player.get_absolute_url()),
+                "alliance": player.alliance.tag if player.alliance else None,
+                "alliance_rank": player.alliance_rank or None,
+                "diplomacy": _status(player.alliance, ctx.site),
+                "points": player.points,
+                "points_building": player.points_building,
+                "points_research": player.points_research,
+                "rank": player.rank,
+                "ranking_updated_at": _date(player.ranking_updated_at),
+                "last_seen_at": _date(player.last_seen_at),
+                "planets": [
+                    {"coords": o.planet.coords, "name": o.planet_name or None, "points": o.points} for o in planets
+                ],
+            }
+        )
+    return {"players": rows}
+
+
+@tool(
+    "get_alliance",
+    "Allianz",
+    "Allianz nach Tag: Diplomatiestatus, Punkte, Rang und Mitglieder mit Punkten und Planetenzahl.",
+    {"tag": {"type": "string", "description": "Allianz-Tag, z. B. ABC"}},
+    required=("tag",),
+)
+def get_alliance(ctx: Context, args: dict) -> dict:
+    tag = str(args.get("tag") or "").strip().strip("[]")
+    alliance = Alliance.objects.filter(tag__iexact=tag).first() if tag else None
+    if alliance is None:
+        raise ToolError(f"Keine Allianz „{tag}“ bekannt.")
+    members = alliance.players.order_by("-points", "name")
+    return {
+        "tag": alliance.tag,
+        "name": alliance.name or None,
+        "url": ctx.base_url(alliance.get_absolute_url()),
+        "diplomacy": _status(alliance, ctx.site),
+        "diplomacy_note": alliance.status_note or None,
+        "points": alliance.points,
+        "rank": alliance.rank,
+        "member_count": alliance.member_count,
+        "members": [
+            {
+                "name": p.name,
+                "points": p.points,
+                "rank": p.rank,
+                "alliance_rank": p.alliance_rank or None,
+                "planets": p.planets.count(),
+            }
+            for p in members
+        ],
+    }
+
+
+# --- members -----------------------------------------------------------------------------------
+
+
+@tool(
+    "absences",
+    "Abwesenheiten",
+    "Aktuelle und kommende Abwesenheiten der Mitglieder.",
+    {},
+)
+def absences(ctx: Context, args: dict) -> dict:
+    today = timezone.localdate()
+    rows = Absence.objects.not_over(today).filter(user__is_active=True).select_related("user").order_by("start")
+    return {
+        "today": today.isoformat(),
+        "absences": [
+            {
+                "member": a.user.username,
+                "from": a.start.isoformat(),
+                "to": a.end.isoformat(),
+                "now": a.is_current(today),
+                "note": a.note or None,
+            }
+            for a in rows
+        ],
+    }
+
+
+# --- logistics ---------------------------------------------------------------------------------
+
+
+@tool(
+    "orders",
+    "Bestellungen",
+    "Bestellungen von Rohstoffen und Schiffen mit dem, was noch fehlt. Standard: offene Bestellungen.",
+    {
+        "status": {"type": "string", "enum": ["open", "done", "cancelled", "all"], "description": "Standard: open"},
+        "mine": {"type": "boolean", "description": "nur meine Bestellungen"},
+        "id": {"type": "integer", "description": "nur diese Bestellung"},
+        "limit": SCAN_FILTERS["limit"],
+    },
+)
+def orders(ctx: Context, args: dict) -> dict:
+    status = args.get("status") or "open"
+    if status not in {"open", "done", "cancelled", "all"}:
+        raise ToolError("status: open, done, cancelled oder all.")
+    lines = Prefetch("lines", queryset=OrderLine.objects.with_delivered().select_related("resource", "ship"))
+    found = Order.objects.select_related("requester").prefetch_related(lines).order_by("-priority", "created_at")
+    if args.get("id") is not None:
+        found = found.filter(pk=args["id"])
+    elif status != "all":
+        found = found.filter(status=status)
+    if args.get("mine"):
+        found = found.filter(requester=ctx.user)
+    limit = _limit(args)
+    rows = [
+        {
+            "id": order.pk,
+            "url": ctx.base_url(order.get_absolute_url()),
+            "status": order.get_status_display(),
+            "priority": order.get_priority_display(),
+            "requester": order.requester.username if order.requester else None,
+            "target": order.coords,
+            "purpose": order.purpose or None,
+            "note": order.note or None,
+            "created_at": _date(order.created_at),
+            "repeat_days": order.repeat_days,
+            "lines": [
+                {
+                    "item": str(line.item),
+                    "quantity": line.quantity,
+                    "delivered": line.delivered,
+                    "missing": line.remaining,
+                }
+                for line in order.lines.all()
+            ],
+        }
+        for order in found[:limit]
+    ]
+    return {"total": found.count(), "shown": len(rows), "orders": rows}
+
+
+@tool(
+    "offers",
+    "Angebote",
+    "Angebote von Rohstoffen und Schiffen, die Mitglieder übrig haben, mit dem, was noch zu haben ist, und wer "
+    "schon etwas angenommen hat. Standard: offene Angebote.",
+    {
+        "status": {"type": "string", "enum": ["open", "done", "cancelled", "all"], "description": "Standard: open"},
+        "mine": {"type": "boolean", "description": "nur meine Angebote und die, von denen ich etwas angenommen habe"},
+        "item": {"type": "string", "description": "nur Angebote mit diesem Rohstoff oder Schiff (Teil des Namens)"},
+        "id": {"type": "integer", "description": "nur dieses Angebot"},
+        "limit": SCAN_FILTERS["limit"],
+    },
+)
+def offers(ctx: Context, args: dict) -> dict:
+    status = args.get("status") or "open"
+    if status not in {"open", "done", "cancelled", "all"}:
+        raise ToolError("status: open, done, cancelled oder all.")
+    claims = Prefetch("claims", queryset=OfferClaim.objects.select_related("claimer").order_by("created_at"))
+    lines = Prefetch(
+        "lines", queryset=OfferLine.objects.with_claimed().select_related("resource", "ship").prefetch_related(claims)
+    )
+    found = Offer.objects.select_related("provider").prefetch_related(lines).order_by("-created_at")
+    if args.get("id") is not None:
+        found = found.filter(pk=args["id"])
+    elif status != "all":
+        found = found.filter(status=status)
+    if args.get("mine"):
+        found = found.filter(Q(provider=ctx.user) | Q(lines__claims__claimer=ctx.user))
+    if args.get("item"):
+        item = str(args["item"]).strip()
+        found = found.filter(Q(lines__resource__name__icontains=item) | Q(lines__ship__name__icontains=item))
+    found = found.distinct()
+    limit = _limit(args)
+    rows = [
+        {
+            "id": offer.pk,
+            "url": ctx.base_url(offer.get_absolute_url()),
+            "status": offer.get_status_display(),
+            "provider": offer.provider.username if offer.provider else None,
+            "from": offer.coords,
+            "note": offer.note or None,
+            "created_at": _date(offer.created_at),
+            "lines": [
+                {
+                    "item": str(line.item),
+                    "quantity": line.quantity,
+                    "claimed": line.claimed,
+                    "available": line.remaining,
+                    "claims": [
+                        {
+                            "member": claim.claimer.username if claim.claimer else None,
+                            "quantity": claim.quantity,
+                            "to": claim.coords,
+                            "sent": claim.sent_at is not None,
+                        }
+                        for claim in line.claims.all()
+                    ],
+                }
+                for line in offer.lines.all()
+            ],
+        }
+        for offer in found[:limit]
+    ]
+    return {"total": found.count(), "shown": len(rows), "offers": rows}
+
+
+# --- economy and ships (like the pages: not for guests unless the settings allow it) -----------
+
+
+def _economy_allowed(ctx: Context):
+    if not ctx.user.can_see_economy:
+        raise ToolError("Wirtschaftsdaten sind für dich nicht freigegeben.")
+
+
+def _member_filter(args: dict, field: str = "user__username") -> dict:
+    name = str(args.get("member") or "").strip()
+    return {f"{field}__iexact": name} if name else {}
+
+
+@tool(
+    "economy",
+    "Wirtschaft der Mitglieder",
+    "Rohstoffbestand, Produktion pro Stunde und Lager je Planet der Mitglieder (Stand der zuletzt eingefügten "
+    "Seite), Forschungspunkte pro Stunde, fast volle Lager (ab 90 %) und Summen über alle Planeten.",
+    {
+        "member": {"type": "string", "description": "nur dieses Mitglied (iudb-Name)"},
+        "resource": {"type": "string", "description": "nur dieser Rohstoff (Teil des Namens), z. B. Eisen"},
+        "nearly_full": {"type": "boolean", "description": "nur Planeten mit einem fast vollen Lager"},
+    },
+)
+def economy(ctx: Context, args: dict) -> dict:
+    _economy_allowed(ctx)
+    wanted = str(args.get("resource") or "").strip().lower()
+    statuses = (
+        PlanetStatus.objects.filter(is_latest=True, user__is_active=True, **_member_filter(args))
+        .select_related("user")
+        .order_by("user__username", "galaxy", "system", "position")
+    )
+    planets, totals = [], {}
+    for status in statuses:
+        resources = {}
+        for values in status.resources.values():
+            name = values.get("name") or "?"
+            if wanted and wanted not in name.lower():
+                continue
+            amount, storage = values.get("amount"), values.get("storage")
+            full = bool(
+                amount is not None and storage and not values.get("unlimited") and amount >= storage * NEARLY_FULL
+            )
+            resources[name] = {
+                "amount": amount,
+                "per_hour": values.get("per_hour"),
+                "storage": None if values.get("unlimited") else storage,
+                "nearly_full": full,
+            }
+            total = totals.setdefault(name, {"amount": 0, "per_hour": 0})
+            total["amount"] += amount or 0
+            total["per_hour"] += values.get("per_hour") or 0
+        if args.get("nearly_full") and not any(r["nearly_full"] for r in resources.values()):
+            continue
+        planets.append(
+            {
+                "member": status.user.username,
+                "coords": status.coords,
+                "planet_name": status.planet_name or None,
+                "seen_at": _date(status.seen_at),
+                "fp_per_hour": status.fp_per_hour,
+                "satisfaction": status.satisfaction,
+                "resources": resources,
+            }
+        )
+    return {"planets": planets, "totals": totals, "note": "Summen über alle gezeigten Planeten."}
+
+
+@tool(
+    "member_ships",
+    "Schiffe der Mitglieder",
+    "Schiffe der Mitglieder je Planet (aus der Flottenübersicht), laufende Flüge, offene Bauaufträge in der Werft "
+    "und Werftplätze.",
+    {
+        "member": {"type": "string", "description": "nur dieses Mitglied (iudb-Name)"},
+        "ship": {"type": "string", "description": "nur dieses Schiff (Teil des Namens)"},
+    },
+)
+def member_ships(ctx: Context, args: dict) -> dict:
+    _economy_allowed(ctx)
+    ship = str(args.get("ship") or "").strip()
+    member = _member_filter(args)
+    snapshots = (
+        FleetSnapshot.objects.filter(user__is_active=True, **member)
+        .select_related("user")
+        .prefetch_related("ships")
+        .order_by("user__username", "galaxy", "system", "position")
+    )
+    fleets, totals = [], {}
+    for snapshot in snapshots:
+        ships = [s for s in snapshot.ships.all() if not ship or ship.lower() in s.name.lower()]
+        for stock in ships:
+            totals[stock.name] = totals.get(stock.name, 0) + stock.count
+        if ships:
+            fleets.append(
+                {
+                    "member": snapshot.user.username,
+                    "coords": snapshot.coords,
+                    "planet_name": snapshot.planet_name or None,
+                    "seen_at": _date(snapshot.observed_at),
+                    "ships": [{"name": s.name, "count": s.count, "status": s.status or None} for s in ships],
+                }
+            )
+    flights = Flight.objects.active().filter(user__is_active=True, **member).select_related("user")
+    orders = ShipOrder.objects.open().filter(
+        snapshot__user__is_active=True, **_member_filter(args, "snapshot__user__username")
+    )
+    yards = Yard.objects.filter(snapshot__user__is_active=True, **_member_filter(args, "snapshot__user__username"))
+    if ship:
+        flights = [f for f in flights if ship.lower() in f.ships_text.lower()]
+        orders = orders.filter(ship__icontains=ship)
+    return {
+        "totals": dict(sorted(totals.items(), key=lambda item: item[0].lower())),
+        "fleets": fleets,
+        "flights": [
+            {
+                "member": f.user.username,
+                "mission": f.mission,
+                "direction": f.direction or None,
+                "from": f.origin,
+                "to": f.target,
+                "arrival_at": _date(f.arrival_at),
+                "ships": f.ships_text,
+            }
+            for f in flights
+        ],
+        "build_orders": [
+            {
+                "member": o.snapshot.user.username,
+                "ship": o.ship,
+                "planet_name": o.planet_name or None,
+                "ordered": o.ordered,
+                "done": o.done,
+                "in_progress": o.in_progress,
+                "waiting": o.waiting,
+                "next_finish_at": _date(o.next_finish_at),
+                "last_finish_at": _date(o.last_finish_at),
+            }
+            for o in orders.select_related("snapshot__user")
+        ],
+        "shipyards": [
+            {
+                "member": y.snapshot.user.username,
+                "planet_name": y.planet_name or None,
+                "shipyard": y.name,
+                "slots": y.slots,
+                "occupied": y.occupied,
+                "available": y.available,
+            }
+            for y in yards.select_related("snapshot__user", "building")
+        ],
+    }
+
+
+# --- tech tree ---------------------------------------------------------------------------------
+
+
+@tool(
+    "tech_plan",
+    "Weg zu Forschung oder Gebäude",
+    "Was mir noch fehlt bis zu einer Forschung, einem Gebäude oder Schiff: Schritte in Reihenfolge mit "
+    "Forschungspunkten und Kosten (mit meinem Regierungsfaktor), Summen und direkte Voraussetzungen. Bereits "
+    "erforschte oder gebaute Stufen sind abgezogen.",
+    {
+        "name": {"type": "string", "description": "Name der Forschung, des Gebäudes oder Schiffs (oder ein Teil)"},
+        "ignore_owned": {"type": "boolean", "description": "alles zählen, auch was ich schon habe"},
+    },
+    required=("name",),
+)
+def tech_plan(ctx: Context, args: dict) -> dict:
+    name = str(args.get("name") or "").strip()
+    if not name:
+        raise ToolError("name angeben.")
+    items = TechItem.objects.filter(is_placeholder=False)
+    matches = list(items.filter(name__iexact=name)) or list(items.filter(name__icontains=name).order_by("name")[:10])
+    if not matches:
+        raise ToolError(f"Nichts mit „{name}“ im Techtree.")
+    if len(matches) > 1:
+        return {
+            "ambiguous": True,
+            "candidates": [{"name": i.name, "kind": i.get_kind_display(), "category": i.category} for i in matches],
+        }
+    target = matches[0]
+    owned = (
+        set()
+        if args.get("ignore_owned")
+        else set(OwnedTech.objects.filter(user=ctx.user).values_list("item_id", flat=True))
+    )
+    government = member_government(ctx.user)
+    plan = plan_for(target, owned, government_factors(government.key) if government else {})
+    requirements = target.requirements.filter(origin=target).select_related("requires")
+    return {
+        "target": target.name,
+        "kind": target.get_kind_display(),
+        "url": ctx.base_url(target.get_absolute_url()),
+        "owned": target.pk in owned,
+        "requires": [
+            {"name": r.requires.name, "min_level": r.min_level, "owned": r.requires_id in owned} for r in requirements
+        ],
+        "steps": [
+            {
+                "name": step.name,
+                "kind": step.get_kind_display(),
+                "category": step.category or None,
+                "fp": step.fp,
+                "duration": step.duration or None,
+                "costs": {c.resource.name: c.amount for c in step.plan_costs},
+            }
+            for step in plan.steps
+        ],
+        "total_fp": plan.total_fp,
+        "total_costs": plan.totals,
+        "personal_factors": plan.personal,
+        "unknown_costs": [step.name for step in plan.unknown_cost],
+        "cycle": plan.cycle,
+    }

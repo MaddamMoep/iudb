@@ -31,11 +31,26 @@
   {% else %}
   <p class="muted">Das Userscript ist in den Einstellungen ausgeschaltet; iudb nimmt nichts per Userscript an.</p>
   {% endif %}
+  {% if mcp_url %}
+  <details id="mcp">
+    <summary>iudb mit einem KI-Assistenten verbinden (MCP)</summary>
+    <p>Mit einem Zugangsschlüssel kannst du iudb in einem KI-Assistenten als MCP-Server eintragen und ihn fragen, z. B. „Welche freien Planeten mit Gold gibt es in Galaxie 3 nahe 3:42:3?“, „Was fehlt noch an Bestellung 12?“ oder „Was brauche ich noch für Werft 3?“. Er liest nur, mit deinen Rechten.</p>
+    <p><strong>Achtung:</strong> Deine Fragen und die Antworten von iudb gehen an den Anbieter des Assistenten. Damit verlassen Allianzdaten die Allianz; frag nur, was du auch weitergeben würdest.</p>
+    <label for="mcp-url">Adresse des MCP-Servers</label>
+    <input id="mcp-url" type="text" readonly value="{{ mcp_url }}" spellcheck="false">
+    <ul>
+      <li><strong>Claude Code:</strong> <code>claude mcp add --transport http iudb {{ mcp_url }} --header "Authorization: Bearer DEIN_SCHLÜSSEL"</code></li>
+      <li><strong>Claude Desktop, Cursor und andere mit einer JSON-Konfiguration:</strong> über <code>npx mcp-remote {{ mcp_url }} --header "Authorization: Bearer DEIN_SCHLÜSSEL"</code> als Befehl eintragen, oder direkt als HTTP-Server mit diesem Header, wenn der Client das kann.</li>
+      <li>Assistenten, die nur Anmeldung per OAuth kennen (z. B. Connectoren in der Weboberfläche), gehen noch nicht.</li>
+    </ul>
+    <small class="muted">Am besten einen eigenen Schlüssel dafür erstellen („MCP“), dann lässt er sich einzeln widerrufen.</small>
+  </details>
+  {% endif %}
   {% if new_token %}
   <article id="new-token">
     <p><strong>Neuer Zugangsschlüssel – jetzt kopieren, er wird nur dieses eine Mal angezeigt:</strong></p>
     <input type="text" readonly value="{{ new_token }}" spellcheck="false" aria-label="Neuer Zugangsschlüssel">
-    <small class="muted">Wer den Schlüssel hat, kann in deinem Namen Texte an iudb senden. Nicht weitergeben; bei Verdacht widerrufen.</small>
+    <small class="muted">Wer den Schlüssel hat, kann in deinem Namen Texte an iudb senden und, wenn MCP erlaubt ist, iudb lesen. Nicht weitergeben; bei Verdacht widerrufen.</small>
   </article>
   {% endif %}
   {% if tokens %}

@@ -62,12 +62,14 @@ def profile(request):
 def _render_profile(request, *, form=None, token_form=None, new_token=""):
     from core.models import SiteSettings
 
+    site = SiteSettings.load()
     context = {
         "form": form or ProfileForm(instance=request.user),
         "token_form": token_form or ApiTokenForm(),
         "tokens": request.user.api_tokens.filter(revoked=False) if request.user.can_submit else [],
         "new_token": new_token,
-        "allow_userscript": SiteSettings.load().allow_userscript,
+        "allow_userscript": site.allow_userscript,
+        "mcp_url": request.build_absolute_uri(reverse("mcp")) if site.allow_mcp else "",
     }
     return render(request, "accounts/profile.html", context)
 

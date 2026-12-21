@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Max, Prefetch
+from django.db.models import Count, Max
 from django.http import HttpResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -21,24 +21,13 @@ from universe.models import Reservation, SolarSystem
 
 from .filters import PresetForm, ScanFilterForm, UnscannedFilterForm, preset_query
 from .models import FilterPreset, GeoScan, Planet
-from .queries import scannable_types
+from .queries import scanned_planets, unscanned_planets
 from .rating import WEIGHTS, rate, score_info
 
 
 def _filtered(request):
     form = ScanFilterForm(request.GET or None, user=request.user)
-    planets = (
-        Planet.objects.filter(latest_geoscan__isnull=False)
-        .select_related("latest_geoscan", "latest_geoscan__submitted_by", "occupation__owner__alliance")
-        .prefetch_related(
-            Prefetch(
-                "reservations",
-                queryset=Reservation.objects.active().select_related("user"),
-                to_attr="active_reservations",
-            )
-        )
-    )
-    return form, form.filter(planets)
+    return form, form.filter(scanned_planets())
 
 
 # Query parameter that shows the unfiltered list instead of loading the default preset.
@@ -90,18 +79,7 @@ def scan_list(request):
 
 def unscanned_list(request):
     """Known planets of a type that can be geo-scanned, without any geo scan yet."""
-    types = scannable_types()
-    planets = (
-        Planet.objects.filter(latest_geoscan__isnull=True, planet_type__in=types)
-        .select_related("occupation__owner__alliance")
-        .prefetch_related(
-            Prefetch(
-                "reservations",
-                queryset=Reservation.objects.active().select_related("user"),
-                to_attr="active_reservations",
-            )
-        )
-    )
+    planets = unscanned_planets()
     present = set(planets.values_list("planet_type", flat=True).distinct())
     form = UnscannedFilterForm(request.GET or None, types=present)
     page = Paginator(form.filter(planets), 100).get_page(request.GET.get("page"))

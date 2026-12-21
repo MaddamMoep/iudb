@@ -272,6 +272,12 @@ class ApiToken(models.Model):
             return None
         return found
 
+    @classmethod
+    def from_request(cls, request):
+        """The active token sent as ``Authorization: Bearer iudb_…``, or None."""
+        scheme, _, value = request.headers.get("Authorization", "").partition(" ")
+        return cls.find_valid(value.strip()) if scheme.lower() == "bearer" else None
+
     def touch(self):
         """Note the use, at most every five minutes, so busy tokens do not write on every request."""
         now = timezone.now()

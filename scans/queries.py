@@ -1,6 +1,9 @@
 """Read-only queries of the scans app for other pages (the start page)."""
 
+from django.db.models import Prefetch
+
 from core.models import SiteSettings
+from universe.models import Reservation
 
 from .filters import ScanFilterForm
 from .models import Planet
@@ -15,6 +18,36 @@ def scannable_types() -> set[str]:
     """Planet types that can be geo-scanned."""
     return SCANNABLE_TYPES | set(
         Planet.objects.filter(latest_geoscan__isnull=False).values_list("latest_geoscan__planet_type", flat=True)
+    )
+
+
+def _with_reservations(planets):
+    """Active reservations as ``planet.active_reservations``."""
+    return planets.prefetch_related(
+        Prefetch(
+            "reservations",
+            queryset=Reservation.objects.active().select_related("user"),
+            to_attr="active_reservations",
+        )
+    )
+
+
+def scanned_planets():
+    """Planets with a geo scan, as the scan list shows them: latest scan, owner, reservations."""
+    return _with_reservations(
+        Planet.objects.filter(latest_geoscan__isnull=False).select_related(
+            "latest_geoscan", "latest_geoscan__submitted_by", "occupation__owner__alliance"
+        )
+    )
+
+
+def unscanned_planets(types=None):
+    """Known planets of a type that can be geo-scanned, without any geo scan yet."""
+    types = scannable_types() if types is None else types
+    return _with_reservations(
+        Planet.objects.filter(latest_geoscan__isnull=True, planet_type__in=types).select_related(
+            "occupation__owner__alliance"
+        )
     )
 
 

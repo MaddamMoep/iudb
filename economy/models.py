@@ -7,6 +7,9 @@ from decimal import Decimal
 from django.conf import settings
 from django.db import models
 
+# Storage counts as nearly full from this share on.
+NEARLY_FULL = 0.9
+
 
 class PlanetStatus(models.Model):
     """Snapshot of one planet's status block at the time of a paste.

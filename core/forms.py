@@ -21,6 +21,7 @@ class SiteSettingsForm(forms.ModelForm):
             "guests_see_economy",
             "allow_bookmarklet",
             "allow_userscript",
+            "allow_mcp",
         ]
         widgets = {
             "rating_special_points": forms.Textarea(attrs={"rows": 4}),

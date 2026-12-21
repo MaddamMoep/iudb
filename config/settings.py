@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     "logistics",
     "economy",
     "fleet",
+    "mcp",
 ]
 
 MIDDLEWARE = [
@@ -222,6 +223,8 @@ IUDB_MAX_PASTE_CHARS = int(env("IUDB_MAX_PASTE_CHARS", "500000"))
 DATA_UPLOAD_MAX_MEMORY_SIZE = IUDB_MAX_PASTE_CHARS * 4 + 65536
 # Requests per minute and access token the userscript may send (passive capture).
 IUDB_CAPTURE_PER_MINUTE = int(env("IUDB_CAPTURE_PER_MINUTE", "60"))
+# Requests per minute and access token to the MCP endpoint (AI assistants).
+IUDB_MCP_PER_MINUTE = int(env("IUDB_MCP_PER_MINUTE", "60"))
 
 # Prometheus metrics at /metrics: off unless a token is set. The scraper sends it as
 # "Authorization: Bearer <token>". See docs/operations.md, "Monitoring".

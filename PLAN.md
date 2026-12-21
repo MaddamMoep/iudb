@@ -24,6 +24,9 @@ ranking. Also on `main`: the page "Noch nicht gescannt" (pull request #7).
 
 - Member absences (done)
 - Send a game page to iudb with one click (done on the desktop; test with the real game and on phones)
+- Passive capture while playing (done; test with the real game and the userscript managers)
+- MCP server: ask iudb from an AI assistant (in progress: read-only tools done; test with real
+  clients, then write tools)
 - Record failed scans
 - Better use on mobile devices: test on real Android and iOS devices, fix what turns up
 
@@ -423,9 +426,9 @@ modelling ranges across galaxies.
 
 ### MCP server: ask iudb from an AI assistant
 
-- **Status:** idea
+- **Status:** in progress (read-only version done 2026-12-21; milestone 0.4.0)
 - **Source:** maintainer, 2026-12-20
-- **Area:** new app `mcp` (endpoint, tools), `accounts` (personal access tokens), `docs/`
+- **Area:** new app `mcp` (endpoint, tools), `accounts` (personal access tokens), `docs/mcp.md`
 
 An MCP server (Model Context Protocol) lets a member connect iudb to an AI assistant (Claude,
 ChatGPT, IDE agents) and ask in plain language: "Welche freien Planeten mit Gold gibt es in
@@ -461,14 +464,34 @@ How (estimate):
 - Effort: read-only version with tokens and five to eight tools about two to three days
   including tests; each write tool about half a day more. No new database except the tokens.
 
+Done (2026-12-21), read-only version (see `docs/mcp.md`):
+
+- App `mcp`: stateless endpoint `/mcp/` written by hand (JSON-RPC `initialize`, `ping`,
+  `tools/list`, `tools/call`; JSON answers, no SSE, no sessions; batches accepted), protocol
+  versions 2024-11-05 to 2025-11-25, foreign browser origins refused.
+- Auth with the personal access tokens of the userscript (`ApiToken.from_request`); guests get
+  no tokens, so only members can connect. Rate limit `IUDB_MCP_PER_MINUTE` (shared helper
+  `core/ratelimit.py`, also used by the userscript endpoint). Setting "MCP-Zugang … erlauben",
+  off by default; the profile shows the address, client commands and the warning that data
+  leaves the alliance.
+- Eleven tools: `search_scans`, `get_planet`, `unscanned_planets`, `find_player`,
+  `get_alliance`, `absences`, `orders`, `offers`, `economy`, `member_ships`, `tech_plan`. They
+  reuse the scan filter forms (base querysets moved to `scans/queries.py` and shared with the
+  pages) and the path planner; economy and ships follow `can_see_economy` like their pages.
+
 Open:
 
-- **Data leaves the alliance.** Questions and answers go to the AI provider the member uses.
-  A setting "MCP erlauben" (off by default) for the admin, and a note on the token page.
-- Which assistants members use, and whether their clients accept a remote MCP server with a
-  fixed bearer token or require OAuth (more work: iudb would become an OAuth provider). Check
-  before building; a local bridge (`mcp-remote`) can add the header for desktop clients.
-- Which questions members actually ask: start with scans and orders, add tools on demand.
+- Test with real clients: Claude Code (HTTP with header), Claude Desktop through `mcp-remote`,
+  others members use. Clients that require OAuth (web connectors) do not work; decide later
+  whether iudb becomes an OAuth provider.
+- Tokens have no scopes: one token serves the userscript and MCP. Add scopes if members want a
+  read-only token.
+- More tools on demand: solar system view, transfer rankings, alliance treasury, members'
+  buildings.
+- Write tools, each behind its own permission and logged: submit a pasted page, reserve a
+  planet, add a delivery or a claim.
+- Which questions members actually ask; adjust tool descriptions if the assistant picks the
+  wrong tool.
 
 ### Calculators
 
