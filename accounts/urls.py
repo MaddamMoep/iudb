@@ -14,6 +14,8 @@ urlpatterns = [
         name="password_change",
     ),
     path("profil/", views.profile, name="profile"),
+    path("profil/schluessel/", views.token_create, name="token_create"),
+    path("profil/schluessel/<int:pk>/widerrufen/", views.token_revoke, name="token_revoke"),
     path("einladung/<str:token>/", views.register, name="register"),
     path("mitglieder/", views.member_list, name="member_list"),
     path("mitglieder/<int:pk>/", views.member_edit, name="member_edit"),

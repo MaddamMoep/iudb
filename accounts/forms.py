@@ -41,6 +41,12 @@ class ProfileForm(forms.ModelForm):
         return super().save(commit)
 
 
+class ApiTokenForm(forms.Form):
+    name = forms.CharField(
+        label="Name", max_length=50, initial="Userscript", help_text="Wofür der Schlüssel ist, z. B. „Userscript PC“."
+    )
+
+
 class InviteForm(forms.Form):
     note = forms.CharField(label="Für wen / Notiz", max_length=100, required=False)
     role = forms.ChoiceField(label="Rolle", choices=User.Role.choices, initial=User.Role.MEMBER)

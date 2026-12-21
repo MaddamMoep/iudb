@@ -1,0 +1,189 @@
+"""Passive capture: access tokens in the profile, the capture endpoint and the userscript."""
+
+import json
+
+import pytest
+from django.core.cache import cache
+from django.test import Client
+from django.urls import reverse
+
+from accounts.models import ApiToken, AuditEvent
+from core.models import SiteSettings
+from ingest.capture import CAPTURE_PATHS, game_hosts
+from ingest.models import Paste
+
+from .helpers import fixture_text
+
+pytestmark = pytest.mark.django_db
+
+CAPTURE = reverse("capture")
+SYSTEM = "api_system_2026-12-10.json"
+SYSTEM_URL = "https://api.iceuniverse.de/galaxy/system?galaxy=1&system=2"
+
+
+@pytest.fixture(autouse=True)
+def _clear_rate_limit():
+    cache.clear()
+    yield
+    cache.clear()
+
+
+def send(token, text, url=SYSTEM_URL, client=None):
+    client = client or Client(enforce_csrf_checks=True)
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    body = json.dumps({"url": url, "text": text})
+    return client.post(CAPTURE, body, content_type="application/json", headers=headers)
+
+
+# --- tokens in the profile ---------------------------------------------------------------------
+
+
+def test_token_is_shown_once_and_stored_hashed(member_client, member):
+    response = member_client.post(reverse("token_create"), {"name": "Userscript PC"})
+    content = response.content.decode()
+    token = ApiToken.objects.get()
+    plain = content.split('id="new-token"')[1].split('value="')[1].split('"')[0]
+    assert plain.startswith("iudb_") and plain not in token.token_hash
+    assert ApiToken.find_valid(plain) == token and token.user == member
+    assert AuditEvent.objects.filter(action="token.created").exists()
+
+    again = member_client.get(reverse("profile")).content.decode()
+    assert "Userscript PC" in again and plain not in again
+
+
+def test_token_limit(member_client, member):
+    for number in range(ApiToken.MAX_PER_USER):
+        ApiToken.create(user=member, name=f"T{number}")
+    response = member_client.post(reverse("token_create"), {"name": "zu viel"})
+    assert "Höchstens" in response.content.decode()
+    assert ApiToken.objects.count() == ApiToken.MAX_PER_USER
+
+
+def test_revoke_only_own_tokens(member_client, member, make_user):
+    other, _ = ApiToken.create(user=make_user("andere"), name="fremd")
+    assert member_client.post(reverse("token_revoke", args=[other.pk])).status_code == 404
+    own, plain = ApiToken.create(user=member, name="meiner")
+    member_client.post(reverse("token_revoke", args=[own.pk]))
+    assert ApiToken.find_valid(plain) is None
+    assert AuditEvent.objects.filter(action="token.revoked").exists()
+
+
+def test_guests_get_no_tokens(client, guest):
+    client.force_login(guest)
+    assert "Zugangsschlüssel erstellen" not in client.get(reverse("profile")).content.decode()
+    assert client.post(reverse("token_create"), {"name": "x"}).status_code == 403
+    assert not ApiToken.objects.exists()
+
+
+# --- capture endpoint --------------------------------------------------------------------------
+
+
+def test_capture_stores_the_response(member):
+    token, plain = ApiToken.create(user=member, name="t")
+    response = send(plain, fixture_text(SYSTEM))
+    answer = response.json()
+    paste = Paste.objects.get()
+    assert response.status_code == 200 and answer["ok"] and not answer["already_known"]
+    assert (paste.submitted_by, paste.parser_key, answer["parser"]) == (member, "api_system", "api_system")
+    event = AuditEvent.objects.get(action="paste.submitted")
+    assert event.user == member and event.message == f"Text #{paste.pk} per Userscript (/galaxy/system): api_system"
+    token.refresh_from_db()
+    assert token.last_used_at is not None
+
+    again = send(plain, fixture_text(SYSTEM)).json()
+    assert again["already_known"] and Paste.objects.count() == 1
+    assert AuditEvent.objects.filter(action="paste.submitted").count() == 1
+
+
+def test_capture_needs_a_valid_token(member, guest):
+    text = fixture_text(SYSTEM)
+    assert send("", text).status_code == 401
+    assert send("iudb_falsch", text).status_code == 401
+    revoked, plain = ApiToken.create(user=member, name="alt")
+    revoked.revoked = True
+    revoked.save()
+    assert send(plain, text).status_code == 401
+    _, guest_token = ApiToken.create(user=guest, name="gast")
+    assert send(guest_token, text).status_code == 401
+    member.is_active = False
+    member.save()
+    _, inactive = ApiToken.create(user=member, name="weg")
+    assert send(inactive, text).status_code == 401
+    assert not Paste.objects.exists()
+
+
+def test_capture_ignores_the_session(member_client):
+    """A logged-in browser without a token gets nothing stored: the endpoint has no CSRF check."""
+    assert send("", fixture_text(SYSTEM), client=member_client).status_code == 401
+    assert not Paste.objects.exists()
+
+
+def test_capture_can_be_switched_off(member):
+    _, plain = ApiToken.create(user=member, name="t")
+    site = SiteSettings.load()
+    site.allow_userscript = False
+    site.save()
+    response = send(plain, fixture_text(SYSTEM))
+    assert response.status_code == 403 and response.json()["disabled"]
+    assert reverse("userscript") and Client().get(reverse("userscript")).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["https://api.iceuniverse.de/messages", "https://api.iceuniverse.de/notepad", "", None],
+)
+def test_capture_only_takes_listed_paths(member, url):
+    _, plain = ApiToken.create(user=member, name="t")
+    assert send(plain, fixture_text(SYSTEM), url=url).status_code == 400
+    assert not Paste.objects.exists()
+
+
+def test_capture_rejects_bad_bodies(member, settings):
+    _, plain = ApiToken.create(user=member, name="t")
+    headers = {"Authorization": f"Bearer {plain}"}
+    client = Client()
+    assert client.post(CAPTURE, "kein json", content_type="application/json", headers=headers).status_code == 400
+    assert client.post(CAPTURE, "[1]", content_type="application/json", headers=headers).status_code == 400
+    assert send(plain, "   ").status_code == 400
+    settings.IUDB_MAX_PASTE_CHARS = 10
+    assert send(plain, "x" * 11).status_code == 413
+    assert not Paste.objects.exists()
+
+
+def test_capture_rate_limit(member, settings):
+    settings.IUDB_CAPTURE_PER_MINUTE = 2
+    _, plain = ApiToken.create(user=member, name="t")
+    text = fixture_text(SYSTEM)
+    assert [send(plain, text).status_code for _ in range(3)] == [200, 200, 429]
+
+
+# --- the userscript ----------------------------------------------------------------------------
+
+
+def test_game_hosts():
+    assert game_hosts("https://www.iceuniverse.de/spiel") == [
+        "iceuniverse.de",
+        "www.iceuniverse.de",
+        "api.iceuniverse.de",
+    ]
+    assert game_hosts("") == []
+
+
+def test_userscript_is_served_without_login():
+    response = Client().get(reverse("userscript"))
+    script = response.content.decode()
+    assert response.status_code == 200 and response["Content-Type"].startswith("text/javascript")
+    assert "// ==UserScript==" in script and "@run-at       document-start" in script
+    assert "// @match        https://iceuniverse.de/*" in script
+    assert "// @match        https://www.iceuniverse.de/*" in script
+    assert "// @connect      testserver" in script
+    assert '"captureUrl": "http://testserver/einfuegen/erfassen/"' in script
+    assert '"api.iceuniverse.de"' in script
+    for path in CAPTURE_PATHS:
+        assert f'"{path}"' in script
+    assert "/messages" not in script and "&quot;" not in script
+
+
+def test_profile_explains_the_userscript(member_client):
+    content = member_client.get(reverse("profile")).content.decode()
+    assert reverse("userscript") in content and "Zugangsschlüssel erstellen" in content

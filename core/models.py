@@ -96,6 +96,13 @@ class SiteSettings(models.Model):
         help_text="Mitglieder senden die offene Spielseite mit einem Lesezeichen an iudb, statt sie zu kopieren "
         "und einzufügen. Ausgeschaltet nimmt iudb nichts mehr per Bookmarklet an.",
     )
+    allow_userscript = models.BooleanField(
+        "Userscript (passives Erfassen) erlauben",
+        default=True,
+        help_text="Ein Userscript im Spiel-Tab eines Mitglieds sendet Forschung, Gebäude, Werft, Rangliste und "
+        "Galaxieansichten, sobald das Mitglied sie öffnet, mit einem persönlichen Zugangsschlüssel. "
+        "Ausgeschaltet nimmt iudb nichts mehr per Userscript an.",
+    )
 
     class Meta:
         verbose_name = "Einstellungen"

@@ -17,6 +17,7 @@ same server-rendered pages adapt through CSS (`core/static/iudb/css/app.css`) an
 | Start page, planet page | Tiles and panels stack in one column; the score box of a planet moves below its name | `core/home.html`, `scans/planet_detail.html`, `app.css` |
 | Paste page | Button "Aus Zwischenablage einfügen" (needs HTTPS and the browser's permission); the text field turns off auto-correction and capitalisation | `ingest/templates/ingest/paste_form.html`, `ingest/forms.py` |
 | Bookmarklet | The paste page shows the code to copy and how to add it on Android and iOS (bookmark with the code as address; Android: start it by typing its name in the address bar). The popup opens as a new tab on phones | `ingest/templates/ingest/paste_form.html`, `ingest/templates/ingest/bookmarklet.html`, `core/static/iudb/js/bookmarklet.js` |
+| Userscript | Passive capture works on phones only with a userscript manager: Firefox for Android with Violentmonkey, or the Safari app "Userscripts" on iOS (not Chrome for Android). The status badge is small and sits in the bottom left; the token is set with a prompt | `ingest/templates/ingest/iudb.user.js`, `accounts/templates/accounts/profile.html` |
 
 Rules for new templates:
 

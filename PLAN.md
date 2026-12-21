@@ -237,43 +237,51 @@ Open:
   opener kept, bookmarklet started from the address bar or the bookmarks menu.
 - Check whether `innerText` and a manual Ctrl+A copy differ for each supported page; add
   fixtures if they do.
-- Optional later: userscript variant if the bookmarklet is too fiddly on phones (see "Passive
-  capture while playing").
 
-Sending every visited page automatically is covered by "Passive capture while playing"
-(design rule 8 allows it since 2026-12-21).
+Sending the visited views automatically: see "Passive capture while playing" (userscript, done
+2026-12-21).
 
 ### Passive capture while playing
 
-- **Status:** open (design rule 8 allows passive capture since 2026-12-21)
+- **Status:** done (2026-12-21); open points below
 - **Source:** maintainer, 2026-12-20, follow-up of "Send a game page to iudb with one click"
-- **Area:** new userscript (outside the Django apps, e.g. `tools/userscript/`), `ingest`
-  (the bookmarklet popup, or an endpoint with a personal token if a script cannot use a popup), `accounts`, `docs/`
+- **Area:** `ingest` (`capture.py`, `templates/ingest/iudb.user.js`), `accounts` (`ApiToken`,
+  profile), `core` (setting), `docs/`
 
 A userscript (Tampermonkey/Violentmonkey on the desktop; Firefox for Android or the Safari app
 "Userscripts" on phones; not Chrome for Android) that runs in the member's own game tab and
-sends what the member opens anyway, without a click:
+sends what the member opens anyway, without a click. Design rule 8 was relaxed for it on
+2026-12-21 by the maintainer, without asking the game developer first: passive capture of what
+a member's own game tab loads or shows is allowed; own requests to the game, clicks and
+navigation stay out.
 
-- Preferably the JSON responses the game client already loads (galaxy, system, research,
-  buildings, shipyard, …), read by wrapping `fetch`/`XMLHttpRequest`. The `api_*` parsers exist;
-  structured data is more stable than page text. Fall back to `innerText` for pages without JSON.
-- **Passive only:** not a single request to the game beyond what the page makes itself, no
-  clicks, no navigation. Requests of its own (e.g. walking through all systems) stay out; that
-  would be a bot.
-- A personal token (profile, revocable, `AuditEvent`), since a script posting in the
-  background has no popup with a CSRF token; pause switch in the script; no game passwords or game session tokens leave the browser.
-- iudb side: drop duplicates (the same response arrives on every visit), rate limit per token,
-  store as `Paste` like any other input, so `reparse` and the raw-text rule still hold.
+Done (2026-12-21):
 
-Open, before building:
+- CSP checked: neither `iceuniverse.de` (landing page, `/game`, `/login`, the client bundle) nor
+  `api.iceuniverse.de` sends a Content Security Policy. The client calls the global `fetch`
+  everywhere (no `XMLHttpRequest`), so wrapping `window.fetch` from an injected page script
+  sees every response; the hook registers its `then` before the page's own, so the body is
+  cloned before the page reads it.
+- iudb serves the script at `/einfuegen/iudb.user.js` with its own address and the game hosts
+  filled in. Only GET responses of `/research`, `/buildings`, `/shipyard`,
+  `/ranking/overview`, `/galaxies`, `/galaxy/systems` and `/galaxy/system` are forwarded (the
+  endpoints with an `api_*` parser); the server checks the path again.
+- Personal access tokens in the profile (shown once, hashed, at most five, revocable, logged);
+  the endpoint `POST /einfuegen/erfassen/` needs one as bearer token, has no CSRF check and
+  ignores the session. Rate limit per token (`IUDB_CAPTURE_PER_MINUTE`), setting
+  "Userscript … erlauben", known texts are not processed again.
+- Status badge in the game (count, pause, token prompt); stops after 401/403. Tested in Chrome
+  with a stand-in game page and the real rendered script (GM functions stubbed).
 
-- Design rule 8 was relaxed on 2026-12-21 by the maintainer: passive capture of what a member's
-  own game tab loads or shows anyway is allowed, without asking the game developer first. Own
-  requests to the game, clicks and navigation stay out.
+Open:
+
+- Try it with the real game in Tampermonkey, Violentmonkey (Firefox for Android) and the Safari
+  app "Userscripts"; check that `@run-at document-start` comes before the game's first request.
+- No fallback to `innerText` for pages without JSON yet (the bookmarklet covers those).
+- Watch for a CSP or a client change that stops the hook.
 - Optional: ask the game developer whether the game would rather offer something official
   (export or share links, an API key per player); that would replace the script (see "Fetch
   reports through official share links").
-- Whether the game's CSP or a future change to its client breaks wrapping `fetch`.
 
 **Features from the old iwdb.** The topics below come from a comparison with the old iwdb (local archive r281 and the newer
 GitHub version Olias/iwdb, 2012) on 2026-12-11. Marks: *(GitHub)* only in the GitHub version,

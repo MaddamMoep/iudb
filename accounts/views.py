@@ -8,8 +8,16 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .forms import AbsenceForm, InviteForm, LeaderMemberEditForm, MemberEditForm, ProfileForm, RegisterForm
-from .models import Absence, AuditEvent, Invite, User
+from .forms import (
+    AbsenceForm,
+    ApiTokenForm,
+    InviteForm,
+    LeaderMemberEditForm,
+    MemberEditForm,
+    ProfileForm,
+    RegisterForm,
+)
+from .models import Absence, ApiToken, AuditEvent, Invite, User
 from .permissions import admin_required, manager_required, submit_required
 
 RANK_ORDER = {User.GameRank.HP: 0, User.GameRank.HC: 1, User.GameRank.MEMBER: 2, "": 3}
@@ -48,7 +56,45 @@ def profile(request):
         form.save()
         messages.success(request, "Profil gespeichert.")
         return redirect("profile")
-    return render(request, "accounts/profile.html", {"form": form})
+    return _render_profile(request, form=form)
+
+
+def _render_profile(request, *, form=None, token_form=None, new_token=""):
+    from core.models import SiteSettings
+
+    context = {
+        "form": form or ProfileForm(instance=request.user),
+        "token_form": token_form or ApiTokenForm(),
+        "tokens": request.user.api_tokens.filter(revoked=False) if request.user.can_submit else [],
+        "new_token": new_token,
+        "allow_userscript": SiteSettings.load().allow_userscript,
+    }
+    return render(request, "accounts/profile.html", context)
+
+
+@submit_required
+@require_POST
+def token_create(request):
+    """Create a personal access token. It is shown once, on this response, and never stored in plain."""
+    form = ApiTokenForm(request.POST)
+    if request.user.api_tokens.filter(revoked=False).count() >= ApiToken.MAX_PER_USER:
+        form.add_error(None, f"Höchstens {ApiToken.MAX_PER_USER} Zugangsschlüssel. Bitte erst einen widerrufen.")
+    if not form.is_valid():
+        return _render_profile(request, token_form=form)
+    token, plain = ApiToken.create(user=request.user, name=form.cleaned_data["name"])
+    AuditEvent.log(request, "token.created", f"Zugangsschlüssel „{token.name}“ erstellt")
+    return _render_profile(request, new_token=plain)
+
+
+@submit_required
+@require_POST
+def token_revoke(request, pk):
+    token = get_object_or_404(ApiToken, pk=pk, user=request.user, revoked=False)
+    token.revoked = True
+    token.save(update_fields=["revoked"])
+    AuditEvent.log(request, "token.revoked", f"Zugangsschlüssel „{token.name}“ widerrufen")
+    messages.success(request, f"Zugangsschlüssel „{token.name}“ widerrufen.")
+    return redirect("profile")
 
 
 def member_list(request):

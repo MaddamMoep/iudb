@@ -18,4 +18,46 @@
   <button type="submit">Speichern</button>
 </form>
 <p><a href="{% url 'password_change' %}">Passwort ändern</a>{% if user.can_submit %} · <a href="{% url 'absence_list' %}">Abwesenheit eintragen</a>{% endif %}</p>
+{% if user.can_submit %}
+<section id="userscript">
+  <h3>Userscript und Zugangsschlüssel</h3>
+  {% if allow_userscript %}
+  <p>Das Userscript läuft in deinem Spiel-Tab und sendet Forschung, Gebäude, Werft, Rangliste und Galaxieansichten (mit deinen Geoscans) an iudb, sobald du sie im Spiel öffnest. Es stellt selbst keine Anfragen ans Spiel und klickt nichts; Nachrichten, Notizblock und Konto bleiben im Spiel. Unten links im Spiel zeigt ein kleines „iudb“-Feld den Stand; ein Tipp darauf pausiert oder setzt fort.</p>
+  <ol>
+    <li>Eine Userscript-Erweiterung installieren: PC Tampermonkey oder Violentmonkey; Android Firefox mit Violentmonkey; iPhone/iPad die App „Userscripts“ für Safari.</li>
+    <li><a href="{% url 'userscript' %}">Userscript installieren</a> (die Erweiterung fragt nach).</li>
+    <li>Unten einen Zugangsschlüssel erstellen, im Spiel auf das ⚙ neben „iudb“ tippen und ihn einfügen.</li>
+  </ol>
+  {% else %}
+  <p class="muted">Das Userscript ist in den Einstellungen ausgeschaltet; iudb nimmt nichts per Userscript an.</p>
+  {% endif %}
+  {% if new_token %}
+  <article id="new-token">
+    <p><strong>Neuer Zugangsschlüssel – jetzt kopieren, er wird nur dieses eine Mal angezeigt:</strong></p>
+    <input type="text" readonly value="{{ new_token }}" spellcheck="false" aria-label="Neuer Zugangsschlüssel">
+    <small class="muted">Wer den Schlüssel hat, kann in deinem Namen Texte an iudb senden. Nicht weitergeben; bei Verdacht widerrufen.</small>
+  </article>
+  {% endif %}
+  {% if tokens %}
+  <table>
+    <thead><tr><th>Name</th><th>Erstellt</th><th>Zuletzt benutzt</th><th></th></tr></thead>
+    <tbody>
+    {% for token in tokens %}
+      <tr>
+        <td>{{ token.name }}</td>
+        <td>{{ token.created_at|date:"d.m.Y H:i" }}</td>
+        <td>{% if token.last_used_at %}{{ token.last_used_at|date:"d.m.Y H:i" }}{% else %}–{% endif %}</td>
+        <td><form method="post" action="{% url 'token_revoke' token.pk %}">{% csrf_token %}<button type="submit" class="secondary outline">Widerrufen</button></form></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  <form method="post" action="{% url 'token_create' %}" style="max-width: 30rem;">{% csrf_token %}
+    {{ token_form.non_field_errors }}
+    {{ token_form.name.as_field_group }}
+    <button type="submit">Zugangsschlüssel erstellen</button>
+  </form>
+</section>
+{% endif %}
 {% endblock %}

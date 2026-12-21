@@ -235,6 +235,51 @@ class Invite(models.Model):
         return "offen"
 
 
+class ApiToken(models.Model):
+    """Personal access token of a member, e.g. for the userscript. Only the hash is stored;
+    the token itself is shown once when it is created."""
+
+    PREFIX = "iudb_"
+    MAX_PER_USER = 5
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="api_tokens", verbose_name="Mitglied")
+    name = models.CharField("Name", max_length=50, help_text="Wofür der Schlüssel ist, z. B. „Userscript PC“.")
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    created_at = models.DateTimeField("Erstellt", auto_now_add=True)
+    last_used_at = models.DateTimeField("Zuletzt benutzt", null=True, blank=True)
+    revoked = models.BooleanField("Widerrufen", default=False)
+
+    class Meta:
+        verbose_name = "Zugangsschlüssel"
+        verbose_name_plural = "Zugangsschlüssel"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.name} ({self.user})"
+
+    @classmethod
+    def create(cls, *, user, name):
+        token = cls.PREFIX + secrets.token_urlsafe(32)
+        return cls.objects.create(user=user, name=name, token_hash=_hash_token(token)), token
+
+    @classmethod
+    def find_valid(cls, token: str):
+        """The active token for this value, or None (revoked, unknown, or its member may not submit)."""
+        if not token or not token.startswith(cls.PREFIX):
+            return None
+        found = cls.objects.select_related("user").filter(token_hash=_hash_token(token), revoked=False).first()
+        if found is None or not found.user.can_submit:
+            return None
+        return found
+
+    def touch(self):
+        """Note the use, at most every five minutes, so busy tokens do not write on every request."""
+        now = timezone.now()
+        if self.last_used_at is None or now - self.last_used_at > timedelta(minutes=5):
+            self.last_used_at = now
+            self.save(update_fields=["last_used_at"])
+
+
 class AuditEvent(models.Model):
     """Who did what and when (invites, roles, pastes, settings)."""
 

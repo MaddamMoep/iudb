@@ -27,15 +27,18 @@ class SubmitResult:
     changed: bool = False  # a known text that, processed again, restored or updated records
 
 
-def submit(text: str, user, source: str = "") -> SubmitResult:
+def submit(text: str, user, source: str = "", reprocess: bool = True) -> SubmitResult:
     """Store and parse a new text. An identical text is not stored twice.
 
     A known text is processed again instead: handlers are idempotent, so this only restores
-    what is missing, e.g. scans deleted since, or records whose handler did not exist yet."""
+    what is missing, e.g. scans deleted since, or records whose handler did not exist yet.
+    ``reprocess=False`` skips that, for the userscript, which sends the same response on every
+    visit of a page."""
     normalized = normalize_text(text)
     existing = Paste.objects.filter(sha256=text_hash(normalized)).order_by("pk").first()
     if existing is not None:
-        process(existing)
+        if reprocess:
+            process(existing)
         changed = any(entry.get("status") in CHANGED for entry in existing.result or [])
         return SubmitResult(
             paste=existing, already_known=True, counts=_count(existing.result), source=source, changed=changed

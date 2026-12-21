@@ -236,3 +236,9 @@ remove it from access logs before shipping them to a central log store.
 - After 5 wrong passwords, login is locked for that name + IP for one hour. To unlock:
   `python manage.py axes_reset_username <name>`.
 - The **Protokoll** (admin menu) shows logins, invites, role changes and pasted texts.
+- **Access tokens** (Profil → "Zugangsschlüssel") let the userscript send game responses in a
+  member's name. Only a hash is stored; members revoke their own, creation and revocation are
+  logged. A token stops working when its member becomes a guest or is deactivated. The
+  userscript endpoint accepts `IUDB_CAPTURE_PER_MINUTE` requests per token and minute
+  (default 60, counted per server process); "Userscript … erlauben" in the settings turns it
+  off completely.

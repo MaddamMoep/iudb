@@ -59,6 +59,22 @@ What to copy (in-game menu names are German):
   off in the settings ("Bookmarklet … erlauben"); the game URL there decides which origin the
   popup accepts text from.
 
+- **Userscript (passive capture)** (Profil → "Userscript und Zugangsschlüssel"): a userscript
+  served by iudb (`/einfuegen/iudb.user.js`) runs in the member's game tab, wraps `fetch` and
+  forwards the GET responses of `/research`, `/buildings`, `/shipyard`, `/ranking/overview`,
+  `/galaxies`, `/galaxy/systems` and `/galaxy/system` as soon as the member opens those views.
+  It sends no request to the game of its own, clicks nothing, and forwards nothing else
+  (messages, notepad and account stay in the game; design rule 8). The responses go to
+  `POST /einfuegen/erfassen/` with a personal access token (`Authorization: Bearer iudb_…`) and
+  are stored and parsed by the `api_*` parsers like a pasted response. A response already
+  stored is not processed again; the script itself skips a URL whose body has not changed.
+  A badge in the bottom left of the game shows the state; tapping it pauses. Admins can turn it
+  off in the settings ("Userscript … erlauben"); the game URL there decides the `@match` hosts
+  and the API host (`api.<game host>`). The game sets no Content Security Policy (checked
+  2026-12-21), so the page hook can be injected; the client loads everything with `fetch`.
+  Change `SCRIPT_VERSION` in `ingest/capture.py` whenever the script changes, so userscript
+  managers offer the update.
+
 - **Geo scan:** Nachrichten → Flottenberichte → open the report → Ctrl+A, Ctrl+C. The page
   navigation may be included.
 - **Research:** Forschung → click a technology so the detail dialog is open → copy.
