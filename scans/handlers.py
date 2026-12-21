@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.urls import reverse
 
@@ -20,6 +20,9 @@ SCAN_FIELDS = [
 ]
 
 
+SAME_REPORT = timedelta(seconds=2)
+
+
 @handles("geo_scan")
 def save_geo_scan(record, paste):
     data = record.data
@@ -33,7 +36,17 @@ def save_geo_scan(record, paste):
     values["extra"] = data.get("extra") or {}
 
     url = reverse("planet_detail", args=[planet.galaxy, planet.system, planet.position])
-    existing = GeoScan.objects.filter(planet=planet, reported_at=reported_at).first()
+    # The same report can come as text, from the system view and from the fleet reports of the game
+    # API, whose times may differ by a second. A survey takes minutes, so this is never another scan.
+    existing = (
+        GeoScan.objects.filter(
+            planet=planet,
+            reported_at__gte=reported_at - SAME_REPORT,
+            reported_at__lte=reported_at + SAME_REPORT,
+        )
+        .order_by("pk")
+        .first()
+    )
     if existing is not None and existing.paste_id != paste.pk:
         return Outcome("duplicate", f"Bericht wurde schon von {existing.submitted_by or '?'} eingefügt.", url)
 

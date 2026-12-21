@@ -7,8 +7,9 @@ the userscript or copied from the browser's developer tools (as of 2026-12-21):
 - ``/fleet``: every ship of the member with its location -> ``fleet_overview`` (ships per planet)
 - ``/fleet/flights``: the member's active flights -> ``fleet_overview`` (flights only)
 - ``/messages/fleet-reports?page=…``: a page of fleet reports -> one ``transport`` record per
-  transport or ship transfer report. Other reports (returns, colonization, geo surveys) are
-  skipped. Private messages have another path and are never read.
+  transport or ship transfer report and one ``geo_scan`` per geological survey report (the same
+  values as the text report "Geologischer Sondierungsbericht"). Other reports (returns,
+  colonization) are skipped. Private messages have another path and are never read.
 
 The records have the same shape as those of the text parsers (``planet_status``,
 ``fleet_overview``, ``transport_report``, ``ship_transfer_report``), so the same handlers store
@@ -23,7 +24,7 @@ from zoneinfo import ZoneInfo
 
 from django.conf import settings
 
-from .api_json import RESOURCE_NAMES, UNOFFICIAL, _dicts, _number, _provisional_name, load
+from .api_json import RESOURCE_NAMES, UNOFFICIAL, _dicts, _number, _provisional_name, geo_scan_record, load
 from .base import ParsedRecord, Parser, ParseResult, register
 from .util import parse_coords
 
@@ -363,13 +364,37 @@ def _report_record(entry: dict) -> tuple[ParsedRecord | None, str]:
     return ParsedRecord(kind="transport", label=label, data=data), ""
 
 
+def _survey_record(entry: dict) -> tuple[ParsedRecord | None, str]:
+    """A geo scan for a geological survey report; (None, warning) without findings.
+
+    The report's time is when the survey ended, the same moment the text report shows to the
+    second. A report without findings may be a failed survey: its keys go into the warning, so
+    the format becomes known (see "Record failed scans" in PLAN.md)."""
+    report = entry.get("report") if isinstance(entry.get("report"), dict) else {}
+    findings = report.get("findings")
+    coords = _coords(
+        (findings.get("coordinate") if isinstance(findings, dict) else None) or entry.get("target_coordinate") or ""
+    )
+    if coords is None:
+        return None, f"Sondierungsbericht {entry.get('id')} ohne Koordinaten."
+    record = geo_scan_record(*coords, findings, entry.get("created_at"))
+    if record is None:
+        keys = ", ".join(sorted(report)) or "keine"
+        return None, (
+            f"Sondierungsbericht {entry.get('id')} für {':'.join(map(str, coords))} ohne Messwerte "
+            f"(fehlgeschlagen?), Felder: {keys}."
+        )
+    return record, ""
+
+
 @register
 class ApiFleetReportsParser(Parser):
-    """A page of fleet reports (``/messages/fleet-reports?page=…``): transports and ship transfers."""
+    """A page of fleet reports (``/messages/fleet-reports?page=…``): transports, ship transfers
+    and geological surveys."""
 
     key = "api_fleet_reports"
     label = "Flottenberichte (JSON aus der Spiel-API, inoffiziell)"
-    version = 1
+    version = 2
 
     def recognize(self, text: str) -> float:
         data = load(text)
@@ -384,9 +409,12 @@ class ApiFleetReportsParser(Parser):
         result = ParseResult(warnings=[UNOFFICIAL])
         data = load(text) or {}
         for entry in _dicts(data.get("reports")):
-            if entry.get("mission") not in ("transport", "transfer"):
+            if entry.get("mission") == "geological_scan":
+                record, warning = _survey_record(entry)
+            elif entry.get("mission") in ("transport", "transfer"):
+                record, warning = _report_record(entry)
+            else:
                 continue
-            record, warning = _report_record(entry)
             if record is not None:
                 result.records.append(record)
             else:

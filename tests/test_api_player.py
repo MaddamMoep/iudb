@@ -17,6 +17,7 @@ from ingest.parsers.api_player import (
 from ingest.parsers.base import detect
 from ingest.services import process, submit
 from logistics.models import Transfer
+from scans.models import GeoScan
 from techtree.models import TechItem
 from tests.helpers import fixture_text
 
@@ -168,11 +169,12 @@ def test_fleet_reports():
     result = ApiFleetReportsParser().parse(fixture_text(REPORTS))
     assert result.warnings[1:] == []
     records = result.records
-    # transports and ship transfers only; returns, colonization and geo surveys are skipped
+    # transports, ship transfers and geo surveys; returns and colonization are skipped
     assert [r.label for r in records] == [
         "Transport SpielerB → SpielerA (21.12. 12:54)",
         "Transport SpielerB → SpielerA (21.12. 12:29)",
         "Transport SpielerA → SpielerA (21.12. 10:01)",
+        "Geoscan 3:52:9",
         "Schiffsübergabe SpielerA → SpielerC (20.12. 17:07)",
         "Schiffsübergabe SpielerA → SpielerA (20.12. 16:43)",
     ]
@@ -184,7 +186,23 @@ def test_fleet_reports():
         {"resource": "Stahl", "delivered": 5000, "expired": 0, "returned": 0},
         {"resource": "Energie", "delivered": 10000, "expired": 0, "returned": 0},
     ]
-    transfer = records[3].data
+    assert records[3].data == {
+        "galaxy": 3,
+        "system": 52,
+        "position": 9,
+        "reported_at": "2026-12-21T05:24:38+00:00",
+        "extra": {},
+        "planet_type": "Gesteinsplanet",
+        "life_conditions": 146.0,
+        "ice_amount": None,
+        "iron_density": 82.0,
+        "chem_density": 92.0,
+        "ice_density": 107.0,
+        "gravity": 1.14,
+        "has_moon": False,
+        "specials": "",
+    }
+    transfer = records[4].data
     assert transfer["status"] == "Schiffe erfolgreich übergeben"
     assert transfer["cargo"] == [{"resource": "Bevölkerung", "delivered": 85, "expired": 0, "returned": 0}]
     assert transfer["ships"] == [
@@ -196,7 +214,7 @@ def test_fleet_report_without_names_is_skipped_with_warning():
     data = json.loads(fixture_text(REPORTS))
     data["reports"][1]["sender_username"] = None
     result = ApiFleetReportsParser().parse(json.dumps(data))
-    assert len(result.records) == 4
+    assert len(result.records) == 5
     assert any("unvollständig: Absender" in w for w in result.warnings)
 
 
@@ -204,9 +222,9 @@ def test_fleet_report_without_names_is_skipped_with_warning():
 def test_fleet_reports_are_stored_once(member, ships):
     paste = submit(fixture_text(REPORTS), member).paste
     assert paste.status == "ok"
-    assert Transfer.objects.count() == 5
+    assert Transfer.objects.count() == 5 and GeoScan.objects.count() == 1
     process(paste)  # the next page load sends the same reports: no new transfers
-    assert Transfer.objects.count() == 5
+    assert Transfer.objects.count() == 5 and GeoScan.objects.count() == 1
 
 
 @pytest.mark.django_db
@@ -221,3 +239,48 @@ def test_text_and_json_report_are_the_same_transfer(member, ships):
     transfer = Transfer.objects.get()
     assert [(s.ship_name, s.count, s.crew) for s in transfer.ships.all()] == [("KIS-01 (Systemkolonieschiff)", 1, 50)]
     assert [(i.resource.name, i.delivered) for i in transfer.items.all()] == [("Bevölkerung", 85)]
+
+
+def _survey_entry(**findings):
+    """The geo survey report of the fixture, changed to the values of a text fixture."""
+    data = json.loads(fixture_text(REPORTS))
+    entry = next(r for r in data["reports"] if r["id"] == "scan:2667")
+    entry["report"]["findings"].update(findings)
+    return entry
+
+
+def _page(*entries):
+    return json.dumps({"reports": list(entries), "page": 1, "pageSize": 20, "totalCount": len(entries)})
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("offset_ms", [0, 999, 1500])
+def test_text_and_json_survey_are_the_same_scan(member, offset_ms):
+    """geo_report_2026-12-09.txt (3:43:2, 09.12.2026 00:20:16) and the same survey as JSON, whose
+    time has milliseconds and may be a second off."""
+    submit(fixture_text("geo_report_2026-12-09.txt"), member)
+    entry = _survey_entry(coordinate="3-43-2", habitability=173)
+    moment = datetime.fromisoformat("2026-12-08T23:20:16+00:00") + timedelta(milliseconds=offset_ms)
+    entry["created_at"] = moment.isoformat().replace("+00:00", "Z")
+    paste = submit(_page(entry), member).paste
+    assert GeoScan.objects.count() == 1
+    assert [r["status"] for r in paste.result if r["label"].startswith("Geoscan")] == ["duplicate"]
+
+
+@pytest.mark.django_db
+def test_survey_from_json_is_stored(member):
+    paste = submit(_page(_survey_entry()), member).paste
+    scan = GeoScan.objects.get()
+    assert (scan.planet.coords, scan.paste, scan.submitted_by) == ("3:52:9", paste, member)
+    assert (scan.life_conditions, scan.gravity, scan.has_moon) == (146, 1.14, False)
+    assert scan.reported_at == datetime.fromisoformat("2026-12-21T05:24:38+00:00")
+
+
+def test_survey_without_findings_warns_with_its_fields():
+    entry = _survey_entry()
+    entry["report"] = {"mission": "geological_scan", "subject": "x", "outcome": "failed"}
+    result = ApiFleetReportsParser().parse(_page(entry))
+    assert result.records == []
+    assert result.warnings[1:] == [
+        "Sondierungsbericht scan:2667 für 3:52:9 ohne Messwerte (fehlgeschlagen?), Felder: mission, outcome, subject."
+    ]

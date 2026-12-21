@@ -280,6 +280,11 @@ Done (2026-12-21):
   before the game's first request. Fixed on the way: messages are accepted by origin, since
   Tampermonkey's sandbox wraps `window` (`event.source` never matched); each URL is sent at most
   every 10 minutes, since the game reloads `/research` about every 30 seconds.
+- Geo surveys from the fleet reports become geo scans (2026-12-21, `api_fleet_reports` version
+  2): opening the list of fleet reports is enough, no report needs to be pasted. The geo scan
+  handler treats scans of a planet within two seconds as the same report, since text, system
+  view and fleet report may differ by a second. Survey reports without findings are skipped
+  with a warning listing their fields, to learn the format of a failed survey.
 - Planet status (`/planet`), fleet (`/fleet`, `/fleet/flights`) and fleet reports
   (`/messages/fleet-reports`, transports and ship transfers) added (2026-12-21, script 1.1.0;
   parsers in `ingest/parsers/api_player.py`). Private messages have other paths and stay out.
@@ -290,8 +295,6 @@ Open:
 - Test the new paths with the real game after the update (fleet reports page 2+, a colony,
   a partly delivered transport: `deliveryStatus` values other than `fully_delivered` are shown
   as they come).
-- The fleet reports also hold geo survey reports (`source` "scan", `findings` with densities,
-  gravity, habitability): could become geo scans without pasting the report.
 - No fallback to `innerText` for pages without JSON yet (the bookmarklet covers those).
 - Watch for a CSP or a client change that stops the hook.
 - Optional: ask the game developer whether the game would rather offer something official
@@ -327,6 +330,10 @@ may later apply to other report types too.
 
 Store failed surveys so members see that a planet was tried and when. Needs a fixture of a
 failed survey in IceUniverse.
+
+2026-12-21: no failed survey among the stored texts in production. The userscript now forwards
+the fleet reports; a survey report without findings shows up as a warning with its fields on
+the paste (`api_fleet_reports`), which gives the format once a survey fails.
 
 ### Military features
 

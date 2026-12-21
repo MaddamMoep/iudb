@@ -923,10 +923,8 @@ def _round(value, digits=2):
     return None if number is None else round(float(number), digits)
 
 
-def _geo_scan(galaxy: int, system: int, position: dict) -> ParsedRecord | None:
-    """Geo scan results the game shows in the system view (same values as the report)."""
-    findings = position.get("geology_scan_findings")
-    completed = position.get("geology_scan_completed_at")
+def geo_scan_record(galaxy: int, system: int, position: int, findings, completed) -> ParsedRecord | None:
+    """A ``geo_scan`` record from the game's survey findings (system view or fleet report)."""
     if not isinstance(findings, dict) or not isinstance(completed, str):
         return None
     try:
@@ -948,11 +946,11 @@ def _geo_scan(galaxy: int, system: int, position: dict) -> ParsedRecord | None:
     if _number(props.get("indigenousWaterPerHour")) is not None:
         extra["Einheimisches Wasser pro Stunde"] = _number(props["indigenousWaterPerHour"])
     ice = _number(findings.get("iceDeposit"))
-    coords = f"{galaxy}:{system}:{position['position']}"
+    coords = f"{galaxy}:{system}:{position}"
     data = {
         "galaxy": galaxy,
         "system": system,
-        "position": position["position"],
+        "position": position,
         "reported_at": reported_at.isoformat(),
         "extra": extra,
         "planet_type": str(findings.get("bodyName") or ""),
@@ -1039,7 +1037,13 @@ class ApiSystemParser(Parser):
             ParsedRecord(kind="galaxy_system", label=f"System {galaxy}:{system}", data=record, warnings=warnings)
         )
         for position in positions:
-            scan = _geo_scan(galaxy, system, position)
+            scan = geo_scan_record(
+                galaxy,
+                system,
+                position["position"],
+                position.get("geology_scan_findings"),
+                position.get("geology_scan_completed_at"),
+            )
             if scan:
                 result.records.append(scan)
         return result
