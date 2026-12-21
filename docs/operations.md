@@ -122,6 +122,7 @@ every member pastes API exports daily. All three databases cope with that easily
   |---|---|---|
   | `audit`: audit log entries (**Protokoll**) | older than 365 days | `IUDB_KEEP_AUDIT_DAYS` |
   | `login_log`: login logs and old failed attempts (django-axes) | older than 90 days | `IUDB_KEEP_LOGIN_LOG_DAYS` |
+  | `oauth`: OAuth codes, disconnected or expired assistants, clients registered but never connected | codes after one day, clients after 7 days | – (connections expire after `IUDB_OAUTH_REFRESH_DAYS`, default 60, without use) |
   | `planet_status`: planet status snapshots (one per paste with the status sidebar) | thinned to the day's last one per member and planet after 30 days | `IUDB_PLANET_STATUS_FULL_DAYS` |
   | `scores`: player score history | thinned to the day's last value after 30 days | `IUDB_SCORE_FULL_DAYS` |
   | `sessions`: expired sessions | always | – |
@@ -244,4 +245,8 @@ remove it from access logs before shipping them to a central log store.
   off completely.
 - **MCP server** (`/mcp/`, see [mcp.md](mcp.md)): off by default ("MCP-Zugang … erlauben").
   When on, members' questions and iudb's answers go to the AI provider they use. Limit:
-  `IUDB_MCP_PER_MINUTE` requests per token and minute (default 60).
+  `IUDB_MCP_PER_MINUTE` requests per token and minute (default 60). Assistants connect either
+  with an access token or through OAuth (consent page `/oauth/authorize/`); connected
+  assistants are listed in the member's profile, connecting and disconnecting is logged
+  (`oauth.authorized`, `oauth.revoked`). OAuth needs the site to be reachable over HTTPS
+  under its public name, since the discovery documents carry absolute URLs.

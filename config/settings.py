@@ -225,6 +225,8 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = IUDB_MAX_PASTE_CHARS * 4 + 65536
 IUDB_CAPTURE_PER_MINUTE = int(env("IUDB_CAPTURE_PER_MINUTE", "60"))
 # Requests per minute and access token to the MCP endpoint (AI assistants).
 IUDB_MCP_PER_MINUTE = int(env("IUDB_MCP_PER_MINUTE", "60"))
+# Days a connected assistant (OAuth) stays connected without being used.
+IUDB_OAUTH_REFRESH_DAYS = int(env("IUDB_OAUTH_REFRESH_DAYS", "60"))
 
 # Prometheus metrics at /metrics: off unless a token is set. The scraper sends it as
 # "Authorization: Bearer <token>". See docs/operations.md, "Monitoring".

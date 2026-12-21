@@ -39,11 +39,27 @@
     <label for="mcp-url">Adresse des MCP-Servers</label>
     <input id="mcp-url" type="text" readonly value="{{ mcp_url }}" spellcheck="false">
     <ul>
+      <li><strong>claude.ai, Claude Desktop, Claude-App, ChatGPT und andere mit Connectoren:</strong> einen eigenen Connector mit dieser Adresse hinzufügen (bei Claude: Einstellungen → Connectoren → Eigenen Connector hinzufügen). Der Assistent schickt dich zur Freigabe hierher; ein Zugangsschlüssel ist dafür nicht nötig.</li>
       <li><strong>Claude Code:</strong> <code>claude mcp add --transport http iudb {{ mcp_url }} --header "Authorization: Bearer DEIN_SCHLÜSSEL"</code></li>
       <li><strong>Claude Desktop, Cursor und andere mit einer JSON-Konfiguration:</strong> über <code>npx mcp-remote {{ mcp_url }} --header "Authorization: Bearer DEIN_SCHLÜSSEL"</code> als Befehl eintragen, oder direkt als HTTP-Server mit diesem Header, wenn der Client das kann.</li>
-      <li>Assistenten, die nur Anmeldung per OAuth kennen (z. B. Connectoren in der Weboberfläche), gehen noch nicht.</li>
     </ul>
-    <small class="muted">Am besten einen eigenen Schlüssel dafür erstellen („MCP“), dann lässt er sich einzeln widerrufen.</small>
+    <small class="muted">Für Claude Code und Konfigurationsdateien am besten einen eigenen Schlüssel erstellen („MCP“), dann lässt er sich einzeln widerrufen.</small>
+    {% if grants %}
+    <h4>Verbundene Assistenten</h4>
+    <table>
+      <thead><tr><th>Assistent</th><th>Verbunden</th><th>Zuletzt benutzt</th><th></th></tr></thead>
+      <tbody>
+      {% for grant in grants %}
+        <tr>
+          <td>{{ grant.client.display_name }}</td>
+          <td>{{ grant.created_at|date:"d.m.Y H:i" }}</td>
+          <td>{% if grant.last_used_at %}{{ grant.last_used_at|date:"d.m.Y H:i" }}{% else %}–{% endif %}</td>
+          <td><form method="post" action="{% url 'oauth_grant_revoke' grant.pk %}">{% csrf_token %}<button type="submit" class="secondary outline">Trennen</button></form></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
   </details>
   {% endif %}
   {% if new_token %}

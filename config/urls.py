@@ -12,5 +12,6 @@ urlpatterns = [
     path("wirtschaft/", include("economy.urls")),
     path("flotte/", include("fleet.urls")),
     path("mcp/", include("mcp.urls")),
+    path("", include("mcp.oauth_urls")),
     path("django-admin/", admin.site.urls),
 ]

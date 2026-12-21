@@ -1,0 +1,25 @@
+{% extends "core/base.html" %}
+{% block title %}Assistent verbinden · {% endblock %}
+{% block content %}
+<article style="max-width: 36rem; margin-inline: auto;">
+  <h2>Assistent mit iudb verbinden</h2>
+  {% if problem %}
+  <p>{{ problem }}</p>
+  {% else %}
+  <p><strong>{{ client.display_name }}</strong> möchte iudb in deinem Namen lesen (MCP).</p>
+  <p>Nach der Freigabe kehrst du zu <strong>{{ redirect_host }}</strong> zurück. Prüfe, ob das der Assistent ist, den du gerade verbindest.</p>
+  <ul>
+    <li>Der Assistent liest Scans, Planeten, Spieler, Allianzen, Abwesenheiten, Bestellungen, Angebote, Wirtschaft, Schiffe und den Techtree, mit deinen Rechten. Er ändert nichts.</li>
+    <li><strong>Deine Fragen und die Antworten von iudb gehen an den Anbieter des Assistenten.</strong> Damit verlassen Allianzdaten die Allianz.</li>
+    <li>Trennen kannst du die Verbindung jederzeit im <a href="{% url 'profile' %}#mcp">Profil</a>.</li>
+  </ul>
+  <form method="post" action="{% url 'oauth_authorize' %}">{% csrf_token %}
+    {% for name, value in hidden.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <div class="grid">
+      <button type="submit" name="decision" value="allow">Erlauben</button>
+      <button type="submit" name="decision" value="deny" class="secondary outline">Ablehnen</button>
+    </div>
+  </form>
+  {% endif %}
+</article>
+{% endblock %}

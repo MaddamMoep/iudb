@@ -13,10 +13,17 @@ The profile page says so next to the connection details.
 
 ## Connecting
 
-Each member creates an access token in the profile ("Userscript und Zugangsschlüssel"; the same
-tokens serve the userscript; a separate one named "MCP" can be revoked on its own). Guests get
-no tokens. The server address is `https://<iudb>/mcp/`, the token goes into the header
-`Authorization: Bearer iudb_…`.
+The server address is `https://<iudb>/mcp/`. Guests cannot connect.
+
+**With OAuth** (connectors in claude.ai, Claude Desktop and the Claude apps, ChatGPT and other
+clients that add remote servers by URL): add a custom connector with the address. The client
+registers itself, sends the member to iudb's consent page ("Assistent mit iudb verbinden"),
+and gets an access token valid for one hour plus a refresh token. Connected assistants are
+listed in the profile and can be disconnected there.
+
+**With an access token** (Claude Code, configuration files): the member creates a token in the
+profile ("Userscript und Zugangsschlüssel"; the same tokens serve the userscript; a separate
+one named "MCP" can be revoked on its own) and sends it as `Authorization: Bearer iudb_…`.
 
 - **Claude Code:** `claude mcp add --transport http iudb https://<iudb>/mcp/ --header "Authorization: Bearer iudb_…"`
 - **Clients with a JSON configuration** (Claude Desktop, Cursor, VS Code): either as an HTTP
@@ -36,8 +43,6 @@ no tokens. The server address is `https://<iudb>/mcp/`, the token goes into the 
 
   (The header value goes through an environment variable because some clients split arguments
   at spaces, on Windows in particular.)
-- Clients that only accept OAuth for remote servers (connectors in web interfaces) do not work
-  yet; iudb would have to become an OAuth provider for that.
 
 ## Tools
 
@@ -69,6 +74,26 @@ server-sent events (`GET` gives `405`) and no sessions. Protocol versions 2024-1
 2025-11-25 are accepted. Requests from a browser page of another origin are refused (DNS
 rebinding). At most `IUDB_MCP_PER_MINUTE` requests per token and minute (default 60).
 Tool calls are logged at INFO (`mcp tool=… user=…`), not in the audit log.
+
+## OAuth
+
+iudb is its own authorization server (`mcp/oauth.py`, models in `mcp/models.py`), following
+the MCP authorization specification:
+
+| What | Where |
+|---|---|
+| Protected resource metadata (RFC 9728) | `/.well-known/oauth-protected-resource` (also with `/mcp/` appended); named in the `WWW-Authenticate` header of every 401 from `/mcp/` |
+| Authorization server metadata (RFC 8414) | `/.well-known/oauth-authorization-server`; the issuer is the site root |
+| Dynamic client registration (RFC 7591) | `POST /oauth/register/`: public clients only (`token_endpoint_auth_method` `none`), redirect URIs on https or http loopback, at most 10 registrations per IP and minute |
+| Authorization | `GET /oauth/authorize/`: login, then the consent page; code flow with PKCE (`S256` only); `resource` (RFC 8707) must name `/mcp/` if sent; answers carry `iss` |
+| Token | `POST /oauth/token/`: `authorization_code` (one use, 10 minutes, bound to client, redirect URI and challenge) and `refresh_token` (rotated on every use, bound to the client) |
+
+Access tokens start with `iudba_`, refresh tokens with `iudbr_`; only their SHA-256 hashes are
+stored. A grant stops working when it is disconnected, when its member becomes a guest or is
+deactivated, and after `IUDB_OAUTH_REFRESH_DAYS` (default 60) without a refresh. Client ID
+metadata documents (URLs as client ids) are not supported; iudb never fetches URLs from
+clients. `manage.py cleanup` removes old codes, disconnected grants and clients that never
+connected.
 
 ## Adding a tool
 

@@ -3,7 +3,8 @@
 Stateless "streamable HTTP" transport with plain JSON answers: every JSON-RPC request is one
 POST and gets one JSON response; notifications get 202 without a body. No server-sent events,
 no sessions. Authenticated by a personal access token (``Authorization: Bearer iudb_…``), the
-same as the userscript; the tools read with that member's rights (see ``tools.py``).
+same as the userscript, or by an OAuth access token of a connected assistant (``oauth.py``);
+the tools read with that member's rights (see ``tools.py``).
 """
 
 from __future__ import annotations
@@ -23,6 +24,8 @@ from core.models import SiteSettings
 from core.ratelimit import over_limit
 from core.version import iudb_version
 
+from .models import OAuthGrant
+from .oauth import resource_metadata_url
 from .tools import TOOLS, Context, ToolError
 
 log = logging.getLogger(__name__)
@@ -49,11 +52,31 @@ def _result(request_id, result: dict) -> dict:
     return {"jsonrpc": "2.0", "id": request_id, "result": result}
 
 
-def _http_error(status: int, message: str) -> JsonResponse:
+def _http_error(status: int, message: str, request=None) -> JsonResponse:
     response = JsonResponse(_error(None, INVALID_REQUEST, message), status=status)
     if status == 401:
-        response["WWW-Authenticate"] = 'Bearer realm="iudb"'
+        # tells OAuth clients where to find the authorization server (RFC 9728)
+        response["WWW-Authenticate"] = (
+            f'Bearer realm="iudb", resource_metadata="{resource_metadata_url(request)}", scope="mcp"'
+        )
     return response
+
+
+def _authenticate(request):
+    """(member, rate-limit key) for a personal access token or an OAuth access token, or None."""
+    scheme, _, value = request.headers.get("Authorization", "").partition(" ")
+    if scheme.lower() != "bearer":
+        return None
+    value = value.strip()
+    token = ApiToken.find_valid(value)
+    if token is not None:
+        token.touch()
+        return token.user, f"token:{token.pk}"
+    grant = OAuthGrant.find_access(value)
+    if grant is not None:
+        grant.touch()
+        return grant.user, f"grant:{grant.pk}"
+    return None
 
 
 def _origin_ok(request) -> bool:
@@ -126,18 +149,18 @@ def endpoint(request):
         return _http_error(403, "Der MCP-Zugang ist in iudb ausgeschaltet.")
     if not _origin_ok(request):
         return _http_error(403, "Fremder Origin.")
-    token = ApiToken.from_request(request)
-    if token is None:
-        return _http_error(401, "Zugangsschlüssel ungültig oder widerrufen.")
-    token.touch()
-    if over_limit(f"mcp:{token.pk}", settings.IUDB_MCP_PER_MINUTE):
+    found = _authenticate(request)
+    if found is None:
+        return _http_error(401, "Zugangsschlüssel ungültig, abgelaufen oder widerrufen.", request)
+    user, key = found
+    if over_limit(f"mcp:{key}", settings.IUDB_MCP_PER_MINUTE):
         return _http_error(429, "Zu viele Anfragen, bitte kurz warten.")
     try:
         message = json.loads(request.body)
     except (ValueError, UnicodeDecodeError):
         return JsonResponse(_error(None, PARSE_ERROR, "Kein gültiges JSON."), status=400)
 
-    ctx = Context(user=token.user, site=SiteSettings.load(), base_url=request.build_absolute_uri)
+    ctx = Context(user=user, site=SiteSettings.load(), base_url=request.build_absolute_uri)
     if isinstance(message, list):  # batches (older protocol versions)
         answers = [answer for answer in (_handle(m, ctx) for m in message) if answer is not None]
         return JsonResponse(answers, safe=False) if answers else HttpResponse(status=202)
@@ -145,5 +168,5 @@ def endpoint(request):
     if answer is None:
         return HttpResponse(status=202)
     if "result" in answer and message.get("method") == "tools/call":
-        log.info("mcp tool=%s user=%s", (message.get("params") or {}).get("name"), token.user.username)
+        log.info("mcp tool=%s user=%s", (message.get("params") or {}).get("name"), user.username)
     return JsonResponse(answer)

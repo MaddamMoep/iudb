@@ -25,8 +25,8 @@ ranking. Also on `main`: the page "Noch nicht gescannt" (pull request #7).
 - Member absences (done)
 - Send a game page to iudb with one click (done on the desktop; test with the real game and on phones)
 - Passive capture while playing (done; test with the real game and the userscript managers)
-- MCP server: ask iudb from an AI assistant (in progress: read-only tools done; test with real
-  clients, then write tools)
+- MCP server: ask iudb from an AI assistant (in progress: read-only tools and OAuth done; test
+  the connectors, then write tools)
 - Record failed scans
 - Better use on mobile devices: test on real Android and iOS devices, fix what turns up
 
@@ -474,6 +474,10 @@ Done (2026-12-21), read-only version (see `docs/mcp.md`):
   `core/ratelimit.py`, also used by the userscript endpoint). Setting "MCP-Zugang … erlauben",
   off by default; the profile shows the address, client commands and the warning that data
   leaves the alliance.
+- OAuth (2026-12-21): iudb is its own authorization server (RFC 9728 and 8414 metadata,
+  dynamic client registration, code flow with PKCE, rotating refresh tokens, consent page,
+  connected assistants in the profile, cleanup task). Connectors that only know OAuth can now
+  connect without a token or `mcp-remote`.
 - Eleven tools: `search_scans`, `get_planet`, `unscanned_planets`, `find_player`,
   `get_alliance`, `absences`, `orders`, `offers`, `economy`, `member_ships`, `tech_plan`. They
   reuse the scan filter forms (base querysets moved to `scans/queries.py` and shared with the
@@ -481,9 +485,8 @@ Done (2026-12-21), read-only version (see `docs/mcp.md`):
 
 Open:
 
-- Test with real clients: Claude Code (HTTP with header), Claude Desktop through `mcp-remote`,
-  others members use. Clients that require OAuth (web connectors) do not work; decide later
-  whether iudb becomes an OAuth provider.
+- Test with real clients: Claude Code with a token works (2026-12-21); connectors through
+  OAuth in claude.ai, Claude Desktop and ChatGPT still to try.
 - Tokens have no scopes: one token serves the userscript and MCP. Add scopes if members want a
   read-only token.
 - More tools on demand: solar system view, transfer rankings, alliance treasury, members'
