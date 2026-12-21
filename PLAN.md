@@ -25,8 +25,8 @@ ranking. Also on `main`: the page "Noch nicht gescannt" (pull request #7).
 - Member absences (done)
 - Send a game page to iudb with one click (done on the desktop; test with the real game and on phones)
 - Passive capture while playing (done; test with the real game and the userscript managers)
-- MCP server: ask iudb from an AI assistant (in progress: read-only tools and OAuth done; test
-  the connectors, then write tools)
+- MCP server: ask iudb from an AI assistant (in progress: read-only tools and OAuth done, works
+  in Claude Code and claude.ai; next: write tools)
 - Record failed scans
 - Better use on mobile devices: test on real Android and iOS devices, fix what turns up
 
@@ -485,8 +485,9 @@ Done (2026-12-21), read-only version (see `docs/mcp.md`):
 
 Open:
 
-- Test with real clients: Claude Code with a token works (2026-12-21); connectors through
-  OAuth in claude.ai, Claude Desktop and ChatGPT still to try.
+- Test with real clients: Claude Code with a token and the claude.ai connector through OAuth
+  work (2026-12-21; the connector needed `/mcp` without a redirect to `/mcp/`). Claude Desktop,
+  the Claude apps and ChatGPT still to try.
 - Tokens have no scopes: one token serves the userscript and MCP. Add scopes if members want a
   read-only token.
 - More tools on demand: solar system view, transfer rankings, alliance treasury, members'
