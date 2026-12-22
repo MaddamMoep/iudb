@@ -45,6 +45,8 @@ Moved out of 0.4.0 on 2026-12-22, open until someone can test or the data exists
 - Import JSON from the game API: finish the remaining responses
 - Economy and logistics: incoming deliveries (needs a real copy)
 - Calculators (transporters for an amount, ship class effectiveness)
+- Alliance treasury in the transfer ranking
+- Ship values in the transfer ranking
 
 ### 0.6.0: Rating and range
 
@@ -442,8 +444,8 @@ treasury, ship transfers (see below and Done). Open:
   resources unloaded at the target, e.g. Bevölkerung); it does not tell a lasting hand-over from
   a loan. It is stored as a `Transfer` with `TransferShip` rows and booked on ship claims and
   ship orders like a transport. In the rankings a ship counts with its build costs only when it
-  settled an order or a claim (the proposed rule below); unknown costs count 0. Open: the
-  fallback factor per ship class in the settings, if warships turn out to need it. Notes from
+  settled an order or a claim (the proposed rule below); unknown costs count 0. Open: values per
+  ship in the settings (see "Ship values in the transfer ranking"). Notes from
   the planning:
   - **Value in points:** a ship counts with its build costs times the resource weights of the
     ranking (e.g. Crux: 1.200 Stahl, 500 Chemie, … each × its weight). Costs are only known for
@@ -460,6 +462,56 @@ treasury, ship transfers (see below and Done). Open:
     per ship or ship class in the settings (default: build costs), so warships can be set to 0.
     Check first whether the game's report tells a lasting hand-over from a loan for a mission,
     or uses a report type of its own; decide with the first real copy.
+
+### Alliance treasury in the transfer ranking
+
+- **Status:** open
+- **Source:** fork github.com/Frighty91/iudb (2026-12-22); maintainer, 2026-12-22
+- **Area:** `logistics` (transfer ranking), reads `economy.TreasuryTransaction`
+
+Credits paid into the alliance treasury are a contribution like a transport, but the ranking
+does not see them. Idea: count the bookings iudb already stores from the treasury page
+(`TreasuryTransaction`, parser `alliance_treasury`) under Credits in the transfer ranking:
+deposits ("Einzahlung") and alliance tax as credits sent by the member, payouts
+("Auszahlung") as credits received. The alliance itself is the other side, so these bookings
+appear in "Geliefert von", "Erhalten von" and "Bilanz", but not as a transport between two
+members. No new parser is needed.
+
+To decide before building:
+
+- Weight: the same weight as Credits, or one of its own ("Allianzkasse (Credits)") that admins
+  set, so the treasury can count less than a transport or be switched off (the fork uses one of
+  its own).
+- Tax: the alliance tax is taken automatically. Count it like a voluntary deposit, count it
+  less, or leave it out?
+- The member's tax history ("Meine Steuerhistorie") and the bookings may show the same payment;
+  it must count once. The fork matches same player and amount within 10 minutes; iudb already
+  stores each settlement, so match settlement and booking first.
+- Entries without a member and withdrawals have not been seen in a real copy yet (see "Alliance
+  treasury" under Done); bookings that name no member are left out.
+
+### Ship values in the transfer ranking
+
+- **Status:** open
+- **Source:** fork github.com/Frighty91/iudb (2026-12-22); maintainer, 2026-12-22
+- **Area:** `logistics` (transfer ranking, site settings)
+
+Today a ship in a settling ship transfer counts with its build costs from the tech tree, each
+resource times the ranking weight of that resource; a ship without known costs counts 0 (see
+"Economy and logistics"). Idea: a settings page "Schiffe im Ranking" where admins see each ship
+with its build costs per resource and may change them for the ranking:
+
+- "Standard" (default): the costs from the tech tree, fields locked; an empty field also means
+  the tech tree.
+- A value per resource overrides the costs for the ranking only, e.g. for a ship whose costs
+  are not known yet or that should count more or less.
+- 0 everywhere, or a switch "zählt nicht", leaves the ship out, e.g. warships that are passed
+  around as fleets (this replaces the fallback factor per ship class noted under "Economy and
+  logistics").
+
+The overrides change only the ranking, never the tech tree. Changes are logged with
+`AuditEvent.log`. A tooltip on "davon Schiffe" could show which ships and how many a member's
+points contain.
 
 ### Raids and raid statistics
 
@@ -707,7 +759,7 @@ surveys on their way and the age of the system view, so members can pick the nex
 
 ### Ideas from a fork (Frighty91/iudb)
 
-- **Status:** done (2026-12-15, reviews 2026-12-16, 2026-12-17 and 2026-12-18)
+- **Status:** done (2026-12-15, reviews 2026-12-16, 2026-12-17, 2026-12-18 and 2026-12-22)
 - **Source:** fork github.com/Frighty91/iudb, reviewed 2026-12-15 and 2026-12-16; reimplemented,
   not merged
 - **Area:** `ingest/parsers/galaxy.py`, `universe` (overview, system page), `scans` (filters,
@@ -743,6 +795,13 @@ known). Not taken over: a visibility range from Sternwarten with an assumed base
 mehr wiederholen" and cancel do the same), pasting on behalf of other members, a reparse button
 running in the web process, and features built on the fork's role system (parser history,
 configurable profile choices, government entered by hand).
+
+Fifth review (2026-12-22, up to b8dd919): no game change; a copy of only the opened ship panel
+showed that `ship_info` needed the back link (fixed, parser version 3). New open topics:
+"Alliance treasury in the transfer ranking" and "Ship values in the transfer ranking". Not taken
+over for now: the start planner (a simulated restart with game formulas worked out by the fork;
+costly to keep right while the game is in alpha) and the open-scans paging fix (iudb has no such
+page).
 
 ### Hosting guide and first release
 
