@@ -234,6 +234,19 @@ def test_highscore_parsers():
     assert not result.warnings and not result.records[0].warnings
 
 
+def test_highscore_from_bookmarklet_inner_text():
+    """innerText (bookmarklet) has the headers in capitals by CSS: "RANG	SPIELER	ALLIANZ	GESAMTPUNKTE"."""
+    key, result = parse("highscore_players_innertext_2026-12-22.txt")
+    assert key == "highscore"
+    data = result.records[0].data
+    assert data["category"] == "total" and data["column"] == "Gesamtpunkte"
+    assert data["complete"] and len(data["players"]) == 148
+    assert data["players"][1] == {"rank": 2, "name": "Cryon", "tag": "IU", "alliance_rank": "hp", "points": 8431}
+    own = next(p for p in data["players"] if p.get("is_self"))
+    assert (own["rank"], own["name"], own["tag"], own["alliance_rank"]) == (24, "SpielerM", "TAG", "hc")
+    assert not result.warnings and not result.records[0].warnings
+
+
 def test_highscore_ambiguous_self_marker_keeps_names():
     text = fixture_text(PLAYERS).replace("	Spieler005	", "	KuDu	")
     result = HighscoreParser().parse(text)

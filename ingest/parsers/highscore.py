@@ -14,6 +14,10 @@ The table is copied with tabs between the cells (as of 2026-12-09)::
 The points column header names the category ("Gesamtpunkte", buildings, research). The
 alliance cell of a player carries the alliance rank right after the tag ("[ALC]HP").
 
+The page writes the column headers in capitals by CSS. A Ctrl+A copy keeps their spelling
+("Rang	Spieler"); ``innerText``, which the bookmarklet sends, has the capitals ("RANG	SPIELER",
+2026-12-22). Headers are matched without regard to case and stored in the usual spelling.
+
 The game marks the submitter's own row with a "Du" badge that is copied glued to the name
 ("22	SpielerMDu	[TAG]	1.695"). If exactly one name ends in "Du", the badge is removed and
 the row is marked with ``is_self``. With several such names it is unclear which one is the
@@ -31,6 +35,7 @@ MEDALS = {"🥇": 1, "🥈": 2, "🥉": 3}
 PLAYER_ALLIANCE_RE = re.compile(r"^\[(?P<tag>[^\]]{1,20})\](?P<rank>[A-Za-z]{0,4})$")
 ALLIANCE_RE = re.compile(r"^\[(?P<tag>[^\]]{1,20})\]\s*(?P<name>.*)$")
 COUNT_RE = re.compile(r"^(\d+)\s+(Spieler|Allianzen)$")
+HEADER_RE = re.compile(r"^Rang\t", re.IGNORECASE | re.MULTILINE)
 SELF_MARKER = "Du"
 
 
@@ -45,6 +50,12 @@ def category_of(header: str) -> str:
     return "other"
 
 
+def _header_cell(cell: str) -> str:
+    """A column header in the usual spelling: "GESAMTPUNKTE" -> "Gesamtpunkte", "Ø PUNKTE" -> "Ø Punkte"."""
+    cell = cell.strip()
+    return cell.title() if cell.isupper() else cell
+
+
 def _rank(cell: str) -> int | None:
     cell = cell.strip()
     return MEDALS.get(cell) or parse_int(cell)
@@ -54,20 +65,20 @@ def _rank(cell: str) -> int | None:
 class HighscoreParser(Parser):
     key = "highscore"
     label = "Rangliste"
-    version = 2
+    version = 3
 
     def recognize(self, text: str) -> float:
-        if "Rangliste" in text and re.search(r"^Rang\t", text, re.MULTILINE):
+        if "Rangliste" in text and HEADER_RE.search(text):
             return 0.9
         return 0.0
 
     def parse(self, text: str) -> ParseResult:
         result = ParseResult()
         raw = [line.replace(" ", " ").rstrip() for line in text.splitlines()]
-        header_index = next((i for i, line in enumerate(raw) if line.startswith("Rang	")), None)
+        header_index = next((i for i, line in enumerate(raw) if HEADER_RE.match(line)), None)
         if header_index is None:
             return result
-        header = [cell.strip() for cell in raw[header_index].split("	")]
+        header = [_header_cell(cell) for cell in raw[header_index].split("	")]
         if len(header) < 4:
             result.warnings.append("Unbekannte Tabellenspalten: " + ", ".join(header))
             return result

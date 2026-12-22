@@ -1,0 +1,260 @@
+
+● iudb 13
+⚙
+◈ KOMMANDOZENTRALE
+🚪 Logout
+♙
+Mein Profil
+SpielerM · Profil bearbeiten
+KOMMANDO
+AKTIVER PLANET
+[3:42:3] Homeworld
+Kolonie
+2 eigene Planeten
+◈
+Heimatwelt
+Homeworld
+▦
+Gebäude
+Planeten ausbauen
+▥
+Wirtschaft
+Produktion & Verbrauch
+⌬
+Forschung
+Technologien entwickeln
+♛
+Herrscherinfo
+Staatsform & Genetik
+△
+Werft
+Schiffe konstruieren
+✦
+Flotte
+Einheiten verwalten
+UNIVERSUM
+◎
+Galaxie
+Universum erkunden
+🏆
+Rangliste
+Gesamt · Gebäude · Forschung
+◇
+Allianzen
+Diplomatie & Gemeinschaft
+✧
+IU News
+Ereignisse im Universum
+✉
+Nachrichten
+Kommunikation
+☷
+Forum
+IceUniverse Community
+Discord
+Chat & Community
+📖
+Starthilfe
+Mission Eiszeit · 10 Kapitel
+PLANETENSTATUS
+⛓️ Eisen(+490/h)
+44651
+🔩 Stahl(+320/h)
+15487
+🧪 Chemie(+185/h)
+19540
+🔷 VV4A(0/h)
+501
+👥 Bevölkerung(0/h)
+4250
+Frei: 280 / Gesamt: 4250 / Maximal: 4250
+😊 Zufriedenheit(-0,07/h)
+97,92 %
+🧊 Eis98,25% Eisdichte(+18,8/h)
+2473
+💧 Wasser(0/h)
+272
+⚡ Energie(+786/h)
+34319
+💰 Credits(+5,2/h)
+10709
+🔬 Forschungspunkte
+803,13 FP/h
+🧪 semiintelligente KI Technik
+4.875,9 / 70.000 FP
+LAGER
+🧪 Chemie 45.000
+🧊💧 Eis/Wasser 5.000
+⚡ Energie 45.000
+BUNKER
+⛓️ Eisen 500
+🔩 Stahl 250
+🔷 VV4A 0
+🧪 Chemie 500
+🧊💧 Eis/Wasser 500
+⚡ Energie 500
+👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+UNIVERSUM
+Rangliste
+
+Rangliste der aktuellen Spielrunde
+
+148 Spieler
+Spieler
+Allianzen
+Gesamt
+Gebäude
+Forschung
+Dein Rang: 24 / 148
+Gesamtpunkte: 5.068
+RANG	SPIELER	ALLIANZ	GESAMTPUNKTE
+🥇	Spieler002	[TAG]HP	9.508
+🥈	Cryon	[IU]HP	8.431
+🥉	Spieler003	[AllyA]HC	6.860
+4	Spieler004	[AllyA]HC	6.809
+5	Spieler005	[AllyA]HC	6.642
+6	Spieler006	[AllyB]HC	6.413
+7	Spieler007	[AllyA]HC	6.329
+8	Spieler008	[AllyC]HP	6.321
+9	Spieler009	[AllyD]HP	6.283
+10	Spieler010	[AllyA]HC	6.215
+11	Spieler011	–	6.198
+12	Spieler012	–	6.051
+13	Spieler013	[AllyA]HP	5.896
+14	Spieler014	[AllyA]HC	5.664
+15	Spieler015	[TAG]HC	5.572
+16	Spieler016	[TAG]	5.505
+17	Spieler017	[AllyA]HC	5.437
+18	Spieler018	[AllyC]HC	5.425
+19	Spieler019	[TAG]	5.369
+20	Spieler020	[AllyA]HC	5.324
+21	Spieler021	[AllyB]HP	5.269
+22	Spieler022	[TAG]HC	5.269
+23	Spieler023	[AllyA]HC	5.217
+24	SpielerMDu	[TAG]HC	5.068
+25	Spieler024	[TAG]HC	5.048
+26	Spieler025	[AllyA]HC	5.014
+27	Spieler026	[AllyA]HC	4.903
+28	Spieler027	[AllyA]HC	4.775
+29	Spieler028	–	4.641
+30	Spieler029	[TAG]HC	4.614
+31	Spieler030	[AllyB]HC	4.578
+32	Spieler031	–	4.483
+33	Spieler032	[AllyA]HC	4.403
+34	Spieler033	[AllyA]HC	4.391
+35	Spieler034	[AllyE]HP	4.381
+36	Spieler035	[TAG]	4.378
+37	Spieler036	[AllyA]HC	4.277
+38	Spieler037	[TAG]HC	4.076
+39	Spieler038	[AllyA]HC	4.054
+40	Spieler039	–	4.054
+41	Spieler040	[AllyA]HC	4.039
+42	Spieler041	[AllyA]HC	4.026
+43	Spieler042	[AllyF]HP	4.012
+44	Spieler043	[AllyA]HC	3.955
+45	Spieler044	[AllyG]HC	3.935
+46	Spieler045	[AllyF]HC	3.877
+47	Spieler046	[AllyA]HC	3.839
+48	Spieler047	[AllyH]HP	3.812
+49	Spieler048	[AllyH]HC	3.809
+50	Spieler049	[AllyI]HC	3.774
+51	Spieler050	[AllyA]HC	3.766
+52	Spieler051	[AllyB]HC	3.754
+53	Spieler052	[AllyA]HC	3.741
+54	Spieler053	[AllyJ]HP	3.671
+55	Spieler054	[AllyA]HC	3.575
+56	Spieler055	[AllyI]HP	3.561
+57	Spieler056	[TAG]HC	3.550
+58	Spieler057	–	3.302
+59	Spieler058	[AllyH]HC	3.288
+60	Spieler059	[AllyK]HP	3.168
+61	Spieler060	[AllyA]HC	3.114
+62	Spieler061	[AllyA]HC	3.104
+63	Spieler062	[AllyA]HC	3.089
+64	Spieler063	–	3.027
+65	Spieler064	[AllyA]HC	2.977
+66	Spieler065	[AllyA]HC	2.869
+67	Spieler066	[AllyL]HP	2.730
+68	Spieler067	[AllyA]HC	2.389
+69	Spieler068	[AllyD]	2.302
+70	Spieler069	[AllyD]	2.280
+71	Spieler070	[AllyM]HC	2.271
+72	Spieler071	[AllyD]	2.265
+73	Spieler072	[AllyI]HC	2.138
+74	Spieler073	[TAG]	2.119
+75	Spieler074	[AllyA]HC	2.041
+76	Spieler075	[AllyA]HC	2.033
+77	Spieler076	[AllyL]HC	2.029
+78	Spieler077	[AllyM]HP	2.018
+79	Spieler078	[AllyA]HC	1.961
+80	Spieler079	–	1.945
+81	Spieler080	[AllyA]HC	1.869
+82	Spieler081	[IU]HC	1.685
+83	Spieler082	[AllyG]HC	1.576
+84	Spieler083	[AllyN]HP	1.549
+85	Spieler084	–	1.548
+86	Spieler085	[AllyA]HC	1.545
+87	Spieler086	[AllyA]HC	1.416
+88	Spieler087	[AllyG]HP	1.408
+89	Spieler088	[AllyA]HC	993
+90	Spieler089	[AllyA]HC	984
+91	Spieler090	[AllyA]HC	937
+92	Spieler091	[AllyA]HC	906
+93	Spieler092	[TAG]	806
+94	Spieler093	[AllyB]	786
+95	Spieler094	[TAG]	565
+96	Spieler095	[AllyO]	429
+97	Spieler096	[AllyA]HC	360
+98	Spieler097	[AllyA]HC	332
+99	Spieler098	–	316
+100	Spieler099	[AllyA]HC	270
+101	Spieler100	–	239
+102	Spieler101	–	181
+103	Spieler102	[AllyP]HP	111
+104	Spieler103	[AllyA]HC	95
+105	Spieler104	–	78
+106	Spieler105	–	77
+107	Spieler106	[AllyO]HP	63
+108	Spieler107	–	53
+109	Spieler108	[AllyA]HC	47
+110	Spieler109	–	37
+111	Spieler110	–	29
+112	Spieler111	–	23
+113	Spieler112	–	23
+114	Spieler113	–	19
+115	Spieler114	–	18
+116	Spieler115	[AllyA]	17
+117	Spieler116	–	17
+118	Spieler117	–	11
+119	Spieler118	–	10
+120	Spieler119	[AllyQ]HP	10
+121	Spieler120	–	9
+122	Spieler121	–	9
+123	Spieler122	–	9
+124	Spieler123	–	8
+125	Spieler124	–	8
+126	Spieler125	–	7
+127	Spieler126	–	6
+128	Spieler127	–	6
+129	Spieler128	–	6
+130	Spieler129	–	6
+131	Spieler130	–	5
+132	Spieler131	–	5
+133	Spieler132	–	4
+134	Spieler133	–	2
+135	Spieler134	–	2
+136	Spieler135	–	2
+137	Spieler136	–	2
+138	Spieler137	–	0
+139	Spieler138	–	0
+140	Spieler139	–	0
+141	Spieler140	–	0
+142	Spieler141	–	0
+143	Spieler142	–	0
+144	Spieler143	–	0
+145	Spieler144	–	0
+146	Spieler145	–	0
+147	Spieler146	–	0
+148	Spieler147	–	0

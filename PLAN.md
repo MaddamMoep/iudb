@@ -238,8 +238,15 @@ Open:
 
 - Try it with the real game on Android (Chrome, Firefox) and iOS Safari: popup or new tab,
   opener kept, bookmarklet started from the address bar or the bookmarks menu.
-- Check whether `innerText` and a manual Ctrl+A copy differ for each supported page; add
-  fixtures if they do.
+- Done 2026-12-22: 17 game pages sent with the bookmarklet from the real game (geo report,
+  research overview and detail, buildings, shipyard, fleet, galaxy map and system, ranking,
+  alliance members, diplomacy, government, genetics, treasury, transport and ship transfer
+  report). All were recognized except the ranking: `innerText` has its column headers in
+  capitals by CSS ("RANG	SPIELER"); fixed (`highscore` version 3, fixture
+  `highscore_players_innertext_2026-12-22.txt`). `innerText` also holds the entries of the planet
+  selector ("[2:99:3] Hiigara"), which gives the sidebar the coordinates of the active planet,
+  and the userscript badge ("● iudb 5"), which no parser minds. The list of galaxies (Galaxie
+  without a galaxy chosen) has no text parser; the userscript sends it as `api_galaxies`.
 
 Sending the visited views automatically: see "Passive capture while playing" (userscript, done
 2026-12-21).
