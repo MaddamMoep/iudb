@@ -4,6 +4,10 @@ The same ship data as the shipyard JSON (``api_shipyard``), for members who copy
 instead of using the developer tools. The record has the same shape, so both sources fill the
 same tech item and the same tables on its page.
 
+Members may also copy only the opened panel (selected by hand, copy of 2026-12-22): then the
+text starts with the ship name and has no "Zurück zur Schiffsübersicht"; it still ends with
+"Katalogwerte ohne individuelle Baukosten- und Bauzeitboni.".
+
 As of 2026-12-13 (only the Scout seen so far)::
 
     ←Zurück zur Schiffsübersicht
@@ -50,6 +54,7 @@ from .util import parse_int
 
 START_RE = re.compile(r"^\W*Zurück zur Schiffsübersicht\s*$", re.IGNORECASE)
 END_RE = re.compile(r"^(?:Katalogwerte\b|Schiff bauen$)", re.IGNORECASE)
+PANEL_END = "Katalogwerte ohne individuelle Baukosten- und Bauzeitboni."
 # label and number run together: "Geschwindigkeit gal1.800", "Geologisches Scannen1,5"
 NUMBER_RE = re.compile(r"^(.*?[^\d.,\s-])\s*(-?\d[\d.]*(?:,\d+)?)$")
 # a value on its own line: "30.000", "1,5"
@@ -158,10 +163,15 @@ def _sections(lines: list[str]) -> tuple[list[str], dict[str, list[str]]]:
 
 
 def _ship_block(lines: list[str]) -> list[str] | None:
-    """Lines from the ship name to the end of the details."""
+    """Lines from the ship name to the end of the details.
+
+    Without the back link (only the panel copied) the block starts at the first line.
+    """
     start = next((index for index, line in enumerate(lines) if START_RE.match(line)), None)
     if start is None:
-        return None
+        if PANEL_END not in lines:
+            return None
+        start = -1
     block = []
     for line in lines[start + 1 :]:
         if END_RE.match(line):
@@ -178,11 +188,13 @@ def _lines(text: str) -> list[str]:
 class ShipInfoParser(Parser):
     key = "ship_info"
     label = "Schiff (Werft, aufgeklappt)"
-    version = 2
+    version = 3
 
     def recognize(self, text: str) -> float:
         if "Zurück zur Schiffsübersicht" not in text:
-            return 0.0
+            # only the opened panel: ends with the catalogue note, has costs and data
+            panel = PANEL_END in text and re.search(r"^\s*Baukosten\s*$", text, re.MULTILINE)
+            return 0.8 if panel and re.search(r"^\s*Technische Daten\s*$", text, re.MULTILINE) else 0.0
         return 0.9 if re.search(r"^\s*(?:Technische Daten|Baukosten)\s*$", text, re.MULTILINE) else 0.3
 
     def parse(self, text: str) -> ParseResult:

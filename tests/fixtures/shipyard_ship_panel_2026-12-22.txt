@@ -1,0 +1,100 @@
+Lurch (Systemtransporter Klasse 2)
+
+Da sich Eis, Wasser und Energie nur bedingt in einem gewöhnlichen Schuhkarton transportieren lassen, musste eine andere Lösung her. Der Lurch ist der kleinste Systemtransporter für Ressourcen der Klasse 2 und ermöglicht den Transport dieser Ressourcen zwischen Planeten. Besonders bei Eislieferungen erfreut er sich unter Pinguinen großer Beliebtheit. Warum wohl?
+
+Forschung abgeschlossen
+Baukosten
+
+Stahl
+1.250
+Chemie
+300
+Eis
+50
+Wasser
+50
+Energie
+800
+Credits
+75
+Besatzung
+15
+Bauzeit
+
+06:00:00
+Voraussetzungen
+
+Forschungen
+Lurch systemtransporter klasse 2
+Werften
+
+Kleine orbitale Werft
+Kleine planetare Werft
+Technische Daten
+
+Geschwindigkeit sol
+400
+Geschwindigkeit gal
+3.900
+Verbrauch chemische elemente
+10
+Verbrauch energie
+0
+Unterhalt
+n / a
+Zivile Daten
+
+Ladekapazitaet klasse 2
+2.000
+Kampfdaten
+
+Angriff
+0
+Waffenklasse
+keine
+Verteidigung
+100
+Panzerung kinetisch
+100
+Panzerung elektrisch
+100
+Panzerung gravimetrisch
+100
+Schilde
+0
+Wendigkeit
+30
+Zielgenauigkeit
+0
+Effektivität
+
+Sonden
+100
+Zivile schiffe
+100
+Jaeger
+100
+Bomber
+100
+Korvetten
+100
+Zerstoerer
+100
+Kreuzer
+100
+Schlachtschiffe
+100
+Dreads
+100
+Spezielle schiffe
+100
+Planetare def
+100
+Orbitale def
+100
+Vorgesehene Aktionen
+
+Transport
+Übergebbar
+Stationierbar
+Katalogwerte ohne individuelle Baukosten- und Bauzeitboni.

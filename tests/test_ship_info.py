@@ -14,6 +14,7 @@ pytestmark = pytest.mark.django_db
 
 SCOUT = "shipyard_ship_2026-12-13.txt"
 KIS = "shipyard_ship_2026-12-18.txt"  # label and value on separate lines
+PANEL = "shipyard_ship_panel_2026-12-22.txt"  # only the opened panel of the Lurch
 SHIPYARD_JSON = "api_shipyard_2026-12-16.json"
 SHIPYARD_JSON_YARD = "api_shipyard_2026-12-18.json"  # KIS-01 researched, one shipyard busy
 
@@ -104,6 +105,25 @@ def test_ship_page_with_values_on_separate_lines():
     assert text["attributes"]["crew"] == json["attributes"]["crew"] == 50
     assert text["attributes"]["ship_tables"] == json["attributes"]["ship_tables"]
     assert text["attributes"]["actions"] == json["attributes"]["actions"]
+
+
+def test_ship_panel_copied_alone():
+    """Only the opened panel copied: no back link, the text starts with the ship name."""
+    assert detect(fixture_text(PANEL)).key == "ship_info"
+    record = ShipInfoParser().parse(fixture_text(PANEL)).records[0]
+    text, json = record.data, _json_ship("Lurch (Systemtransporter Klasse 2)", SHIPYARD_JSON_YARD)
+    assert record.warnings == []
+    assert text["name"] == "Lurch (Systemtransporter Klasse 2)"
+    assert text["description"].startswith("Da sich Eis, Wasser und Energie")
+    assert text["costs"] == {"Stahl": 1250, "Chemie": 300, "Eis": 50, "Wasser": 50, "Energie": 800, "Credits": 75}
+    assert text["duration"] == json["duration"]
+    assert text["attributes"]["crew"] == 15
+    assert text["attributes"]["ship_tables"] == json["attributes"]["ship_tables"]
+    assert text["requires"] == [{"name": "Lurch systemtransporter klasse 2", "level": None, "kind": "research"}]
+
+
+def test_text_ending_with_catalogue_note_but_without_ship_data_is_not_a_ship():
+    assert ShipInfoParser().recognize("Katalogwerte ohne individuelle Baukosten- und Bauzeitboni.\n") == 0.0
 
 
 def test_ship_page_stores_ship_next_to_research_of_same_name(member, member_client):

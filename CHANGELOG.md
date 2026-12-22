@@ -8,6 +8,11 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Ships:** a copy of only the opened ship panel in the shipyard (without "Zurück zur
+  Schiffsübersicht") was not recognised. It is now read like the whole page (parser version 3).
+
 ## [0.4.0] - 2026-12-22
 
 ### Updating from 0.3.0
