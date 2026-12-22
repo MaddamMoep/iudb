@@ -51,7 +51,7 @@
 <h4>Laut Planetenstatus</h4>
 <p class="muted"><small>Aus der Spiel-API von {{ status.user }}, Stand <span class="{{ status.seen_at|age_class }}">{{ status.seen_at|date:"d.m.Y H:i" }}</span>. Der Startwert entspricht dem Geoscan, der aktuelle Wert sinkt mit dem Abbau.</small></p>
 <div class="overflow-auto">
-<table class="compact striped">
+<table class="compact striped status-geology">
   <thead><tr><th></th><th class="num">Start</th><th class="num">Aktuell</th></tr></thead>
   <tbody>
   {% for label, initial, current in status.geology_rows %}
