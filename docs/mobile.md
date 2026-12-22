@@ -45,3 +45,25 @@ Use real devices where possible, otherwise the browser's device emulation (Chrom
 - [ ] File upload: choose a saved JSON file from the phone's file manager.
 - [ ] Reservations: "verlängern", "freigeben" and "löschen" are easy to hit.
 - [ ] Desktop still looks unchanged.
+
+Bookmarklet "An iudb senden", on Android (Chrome, Firefox) and iOS (Safari):
+
+- [ ] Add it as described on the paste page (bookmark with the code as address).
+- [ ] Start it on a game page: from the address bar (type the bookmark's name, Android) and
+      from the bookmarks menu. Note which way works.
+- [ ] iudb opens as a popup or a new tab and shows the result; the game tab stays as it was.
+- [ ] Send at least a geo report, the research overview and a system view; each is recognized
+      like the same page sent from the desktop.
+- [ ] Logged out of iudb: the popup shows the hint to log in first, not the login page.
+
+Userscript, on Firefox for Android with Violentmonkey and on iOS with the Safari app
+"Userscripts" (Chrome for Android has no userscript manager):
+
+- [ ] Install from the profile ("Userscript installieren"); the manager shows the script.
+- [ ] In the game the badge appears bottom left; the token prompt accepts a personal token.
+- [ ] Open research, buildings and a system view: the badge counts up, and the pastes appear
+      in iudb ("per Userscript" in the audit log).
+- [ ] The game itself behaves as without the script.
+
+Afterwards an admin can see in the web server's access log which device and browser sent
+what (user agent on `/einfuegen/senden/` and `/einfuegen/erfassen/`).

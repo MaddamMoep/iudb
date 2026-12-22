@@ -195,6 +195,8 @@ Done (2026-12-11):
 Still open:
 
 - Test on real devices (paste on Android and iOS, file upload, pinch zoom) with the checklist.
+  Since 2026-12-22 the checklist in `docs/mobile.md` also covers the bookmarklet and the
+  userscript on phones, so one round of tests closes the phone points of all three topics.
 - Cards instead of tables for the widest lists, if horizontal scrolling turns out to be
   unpleasant in practice.
 
