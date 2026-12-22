@@ -22,7 +22,7 @@ ranking. Also on `main`: the page "Noch nicht gescannt" (pull request #7).
 
 ### 0.4.0: Members and everyday use
 
-Ready for release (2026-12-22):
+Released 2026-12-22 as v0.4.0:
 
 - Member absences (done)
 - Send a game page to iudb with one click (done; tested with the real game on the desktop and

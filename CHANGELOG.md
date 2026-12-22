@@ -8,6 +8,8 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
 ### Updating from 0.3.0
 
 - Migrations run on start as usual (absences, access tokens, OAuth, shipyard orders and slots,
@@ -224,7 +226,8 @@ every pasted text raw and can parse it again after an update (`manage.py reparse
   lines, layout for phones.
 - **Documentation:** hosting guide for first-time operators, installation, operations, parsers.
 
-[Unreleased]: https://github.com/n4cer/iudb/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/n4cer/iudb/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/n4cer/iudb/releases/tag/v0.4.0
 [0.3.0]: https://github.com/n4cer/iudb/releases/tag/v0.3.0
 [0.2.0]: https://github.com/n4cer/iudb/releases/tag/v0.2.0
 [0.1.0]: https://github.com/n4cer/iudb/releases/tag/v0.1.0

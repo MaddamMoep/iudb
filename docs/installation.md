@@ -11,7 +11,7 @@ or MariaDB are only worth it if you already run one or prefer to operate it.
 Requirement: Docker with the Compose plugin.
 
 ```bash
-git clone --branch v0.3.0 https://github.com/n4cer/iudb.git iudb && cd iudb   # newest release
+git clone --branch v0.4.0 https://github.com/n4cer/iudb.git iudb && cd iudb   # newest release
 cp .env.example .env
 ```
 
@@ -24,7 +24,7 @@ Set at least these in `.env`:
 | `IUDB_CSRF_TRUSTED_ORIGINS` | the same domain prefixed with `https://` |
 | `IUDB_HTTPS` | `true` if a reverse proxy provides HTTPS |
 | `IUDB_PROXY_COUNT` | number of proxies in front, usually `1` (for the correct IP in the login lockout) |
-| `IUDB_IMAGE_TAG` | released image version, e.g. `0.3.0` (default `latest`) |
+| `IUDB_IMAGE_TAG` | released image version, e.g. `0.4.0` (default `latest`) |
 
 `docker compose pull` fetches the released image from `ghcr.io/n4cer/iudb` (for amd64 and
 arm64). Add `--build` to `docker compose up` to build the image from the checked-out source
@@ -85,7 +85,7 @@ Nginx or Traefik work just as well; they only need to set `X-Forwarded-Proto` an
 Works on any Linux with Python ≥ 3.12, including hosters such as Uberspace.
 
 ```bash
-git clone --branch v0.3.0 https://github.com/n4cer/iudb.git ~/iudb && cd ~/iudb
+git clone --branch v0.4.0 https://github.com/n4cer/iudb.git ~/iudb && cd ~/iudb
 python3 -m venv .venv
 .venv/bin/pip install .                 # SQLite
 .venv/bin/pip install ".[postgres]"     # or with PostgreSQL
