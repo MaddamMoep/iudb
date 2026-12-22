@@ -373,6 +373,38 @@ Responses the game loads that iudb does not read yet:
 - `/fleet/planet-movements?planetId=…`: fleets moving towards an own planet, also foreign ones,
   with the warning time of the planet's scanners. Could warn the alliance of incoming fleets.
 
+### New fields from the game update of 2026-12-22
+
+- **Status:** idea
+- **Source:** comparison of the userscript captures before and after the update, 2026-12-22
+- **Area:** `ingest/parsers/api_json.py`, `api_player.py`, `scans`, `universe`, `fleet`
+
+The update came on 2026-12-22 between 11:34 and 19:36 UTC. All parsers still work; the
+responses only gained fields that iudb ignores so far:
+
+- `/planet`: `iron_density_*` and `chemical_density_*` (initial and current), `gravity`,
+  `has_moon`, `rawProductionPreview`, `satisfactionProductionPreview`. Would give the own
+  planets the values of a geo scan without a survey. Also `creditEconomy` and
+  `creditOverview` (tax income, welfare cost and net credits per hour for each planet), useful
+  for the economy overview.
+- `/galaxy/system`: `geology_scan_findings` now hold `properties` (iron, chemical and ice
+  density, gravity, moon, natural spring, `features` such as "Asteroidengürtel"), plus
+  `habitability` and `scanDurationSeconds`. Check that `api_json.py` reads the new structure
+  as fully as the text report.
+- `/ranking/overview`: `rankChange` per player and alliance, `snapshotAt`,
+  `previousSnapshotAt`, `nextSnapshotAt`. Rank changes for the ranking statistics without
+  computing them from two snapshots.
+- `/messages/fleet-reports`: `outboundCargoReceipt` (delivered, discarded, remaining per
+  resource, recipient) and `failureReason`. Could feed the transfer statistics and "Record
+  failed scans".
+- `/fleet`: `carrierCapabilities` per ship (`compatibleShips`, `pools`, `singleUse`,
+  `geologicalScan`). Hints that ships may survey planets later.
+- `/fleet/flights`: `recallCommunication` (whether a recall is allowed, and why not).
+- `/buildings`: `voraussetzungen.gebaeude_alternativen` (one of several buildings is enough,
+  e.g. small iron mine or small steel works). `api_json.py` ignores the key today, so such a
+  requirement is missing from the tech tree, not wrongly required. To show it, the tech tree
+  and the path planner need "one of" requirements (shipyard alternatives are handled alike).
+
 **Features from the old iwdb.** The topics below come from a comparison with the old iwdb (local archive r281 and the newer
 GitHub version Olias/iwdb, 2012) on 2026-12-11. Marks: *(GitHub)* only in the GitHub version,
 *(removed in GitHub)* in r281 but removed later, reason unknown. Topics that depend on game
