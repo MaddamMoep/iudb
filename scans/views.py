@@ -15,6 +15,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.permissions import submit_required
 from core.models import SiteSettings
+from economy.models import PlanetStatus
 from fleet.models import surveys_by_coords
 from ingest.models import Paste
 from universe.models import Reservation, SolarSystem
@@ -123,12 +124,19 @@ def planet_detail(request, galaxy, system, position):
     site = SiteSettings.load()
     occupation = getattr(planet, "occupation", None)
     rows = [_rated(scan, scan, site) for scan in scans]
+    # the owner's own view of the planet (game API); text pages leave ``geology`` empty
+    status = (
+        PlanetStatus.objects.filter(galaxy=galaxy, system=system, position=position, is_latest=True)
+        .select_related("user")
+        .first()
+    )
     context = {
         "planet": planet,
         "scans": rows,
         "latest_points": rows[0][2] if rows else None,
         "occupation": occupation,
         "reservation": Reservation.objects.active().filter(planet=planet).select_related("user").first(),
+        "status": status if status is not None and status.geology else None,
         "surveys": surveys_by_coords([(planet.galaxy, planet.system, planet.position)]).get(
             (planet.galaxy, planet.system, planet.position), []
         ),

@@ -4,6 +4,7 @@ import json
 from datetime import datetime, timedelta
 
 import pytest
+from django.urls import reverse
 from django.utils import timezone
 
 from economy.models import PlanetStatus
@@ -17,11 +18,12 @@ from ingest.parsers.api_player import (
 from ingest.parsers.base import detect
 from ingest.services import process, submit
 from logistics.models import Transfer
-from scans.models import GeoScan
+from scans.models import GeoScan, Planet
 from techtree.models import TechItem
 from tests.helpers import fixture_text
 
 PLANET = "api_planet_2026-12-21.json"
+PLANET_GEOLOGY = "api_planet_2026-12-22.json"  # a colony, after the game update of 2026-12-22
 FLEET = "api_fleet_2026-12-21.json"
 FLIGHTS = "api_flights_2026-12-21.json"
 REPORTS = "api_fleet_reports_2026-12-21.json"
@@ -45,6 +47,7 @@ def ships(db):
     ("name", "key"),
     [
         (PLANET, "api_planet"),
+        (PLANET_GEOLOGY, "api_planet"),
         (FLEET, "api_fleet"),
         (FLIGHTS, "api_flights"),
         (REPORTS, "api_fleet_reports"),
@@ -75,6 +78,39 @@ def test_planet_status():
     # the rate of this planet; the player's rate is the sum over the planets
     assert (data["satisfaction"], data["fp_planet_per_hour"]) == (97.92, 803.13)
     assert "fp_per_hour" not in data
+    # before the game update of 2026-12-22 only ice density and life conditions were in /planet
+    assert data["geology"] == {
+        "ice_density": {"initial": 100, "current": 98.32},
+        "life_conditions": {"initial": 100, "current": 100},
+    }
+
+
+def test_planet_geology():
+    (record,) = ApiPlanetParser().parse(fixture_text(PLANET_GEOLOGY)).records
+    data = record.data
+    assert (data["galaxy"], data["system"], data["position"], data["planet_name"]) == (3, 41, 8, "Colony")
+    # the start values are those of the planet's geo scan; mining lowers the ice density first
+    assert data["geology"] == {
+        "iron_density": {"initial": 174, "current": 174},
+        "chem_density": {"initial": 128, "current": 128},
+        "ice_density": {"initial": 128, "current": 127.97},
+        "life_conditions": {"initial": 164, "current": 164},
+        "gravity": 0.75,
+        "has_moon": False,
+    }
+
+
+@pytest.mark.django_db
+def test_planet_geology_on_planet_page(member, member_client):
+    submit(fixture_text(PLANET_GEOLOGY), member)
+    status = PlanetStatus.objects.get(user=member)
+    assert status.geology["iron_density"] == {"initial": 174, "current": 174}
+    assert status.geology_rows[2] == ("Eisdichte", 128, 127.97)
+
+    Planet.objects.create(galaxy=3, system=41, position=8)
+    body = member_client.get(reverse("planet_detail", args=[3, 41, 8])).content.decode()
+    assert "Laut Planetenstatus" in body
+    assert "127,97 %" in body and "0,75 g" in body and "Lebensbedingungen" in body
 
 
 @pytest.mark.django_db

@@ -47,6 +47,23 @@
 {% endwith %}{% endif %}
 {% endwith %}
 
+{% if status %}
+<h4>Laut Planetenstatus</h4>
+<p class="muted"><small>Aus der Spiel-API von {{ status.user }}, Stand <span class="{{ status.seen_at|age_class }}">{{ status.seen_at|date:"d.m.Y H:i" }}</span>. Der Startwert entspricht dem Geoscan, der aktuelle Wert sinkt mit dem Abbau.</small></p>
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th></th><th class="num">Start</th><th class="num">Aktuell</th></tr></thead>
+  <tbody>
+  {% for label, initial, current in status.geology_rows %}
+    <tr><td>{{ label }}</td><td class="num">{% if initial is not None %}{{ initial|de_amount:2 }} %{% else %}–{% endif %}</td><td class="num">{% if current is not None %}{{ current|de_amount:2 }} %{% else %}–{% endif %}</td></tr>
+  {% endfor %}
+  {% if status.geology.gravity is not None %}<tr><td>Gravitation</td><td class="num" colspan="2">{{ status.geology.gravity|de_amount:2 }} g</td></tr>{% endif %}
+  {% if status.geology.has_moon is not None %}<tr><td>Mond</td><td class="num" colspan="2">{% if status.geology.has_moon %}ja{% else %}nein{% endif %}</td></tr>{% endif %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
 <h4>Geoscans ({{ scans|length }})</h4>
 <div class="overflow-auto">
 <table class="compact striped">

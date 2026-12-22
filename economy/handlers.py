@@ -131,6 +131,7 @@ def save_planet_status(record, paste):
             "fp_per_hour": data.get("fp_per_hour"),
             "fp_planet_per_hour": data.get("fp_planet_per_hour"),
             "population_free": population.get("free"),
+            "geology": data.get("geology") or {},
             "seen_at": paste.submitted_at,
         },
     )

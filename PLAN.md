@@ -383,8 +383,10 @@ The update came on 2026-12-22 between 11:34 and 19:36 UTC. All parsers still wor
 responses only gained fields that iudb ignores so far:
 
 - `/planet`: `iron_density_*` and `chemical_density_*` (initial and current), `gravity`,
-  `has_moon`, `rawProductionPreview`, `satisfactionProductionPreview`. Would give the own
-  planets the values of a geo scan without a survey. Also `creditEconomy` and
+  `has_moon`, `rawProductionPreview`, `satisfactionProductionPreview`. Done 2026-12-22:
+  densities, life conditions, gravity and moon are stored with the planet status
+  (`PlanetStatus.geology`, parser version 3) and shown on the planet page; the start values
+  equal the geo scan. Still open: `creditEconomy` and
   `creditOverview` (tax income, welfare cost and net credits per hour for each planet), useful
   for the economy overview.
 - `/galaxy/system`: `geology_scan_findings` now hold `properties` (iron, chemical and ice

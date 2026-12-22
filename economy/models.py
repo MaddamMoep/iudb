@@ -15,7 +15,9 @@ class PlanetStatus(models.Model):
     """Snapshot of one planet's status block at the time of a paste.
 
     ``resources`` maps a resource key (see ``techtree.Resource``) to
-    ``{"name", "amount", "per_hour", "storage", "unlimited", "bunker"}``.
+    ``{"name", "amount", "per_hour", "storage", "unlimited", "bunker"}``. ``geology`` holds what
+    the game API tells about the planet itself, keyed like the ``GeoScan`` fields:
+    ``{"iron_density": {"initial", "current"}, …, "gravity", "has_moon"}``; empty for text pages.
     """
 
     user = models.ForeignKey(
@@ -37,6 +39,12 @@ class PlanetStatus(models.Model):
         help_text="Wert des Planeten aus der Spiel-API",
     )
     population_free = models.PositiveIntegerField("Freie Bevölkerung", null=True, blank=True)
+    geology = models.JSONField(
+        "Planetenwerte",
+        default=dict,
+        blank=True,
+        help_text="Dichten und Lebensbedingungen (Start- und aktueller Wert), Gravitation und Mond aus der Spiel-API",
+    )
     seen_at = models.DateTimeField("Stand", db_index=True)
     is_latest = models.BooleanField(default=False, db_index=True)
     paste = models.OneToOneField("ingest.Paste", on_delete=models.CASCADE, related_name="+")
@@ -53,6 +61,22 @@ class PlanetStatus(models.Model):
     @property
     def coords(self):
         return f"{self.galaxy}:{self.system}:{self.position}"
+
+    @property
+    def geology_rows(self) -> list[tuple[str, float | None, float | None]]:
+        """(label, start value, current value) of the densities and life conditions, in %."""
+        labels = {
+            "iron_density": "Eisendichte",
+            "chem_density": "Chemiedichte",
+            "ice_density": "Eisdichte",
+            "life_conditions": "Lebensbedingungen",
+        }
+        rows = []
+        for key, label in labels.items():
+            values = self.geology.get(key)
+            if isinstance(values, dict):
+                rows.append((label, values.get("initial"), values.get("current")))
+        return rows
 
     @classmethod
     def mark_latest(cls, galaxy, system, position):

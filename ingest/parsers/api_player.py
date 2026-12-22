@@ -3,7 +3,9 @@
 Like ``api_json`` these come from the unofficial game API (``api.iceuniverse.de``), forwarded by
 the userscript or copied from the browser's developer tools (as of 2026-12-21):
 
-- ``/planet?planetId=…``: the active planet (sidebar "PLANETENSTATUS") -> ``planet_status``
+- ``/planet?planetId=…``: the active planet (sidebar "PLANETENSTATUS") -> ``planet_status``,
+  with the planet's densities, life conditions, gravity and moon (``geology``, since the game
+  update of 2026-12-22)
 - ``/fleet``: every ship of the member with its location -> ``fleet_overview`` (ships per planet)
 - ``/fleet/flights``: the member's active flights -> ``fleet_overview`` (flights only)
 - ``/messages/fleet-reports?page=…``: a page of fleet reports -> one ``transport`` record per
@@ -47,6 +49,13 @@ TRANSFER_OUTCOMES = {"transferred": "Schiffe erfolgreich übergeben"}
 # resources in the order of the text pages
 CARGO_ORDER = ("iron", "steel", "vv4a", "chemicals", "ice", "water", "energy", "population")
 FUEL_NAMES = {"chemicals": "Chemie", "energy": "Energie"}
+# GeoScan field -> prefix of "<prefix>_initial" and "<prefix>_current" in /planet
+GEOLOGY_VALUES = {
+    "iron_density": "iron_density",
+    "chem_density": "chemical_density",
+    "ice_density": "ice_density",
+    "life_conditions": "habitability",
+}
 
 
 def _int(value) -> int | None:
@@ -94,7 +103,7 @@ class ApiPlanetParser(Parser):
 
     key = "api_planet"
     label = "Planetenstatus (JSON aus der Spiel-API, inoffiziell)"
-    version = 2
+    version = 3
 
     def recognize(self, text: str) -> float:
         data = load(text)
@@ -137,10 +146,28 @@ class ApiPlanetParser(Parser):
                 "total": _int(employment.get("totalPopulation")),
                 "max": _int(data.get("populationCapacity")),
             },
+            "geology": self._geology(planet),
         }
         label = "Planetenstatus {}:{}:{}".format(*coords)
         result.records.append(ParsedRecord(kind="planet_status", label=label, data=record))
         return result
+
+    @staticmethod
+    def _geology(planet: dict) -> dict:
+        """The values a geo scan shows, named like the ``GeoScan`` fields.
+
+        Densities and life conditions come as start and current value: the start value is the one
+        of a geo scan, the current one falls while the planet is mined (ice first)."""
+        geology: dict = {}
+        for name, prefix in GEOLOGY_VALUES.items():
+            values = {when: _number(planet.get(f"{prefix}_{when}")) for when in ("initial", "current")}
+            if any(value is not None for value in values.values()):
+                geology[name] = {when: _rate(value) for when, value in values.items()}
+        if _number(planet.get("gravity")) is not None:
+            geology["gravity"] = _rate(planet["gravity"])
+        if isinstance(planet.get("has_moon"), bool):
+            geology["has_moon"] = planet["has_moon"]
+        return geology
 
     @staticmethod
     def _capacities(values, shared: bool = False) -> dict[str, int]:
