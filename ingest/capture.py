@@ -29,8 +29,9 @@ from core.ratelimit import over_limit
 from .services import submit
 
 # Paths of the game API whose GET responses the script forwards. Only endpoints iudb has a
-# parser for (``ingest/parsers/api_json.py``, ``api_player.py``). Of the messages only the fleet
-# reports are forwarded; private messages, notepad and account stay in the game.
+# parser for (``ingest/parsers/api_json.py``, ``api_player.py``, ``api_alliance.py``). Of the
+# messages only the fleet reports are forwarded; private messages, notepad, account and the
+# alliance's messages and applications stay in the game.
 CAPTURE_PATHS = (
     "/research",
     "/buildings",
@@ -43,9 +44,17 @@ CAPTURE_PATHS = (
     "/fleet",
     "/fleet/flights",
     "/messages/fleet-reports",
+    "/alliances/me",
+    "/alliances/diplomacy",
+    "/alliances/treasury",
+    "/alliances/treasury/history",
+    "/alliances/tax",
+    "/alliances/tax/personal",
+    "/government",
+    "/genetics",
 )
 # Bump when the script changes, so the userscript managers offer the update.
-SCRIPT_VERSION = "1.1.0"
+SCRIPT_VERSION = "1.2.0"
 # The script sends each URL at most once per this many seconds: the game reloads some views in
 # the background (/research about every 30 seconds) with a slightly different body each time.
 SCRIPT_MIN_INTERVAL = 600

@@ -8,47 +8,96 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ## [Unreleased]
 
+### Updating from 0.3.0
+
+- Migrations run on start as usual (absences, access tokens, OAuth, shipyard orders and slots,
+  ship transfers, new settings, research points per planet).
+- Run `manage.py reparse --outdated` once: several parsers have a new version (planet status,
+  buildings, research dialog, ship, ranking and some JSON responses of the game). Then run
+  `manage.py reparse` without options: it re-processes texts not recognized so far, such as
+  JSON of the alliance pages pasted before this version.
+- Check the new settings: "Bookmarklet … erlauben" and "Userscript … erlauben" are on by
+  default, "MCP-Zugang … erlauben" and "KI-Assistenten dürfen auch schreiben" are off. The
+  MCP server needs iudb on a public HTTPS address for connectors such as claude.ai.
+- Optional limits in `.env`: `IUDB_CAPTURE_PER_MINUTE`, `IUDB_MCP_PER_MINUTE`,
+  `IUDB_OAUTH_REFRESH_DAYS` (see `.env.example`).
+
 ### Added
 
-- Member absences: members enter "abwesend vom … bis …" with an optional note; admins, HP and
-  HC also for others. New page "Abwesenheiten" under Mitglieder and a column in the member
-  list. Guests do not see them. Needs a migration.
-
-- Bookmarklet "An iudb senden": sends the open game page to iudb with one click instead of
+- **Absences:** members enter "abwesend vom … bis …" with an optional note; admins, HP and HC
+  also for others. New page "Abwesenheiten" under Mitglieder and a column in the member list.
+  Guests do not see them.
+- **Bookmarklet "An iudb senden":** sends the open game page to iudb with one click instead of
   copying and pasting; a small iudb window shows the result. Instructions for PC, Android and
-  iOS on the paste page. Can be switched off in the settings. Needs a migration.
-
-- Ship transfer reports ("Schiffsübergabebericht"): pasted like a transport report, stored once
-  with the ships and the unloaded resources, and booked on ship claims and ship orders. In the
-  transfer rankings a ship counts with its build costs, but only when it settled an order or a
-  claim; other hand-overs are only listed. Needs a migration.
-- Transport and ship transfer reports also link a matching claim that was already marked as
-  sent by hand, and a delivery the sender booked by hand on a matching order, so a ship in it
-  counts in the rankings and the goods are not booked twice.
+  iOS on the paste page. Tested with the real game on the desktop and in Chrome for Android.
+- **Userscript (passive capture):** in the member's own game tab it forwards what the game
+  loads anyway when the member opens a view: research, buildings, shipyard, ranking, galaxies,
+  solar systems, planet status, fleet with flights and fleet reports. No own requests to the
+  game, no clicks. Personal access tokens in the profile (shown once, revocable, logged).
+  Tampermonkey or Violentmonkey on the PC; on phones Firefox for Android with Violentmonkey or
+  the Safari app "Userscripts" (untested).
+- **Userscript, alliance and ruler** (script 1.2.0): also the member list, diplomacy, the
+  alliance treasury with transactions and taxes, government and genetics. Ranks and diplomacy
+  are taken over only from admins, HP and HC, as with pasted pages. An entry of the treasury
+  sent by the userscript and pasted from the page is stored once.
+- **Geo scans from fleet reports:** a geological survey in the fleet reports the userscript
+  forwards becomes a geo scan; opening the list of reports is enough. The same scan from the
+  text report, the system view or the fleet report is stored once.
+- **MCP server for AI assistants** (`/mcp`, see docs/mcp.md): members ask iudb from an AI
+  assistant (tested with Claude Code and claude.ai) with their own rights: geo scans, planets,
+  unscanned planets, players, alliances, absences, orders, offers, economy, members' ships and
+  the tech tree path. Connect
+  with a personal token or through OAuth (iudb is its own authorization server, with a consent
+  page and the connected assistants in the profile). Off by default.
+- **MCP write tools:** with the second setting, an assistant may paste a game page, reserve and
+  release planets, book a delivery on an order and claim from an offer, in the member's name and
+  logged like on the pages. Off by default; never for guests.
+- **Ship transfer reports** ("Schiffsübergabebericht"): pasted like a transport report, stored
+  once with the ships and the unloaded resources, and booked on ship claims and ship orders. In
+  the transfer rankings a ship counts with its build costs, but only when it settled an order or
+  a claim.
+- **Transports:** what a transport carried and nothing booked yet can be assigned to an open
+  order of the receiver by hand under "Letzte Transporte".
+- **Shipyard:** the build orders of the shipyard page and the shipyard slots from the shipyard
+  JSON, listed under "Schiffe der Mitglieder".
+- **Solar systems:** a stargate from the game API (no positions) is recognized.
 
 ### Changed
 
-- Resources on the phone: a new colony is now known from the galaxy (system view or planet
+- **Resources on the phone:** a new colony is now known from the galaxy (system view or planet
   detail view with the member as owner) and from the fleet overview, not only from a desktop
   copy with the full sidebar. A Wirtschaft page of a planet iudb does not know yet says what to
   paste.
-- Resources: the start page names the active planet with coordinates ("PLANETENÜBERSICHT"),
+- **Resources:** the start page names the active planet with coordinates ("PLANETENÜBERSICHT"),
   also on the phone, so a copy of it is stored for the right colony. The desktop sidebar that
-  shows only "Heimatwelt" or "Kolonie" and the name is matched by that name. The own planets
-  under "AUSBAUSTATUS" help to find the planet by name and show that a member has several
-  (parser version 4).
-- Economy overview: a member with several planets is shown as one summary row (sums, oldest
+  shows only "Heimatwelt" or "Kolonie" and the name is matched by that name.
+- **Economy overview:** a member with several planets is shown as one summary row (sums, oldest
   snapshot, FP/h); the ▸ button opens the planet rows. Without JavaScript all rows stay visible.
+- **Transfer rankings:** transports between a member's own planets are left out; they stay in
+  the list of recent transports.
+- **Transports:** a report fills the receiver's open orders at the target planet oldest first,
+  also with several open orders there. The requester may delete deliveries a report booked on
+  their order.
+- **Paste page:** after submitting, the empty form is shown again with the results, so the next
+  page can be pasted right away.
+- **Player list:** players with equal points are sorted by rank, names without regard to case.
 
 ### Fixed
 
-- Buildings page: "Vorhanden: 0" no longer removes a building from the member's owned items.
-  The page counts the active planet only, so a copy from a colony removed the buildings of the
-  home planet (parser version 5). Marks lost that way come back with the next building JSON or
-  a copy of the buildings page of the planet that has them.
-- Offers list: members could not find how to claim an offer. Each open offer now has an
-  "annehmen" button that jumps to the claim form, and the items link to the offer instead of the
-  tech tree.
+- **Buildings page:** "Vorhanden: 0" no longer removes a building from the member's owned items
+  (the page counts the active planet only). Marks lost that way come back with the next building
+  JSON or a copy of the buildings page of the planet that has them.
+- **Offers list:** each open offer has an "annehmen" button that jumps to the claim form.
+- **Shipyard copy:** label and value on separate lines (copy of 2026-12-18) are read again, so
+  costs, crew and ship tables are no longer lost.
+- **PostgreSQL:** transport reports failed when locking claims and deliveries.
+- **Research points:** the game API gives the rate of one planet; a colony without research no
+  longer sets the member's rate to 0. The rates of all planets are summed.
+- **Ship names:** a ship transfer from the game API no longer renames the ship of the same
+  transfer pasted as text, when the tech tree knows the ship only as prototype research.
+- **Ranking:** the bookmarklet's copy (column headers in capitals) is recognized.
+- **Tech tree history:** text pages and the game API no longer undo each other on every paste
+  (defense unlocks in the research dialog, "Planet mit Mond" of the Mondbergwerk).
 
 ## [0.3.0] - 2026-12-18
 

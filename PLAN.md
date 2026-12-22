@@ -22,13 +22,23 @@ ranking. Also on `main`: the page "Noch nicht gescannt" (pull request #7).
 
 ### 0.4.0: Members and everyday use
 
+Ready for release (2026-12-22):
+
 - Member absences (done)
-- Send a game page to iudb with one click (done on the desktop; test with the real game and on phones)
-- Passive capture while playing (done, tested in Chrome/Tampermonkey; planet status, fleet and fleet reports added; test on phones)
+- Send a game page to iudb with one click (done; tested with the real game on the desktop and
+  in Chrome for Android on 2026-12-22)
+- Passive capture while playing (done; tested with the real game in Chrome and Tampermonkey)
 - MCP server: ask iudb from an AI assistant (done: read-only tools, OAuth and write tools; works
-  in Claude Code and claude.ai; other clients still to try)
-- Record failed scans
-- Better use on mobile devices: test on real Android and iOS devices, fix what turns up
+  in Claude Code and claude.ai)
+- Better use on mobile devices (done; tried on Android, not every page)
+
+Moved out of 0.4.0 on 2026-12-22, open until someone can test or the data exists:
+
+- Phones: iOS (Safari, bookmarklet and the app "Userscripts"), Firefox for Android, the
+  userscript on any phone; checklist in `docs/mobile.md`.
+- MCP clients other than Claude Code and claude.ai (Claude Desktop, the Claude apps, ChatGPT).
+- Record failed scans: needs a failed survey; the fleet reports now warn with its fields once
+  the userscript sees one.
 
 ### 0.5.0: Complete the game data
 
@@ -170,7 +180,8 @@ Open:
 
 ### Better use on mobile devices
 
-- **Status:** in progress (implemented 2026-12-11; test on real Android and iOS devices open)
+- **Status:** done on Android (implemented 2026-12-11, bookmarklet tested in Chrome for Android
+  2026-12-22); iOS, Firefox for Android and the userscript on phones untested
 - **Source:** user, 2026-12-11
 - **Area:** `core` (base layout, `app.css`, `app.js`), templates of all apps
 
@@ -202,7 +213,8 @@ Still open:
 
 ### Send a game page to iudb with one click
 
-- **Status:** done on the desktop (2026-12-20); phones still to try with the real game
+- **Status:** done (2026-12-20); tested with the real game on the desktop and in Chrome for
+  Android (2026-12-22); iOS and Firefox for Android untested
 - **Source:** member suggestion on Discord, 2026-12-16, modelled on a tool of their former guild
 - **Area:** `ingest` (new upload endpoint), `accounts` (personal token), `docs/`
 
@@ -238,8 +250,10 @@ CSRF, so any website could submit texts in a logged-in member's name.
 
 Open:
 
-- Try it with the real game on Android (Chrome, Firefox) and iOS Safari: popup or new tab,
-  opener kept, bookmarklet started from the address bar or the bookmarks menu.
+- Tested 2026-12-22 in Chrome for Android: a start page and a geo report arrived and were
+  recognized; logged out, the popup shows the hint. Still open: Firefox for Android and iOS
+  Safari. On the phone the sidebar names no active planet, so with several planets the planet
+  status of a page other than the start page cannot be assigned (known, see `planet_status`).
 - Done 2026-12-22: 17 game pages sent with the bookmarklet from the real game (geo report,
   research overview and detail, buildings, shipyard, fleet, galaxy map and system, ranking,
   alliance members, diplomacy, government, genetics, treasury, transport and ship transfer
@@ -313,6 +327,16 @@ Done (2026-12-21):
 - Planet status (`/planet`), fleet (`/fleet`, `/fleet/flights`) and fleet reports
   (`/messages/fleet-reports`, transports and ship transfers) added (2026-12-21, script 1.1.0;
   parsers in `ingest/parsers/api_player.py`). Private messages have other paths and stay out.
+- Alliance and ruler added (2026-12-22, script 1.2.0; parsers in
+  `ingest/parsers/api_alliance.py`): member list (`/alliances/me`), diplomacy, the four parts of
+  the treasury (balance, transactions, alliance tax, own tax statement) and government and
+  genetics. Paths seen in the real game on 2026-12-22 and left out on purpose: `/alliances` (all
+  alliances with tag, founder and member count; the ranking already gives them),
+  `/alliances/messages`, `/alliances/applications`, `/alliances/invitations`, `/messages/inbox`,
+  `/notepad`, `/me`, `/announcements`, `/onboarding/*`, `/game/access-status`,
+  `/operation/status`, `/christmas-event/*`, `/hidden-buildings`. Candidates for later, see
+  "More from the game API" below: `/planet-buildings`, `/planet/construction-status`,
+  `/fleet/planet-movements`.
 
 Open:
 
@@ -321,10 +345,31 @@ Open:
   a partly delivered transport: `deliveryStatus` values other than `fully_delivered` are shown
   as they come).
 - No fallback to `innerText` for pages without JSON yet (the bookmarklet covers those).
+- Check the alliance paths with an HP and a member without rights (`/alliances/treasury`
+  answered with `"role":"hc"`; other roles may get less) and with a withdrawal in the treasury
+  (only `tax` and `deposit` seen so far).
 - Watch for a CSP or a client change that stops the hook.
 - Optional: ask the game developer whether the game would rather offer something official
   (export or share links, an API key per player); that would replace the script (see "Fetch
   reports through official share links").
+
+### More from the game API
+
+- **Status:** idea
+- **Source:** network requests of the real game, 2026-12-22
+- **Area:** `ingest/parsers/api_player.py`, `techtree` or `economy`, `fleet`
+
+Responses the game loads that iudb does not read yet:
+
+- `/planet-buildings?planetId=…`: every building on one planet, one entry per built unit
+  (`building_id`, `level`, `completed`, `is_active`, start and end), about 65 KB for a home
+  planet. Would give the buildings per planet; today `OwnedTech` counts them per member. The
+  response does not name the planet; only the URL has its id, and `/planets` or
+  `/planet/construction-status` map the id to name and coordinates.
+- `/planet/construction-status`: the build queues of all own planets (buildings and ships with
+  start, end and costs) with planet id, name and coordinates.
+- `/fleet/planet-movements?planetId=…`: fleets moving towards an own planet, also foreign ones,
+  with the warning time of the planet's scanners. Could warn the alliance of incoming fleets.
 
 **Features from the old iwdb.** The topics below come from a comparison with the old iwdb (local archive r281 and the newer
 GitHub version Olias/iwdb, 2012) on 2026-12-11. Marks: *(GitHub)* only in the GitHub version,
@@ -349,7 +394,7 @@ may later apply to other report types too.
 
 ### Record failed scans
 
-- **Status:** idea
+- **Status:** blocked (no failed survey seen yet)
 - **Source:** iwdb `s_fehlscan` *(GitHub)*
 - **Area:** `ingest/parsers`, `scans`
 

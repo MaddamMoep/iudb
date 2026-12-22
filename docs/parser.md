@@ -54,6 +54,11 @@ A parser recognizes a specific game page in pasted text and turns it into record
 | `api_flights` | `ingest/parsers/api_player.py` | JSON of the game API `/fleet/flights` (`flights` with `flightId`) | **unofficial**, verified with a real response from 2026-12-21; a `fleet_overview` record with flights only, absolute arrival times (`arrival_at`); a returning flight goes from its target back to its origin. The list is complete (`flights_complete`): it replaces all of the member's flights |
 | `api_fleet_reports` | `ingest/parsers/api_player.py` | JSON of the game API `/messages/fleet-reports?page=…` (`reports` with `mission`, `report`) | **unofficial**, verified with a real response from 2026-12-21; one `transport` record per transport (`mission` "transport") and ship transfer ("transfer", with `ships`), like the text reports: the time is `created_at` in local time to the second, so a report pasted as text and sent as JSON is the same transfer (checked against the text fixture of 2026-12-20). One `geo_scan` per geological survey ("geological_scan", `findings` as in the system view; time `created_at` to the second). A survey report without findings is skipped with a warning listing its fields (possibly a failed survey). Returns and colonization are skipped (version 2) |
 | `api_shipyard` | `ingest/parsers/api_json.py` | JSON of the game API `/shipyard` (object with a `catalog` list) | **unofficial**, verified with real responses from 2026-12-16 (no shipyard) and 2026-12-18 (one busy shipyard); version 2 also gives the submitter's shipyards per planet (`planets[].yards`: slots, occupied, available) as a `shipyard_slots` record. Handler in `fleet`: one `YardSnapshot` per member replaces all their shipyards, separate from the orders of the text page; shown as "Werftplätze" on "Schiffe der Mitglieder" |
+| `api_alliance_members` | `ingest/parsers/api_alliance.py` | JSON of the game API `/alliances/me` (`alliance`, `members` with `username`, `role`) | **unofficial**, verified with a real response from 2026-12-22; the same `alliance_members` record as the member page (roles `hp`, `hc`, `member`; an unknown role leaves the list incomplete). Internal remarks (`internal_note`) are not taken over |
+| `api_diplomacy` | `ingest/parsers/api_alliance.py` | JSON of the game API `/alliances/diplomacy` (`alliance`, `relations`, `offers`) | **unofficial**, verified with a real response from 2026-12-22; the same `diplomacy` record as the text page, `started_at` in local time to the minute like "Seit …"; the list is complete. Open offers are not taken over |
+| `api_treasury` | `ingest/parsers/api_alliance.py` | JSON of the game API `/alliances/treasury` (`balance`), `/alliances/treasury/history` (`transactions`), `/alliances/tax` (`current`) and `/alliances/tax/personal` (`period`, `history`) | **unofficial**, verified with real responses from 2026-12-22; each part gives an `alliance_treasury` record marked `partial`. Transactions have the kind, member, time (local, to the minute) and amounts of the text page, so an entry pasted and sent is stored once. Codes become the page's words (`tax` Allianzsteuer, `deposit` Einzahlung, `income` Einkommenssteuer, `weekly` Wöchentlich, `paid` Bezahlt; `zero_due` is shown as "Nichts fällig"); unknown codes stay as they are, with a warning. The handler fills what a part lacks from the previous snapshot: balance and alliance tax from anyone's, the own tax statement only from the same member's |
+| `api_government` | `ingest/parsers/api_alliance.py` | JSON of the game API `/government` (`governmentType`, `availableGovernments`) | **unofficial**, verified with a real response from 2026-12-22; a `government` record with the member's choice only. The governments' effects come from the text page "Staatsform" |
+| `api_genetics` | `ingest/parsers/api_alliance.py` | JSON of the game API `/genetics` (`state.gravityRange`, `traits`) | **unofficial**, verified with a real response from 2026-12-22; the same `genetics` record as the text page (gravity range, genetic points, traits with cost, research and required traits) |
 
 What to copy (in-game menu names are German):
 
@@ -66,10 +71,13 @@ What to copy (in-game menu names are German):
 - **Userscript (passive capture)** (Profil → "Userscript und Zugangsschlüssel"): a userscript
   served by iudb (`/einfuegen/iudb.user.js`) runs in the member's game tab, wraps `fetch` and
   forwards the GET responses of `/research`, `/buildings`, `/shipyard`, `/ranking/overview`,
-  `/galaxies`, `/galaxy/systems`, `/galaxy/system`, `/planet`, `/fleet`, `/fleet/flights` and
-  `/messages/fleet-reports` as soon as the member opens those views (`/planet` comes with almost
-  every page). It sends no request to the game of its own, clicks nothing, and forwards nothing
-  else (private messages, notepad and account stay in the game; design rule 8). The responses go to
+  `/galaxies`, `/galaxy/systems`, `/galaxy/system`, `/planet`, `/fleet`, `/fleet/flights`,
+  `/messages/fleet-reports`, `/alliances/me`, `/alliances/diplomacy`, `/alliances/treasury`,
+  `/alliances/treasury/history`, `/alliances/tax`, `/alliances/tax/personal`, `/government` and
+  `/genetics` as soon as the member opens those views (`/planet` comes with almost every page).
+  It sends no request to the game of its own, clicks nothing, and forwards nothing else (private
+  messages, notepad, account and the alliance's messages and applications stay in the game;
+  design rule 8). The responses go to
   `POST /einfuegen/erfassen/` with a personal access token (`Authorization: Bearer iudb_…`) and
   are stored and parsed by the `api_*` parsers like a pasted response. A response already
   stored is not processed again; the script itself skips a URL whose body has not changed and

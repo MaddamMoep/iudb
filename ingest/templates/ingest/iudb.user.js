@@ -2,7 +2,7 @@
 // @name         {{ name }}
 // @namespace    {{ script_url }}
 // @version      {{ version }}
-// @description  Sendet Forschung, Gebäude, Werft, Rangliste, Galaxieansichten, Planetenstatus, Flotte und Flottenberichte, die du im Spiel öffnest, an iudb. Keine eigenen Anfragen ans Spiel; private Nachrichten bleiben im Spiel.
+// @description  Sendet Forschung, Gebäude, Werft, Rangliste, Galaxieansichten, Planetenstatus, Flotte, Flottenberichte, Allianz (Mitglieder, Diplomatie, Kasse) und Herrscherinfo, die du im Spiel öffnest, an iudb. Keine eigenen Anfragen ans Spiel; private Nachrichten bleiben im Spiel.
 {% for match in matches %}// @match        {{ match }}
 {% endfor %}// @connect      {{ connect }}
 // @run-at       document-start

@@ -152,28 +152,55 @@ def _transaction_key(entry: dict) -> str:
     return hashlib.sha1("|".join(parts).encode()).hexdigest()
 
 
+def _fill_from_previous(values: dict, data: dict, paste) -> dict:
+    """Complete a part of the treasury from the game API with the previous snapshot.
+
+    The game loads balance, transactions, alliance tax and own tax statement as separate
+    responses (``partial``), so each one would leave the others empty in the newest snapshot.
+    The alliance tax comes from the previous snapshot of anyone; the own tax statement only from
+    one of the same member.
+    """
+    earlier = TreasurySnapshot.objects.filter(seen_at__lte=paste.submitted_at).exclude(paste=paste)
+    previous = earlier.first()
+    if previous is None:
+        return values
+    if values["balance"] is None:
+        values["balance"] = previous.balance
+    if not data.get("tax"):
+        for field in ("tax_model", "tax_rate", "tax_interval"):
+            values[field] = getattr(previous, field)
+    if data.get("own_tax") is None:
+        own = earlier.filter(user=paste.submitted_by).first() if paste.submitted_by_id else None
+        if own is not None:
+            for field in ("period_start", "next_settlement", "income"):
+                values[field] = getattr(own, field)
+            if own.extra.get("tax_history"):
+                values["extra"] = {**values["extra"], "tax_history": own.extra["tax_history"]}
+    return values
+
+
 @handles("alliance_treasury")
 def save_alliance_treasury(record, paste):
     data = record.data
     tax, own = data.get("tax") or {}, data.get("own_tax") or {}
-    _, created = TreasurySnapshot.objects.update_or_create(
-        paste=paste,
-        defaults={
-            "user": paste.submitted_by,
-            "seen_at": paste.submitted_at,
-            "balance": _decimal(data.get("balance")),
-            "tax_model": (tax.get("model") or "")[:100],
-            "tax_rate": tax.get("rate"),
-            "tax_interval": (tax.get("interval") or "")[:50],
-            "period_start": _moment(own.get("period_start")),
-            "next_settlement": _moment(own.get("next_settlement")),
-            "income": _decimal(own.get("income")),
-            "extra": {
-                **data.get("extra", {}),
-                **({"tax_history": data["tax_history"]} if data.get("tax_history") else {}),
-            },
+    values = {
+        "user": paste.submitted_by,
+        "seen_at": paste.submitted_at,
+        "balance": _decimal(data.get("balance")),
+        "tax_model": (tax.get("model") or "")[:100],
+        "tax_rate": tax.get("rate"),
+        "tax_interval": (tax.get("interval") or "")[:50],
+        "period_start": _moment(own.get("period_start")),
+        "next_settlement": _moment(own.get("next_settlement")),
+        "income": _decimal(own.get("income")),
+        "extra": {
+            **data.get("extra", {}),
+            **({"tax_history": data["tax_history"]} if data.get("tax_history") else {}),
         },
-    )
+    }
+    if data.get("partial"):
+        values = _fill_from_previous(values, data, paste)
+    _, created = TreasurySnapshot.objects.update_or_create(paste=paste, defaults=values)
 
     users = {user.username.lower(): user for user in get_user_model().objects.filter(is_active=True)}
     new = 0
