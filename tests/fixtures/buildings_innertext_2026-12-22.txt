@@ -1,0 +1,589 @@
+
+● iudb 7
+⚙
+◈ KOMMANDOZENTRALE
+🚪 Logout
+♙
+Mein Profil
+SpielerM · Profil bearbeiten
+KOMMANDO
+AKTIVER PLANET
+[3:42:3] Homeworld
+Kolonie
+2 eigene Planeten
+◈
+Heimatwelt
+Homeworld
+▦
+Gebäude
+Planeten ausbauen
+▥
+Wirtschaft
+Produktion & Verbrauch
+⌬
+Forschung
+Technologien entwickeln
+♛
+Herrscherinfo
+Staatsform & Genetik
+△
+Werft
+Schiffe konstruieren
+✦
+Flotte
+Einheiten verwalten
+UNIVERSUM
+◎
+Galaxie
+Universum erkunden
+🏆
+Rangliste
+Gesamt · Gebäude · Forschung
+◇
+Allianzen
+Diplomatie & Gemeinschaft
+✧
+IU News
+Ereignisse im Universum
+✉
+Nachrichten
+Kommunikation
+☷
+Forum
+IceUniverse Community
+Discord
+Chat & Community
+📖
+Starthilfe
+Mission Eiszeit · 10 Kapitel
+PLANETENSTATUS
+⛓️ Eisen(+490/h)
+44643
+🔩 Stahl(+320/h)
+15482
+🧪 Chemie(+185/h)
+19537
+🔷 VV4A(0/h)
+501
+👥 Bevölkerung(0/h)
+4250
+Frei: 280 / Gesamt: 4250 / Maximal: 4250
+😊 Zufriedenheit(-0,07/h)
+97,92 %
+🧊 Eis98,25% Eisdichte(+18,8/h)
+2472
+💧 Wasser(0/h)
+272
+⚡ Energie(+786/h)
+34306
+💰 Credits(+5,2/h)
+10709
+🔬 Forschungspunkte
+803,13 FP/h
+🧪 semiintelligente KI Technik
+4.862,6 / 70.000 FP
+LAGER
+🧪 Chemie 45.000
+🧊💧 Eis/Wasser 5.000
+⚡ Energie 45.000
+BUNKER
+⛓️ Eisen 500
+🔩 Stahl 250
+🔷 VV4A 0
+🧪 Chemie 500
+🧊💧 Eis/Wasser 500
+⚡ Energie 500
+👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+GEBÄUDEKOMPLEX
+Gebäudeausbau
+Errichte und erweitere die Infrastruktur deiner Heimatwelt.
+144 Gebäude
+Ausgeblendete anzeigen (22)
+BAUPLATZ 01
+Im Bau
+🏗️
+SpacePort
+06:04:39 verbleibend
+Abbruch
+×
+Fertig um 16:51 Uhr
+BAUPLATZ 02
+Warteschlange
+kleines Forschungslabor
+09:40:39 verbleibend
+Abbruch
+×
+Fertig um 20:27 Uhr
+⛏️ Ressourcenproduktion
+7
+▲
+Design Ice Crusher der Sirius Corp.
+👁 Ausblenden
+Vorhanden:
+10
+⏱ 4 Std.
+👥 0
+Produktion
++19,65 Eis/h (effektiv)
+Betriebskosten
+−1 Energie/h
+Kosten
+Eisen: 150Stahl: 150Energie: 150
+Beschreibung
+Die Sirius Corp. hat es geschafft, aus einer ziemlich großen Eismaschine ein echtes Designerstück zu machen. Schreddert zuverlässig 20 Eis pro Stunde. Cocktails gibt's trotzdem keine.
+🔒 Bauplätze belegt
+Tauchsieder MK4
+👁 Ausblenden
+Vorhanden:
+10
+⏱ 4 Std.
+👥 0
+Produktion
+Bis zu 10 Wasser/h (über Umwandlung einstellbar)
+Kosten
+Eisen: 250Stahl: 100Eis: 10Energie: 50
+Beschreibung
+Ein riesiger Bottich, ein überdimensionierter Tauchsieder und jede Menge Eis. Was soll schon schiefgehen? Ermöglicht bis zu 10 Wasser pro Stunde. Die ersten drei Modelle waren übrigens weniger erfolgreich.
+🔒 Bauplätze belegt
+🏗️
+grosse Eisenmine
+👁 Ausblenden
+Vorhanden:
+0
+⏱ 8 Std.
+👥 5
+Produktion
++80 Eisen
+Betriebskosten
+−5 Energie/h
+Kosten
+Eisen: 500Stahl: 300Chemie: 50Energie: 300
+🔒 Bauplätze belegt
+kleine Chemiefabrik
+👁 Ausblenden
+Vorhanden:
+11
+⏱ 3 Std.
+👥 10
+Produktion
++20 Chemie
+Betriebskosten
+−5 Energie/h
+Kosten
+Eisen: 150Stahl: 50Energie: 50
+Beschreibung
+Die kleine Chemiefabrik produziert chemische Elemente. Einen Teil davon kann man rauchen, einen Teil davon kann man benutzen um irgendwelche Wege zu teeren und gewisse andere Teile kommen bei der Herstellung von Tiefkühlpizza zum Einsatz. Das alles wird hier aber zusammengefasst zu chemischen Elementen, welche verbrannt (natürlich in Kraftwerken, wo denn sonst) oder als Treibstoff für Raumschiffe benutzt werden.
+🔒 Bauplätze belegt
+kleine Eisenmine
+👁 Ausblenden
+Vorhanden:
+54
+⏱ 3 Std.
+👥 10
+Produktion
++20 Eisen
+Betriebskosten
+−1 Energie/h
+Kosten
+Eisen: 100Stahl: 50Energie: 50
+Beschreibung
+Eine kleine Eisenmine. Nett anzuschaun. Ein echtes Kunstwerk. Toll, nicht wahr? Und das beste ist, sie produziert auch noch Eisen. Das ist erst toll. Und zwar 20 Eisen / Stunde. Das ist aber jetzt wirklich echt toll. Toll. Sollte man bauen. Kann nie schaden. Japp.
+🔒 Bauplätze belegt
+kleines Stahlwerk
+👁 Ausblenden
+Vorhanden:
+16
+⏱ 3 Std.
+👥 10
+Produktion
+Bis zu 20 Stahl/h (über Umwandlung einstellbar)
+Verbrauch bei Volllast
+−40 Eisen/h · −10 Energie/h (über Umwandlung einstellbar)
+Kosten
+Eisen: 150Stahl: 50Energie: 50
+Beschreibung
+Stahlwerk, klein, oliv, eckig, produziert Stahl, verbraucht Eisen und Energie wenn es Stahl produziert, stufenlose Einstellung der produzierten Stahlmenge einstellbar unter Umwandlung, wichtiges Gebäude, Vorraussetzung für ein Forschungslabor, wegtreten.
+🔒 Bauplätze belegt
+Mondbergwerk
+👁 Ausblenden
+Vorhanden:
+1
+· Baulimit: 1 / 10 pro Planet
+⏱ 3 Std.
+👥 50
+Produktion
++40 Eisen · +40 Chemie · +22,32 Eis
+Betriebskosten
+−20 Energie/h
+Kosten
+Eisen: 1.500Stahl: 3.000Chemie: 500Energie: 1.000
+Beschreibung
+Der Mond. Milliarden Jahre lang lag er einfach nur herum, sammelte Staub und ließ sich gelegentlich von einem Meteoriten bewerfen. Damit ist jetzt Schluss! Unsere Ingenieure haben festgestellt, dass sich unter dem ganzen Geröll tatsächlich brauchbare Rohstoffe befinden. Seitdem werden 50 mehr oder weniger freiwillige Bergarbeiter regelmäßig zum Mond geschickt, um dort Eisen, chemische Elemente und Eis abzubauen. Beschwerden über die geringe Schwerkraft, fehlende Kantinen und die miserable Aussicht auf einen Feierabend werden von der Geschäftsleitung grundsätzlich ignoriert. Immerhin ist der Arbeitsplatz ausgesprochen kratersicher. Meistens.
+🔒 Bauplätze belegt
+⚡ Energieversorgung
+1
+▲
+Kraftwerk (Solar) (orbital)
+👁 Ausblenden
+Vorhanden:
+1
+· Baulimit: 1 / 5 pro Planet
+⏱ 24 Std.
+👥 0
+Produktion
++1.200 Energie
+Kosten
+Eisen: 10.000Stahl: 5.000Chemie: 2.000
+Beschreibung
+Der Kompromiss in Sachen Ozonloch. Es sitzt, passt, wackelt und hat Luft, und erfüllt seinen Job sogar noch besser. Und nebenbei bekommen wir sogar noch bißerl Energie dafür und die Ökos sind auch zufrieden.
+🔒 Bauplätze belegt
+🔬 Forschung & Technologie
+1
+▲
+kleines Forschungslabor
+👁 Ausblenden
+Vorhanden:
+23
+⏱ 3.6 Std.
+👥 50
+Neues Labor
++22,1045 FP/h
+Betriebskosten
+−20 Energie/h
+Kosten
+Eisen: 850Stahl: 213Wasser: 9Energie: 425
+Beschreibung
+Ein Forschungslabor. Man stelle sich einen Keller mit dicken Mauern vor, wo viele Wissenschaftler auf kleinen Raum gefangen *ähm* freiwillig untergebracht sind und durch einen kleinen Schlitz unter der Tür mit Pizza versorgt werden. Dort erfinden sie dann die (un-)nützlichsten Sachen die man garantiert bis dahin noch nie gebraucht hat. Meistens nachher auch nicht. Aber sicherheitshalber werden sie erfunden. Eine weitere Eigenschaft das Forschungslabors ist es, das viele Köche den Brei verderben, da man nicht unendlich Leute einsperren *hust* zusammenbringen kann, ohne das die sich auf die FÜsse treten und dann anfangen Unsinn zu machen, wie zb Tetris spielen oder im Internet gewissen Seiten suchen, anstatt ordentlich mit vollem Elan zu arbeiten. Somit gilt, sollten die insgesamt produzierten Forschungspunkte (ohne Boni!!) 500 erreichen oder übersteigen, produziert jedes weitere gebaute Lab nur noch 15 Forschungspunkte. (ab 900, dann 10, ab 1300 nur noch 5 und ab 1700 werden dann noch 2 zusätzliche FP/Lab produziert und ab 4000 wird nix mehr produziert) Diese Sache kann man mit grösseren Labs entegenwirken. Wohl eine der wichtigsten Einrichtungen.
+🔒 Bauplätze belegt
+🔭 Aufklärung & Kommunikation
+3
+▲
+Flottenscanner
+👁 Ausblenden
+Vorhanden:
+0
+· Baulimit: 0 / 50 pro Planet
+⏱ 6 Std.
+👥 50
+Produktion
+–
+Betriebskosten
+−20 Chemie/h · −25 Energie/h
+Kosten
+Eisen: 1.500Stahl: 1.500Chemie: 2.000Energie: 2.000
+Beschreibung
+Ob freundlicher Besuch, unangekündigte Lieferungen oder eine feindliche Armada – mit dem Flottenscanner weiß man wenigstens rechtzeitig, ob man Kaffee kochen oder die Verteidigungsanlagen hochfahren sollte. Jeder betriebsbereite Flottenscanner erhöht die Vorwarnzeit für ankommende Flotten um eine Stunde. Mit bis zu 50 Scannern pro Planet bleiben selbst unangenehme Überraschungen überschaubar.
+🔒 Bauplätze belegt
+orbitales Teleskop
+👁 Ausblenden
+Vorhanden:
+0
+· Baulimit: 0 / 10 pro Planet
+⏱ 4 Std.
+👥 0
+Produktion
+–
+Sichtweite
++5 Systeme in jede Richtung innerhalb derselben Galaxie
+Betriebskosten
+−15 Chemie/h
+Kosten
+Eisen: 1.500Stahl: 750Chemie: 650Wasser: 10Energie: 500
+Beschreibung
+Es ähnelt im großen und ganzen der Sternenwarte, da es jedoch orbital stationiert ist, hat es eine leicht erhöhte Reichweite.
+🔒 Bauplätze belegt
+Sternwarte
+👁 Ausblenden
+Vorhanden:
+2
+· Baulimit: 2 / 10 pro Planet
+⏱ 4 Std.
+👥 30
+Produktion
+–
+Sichtweite
++4 Systeme in jede Richtung innerhalb derselben Galaxie
+Betriebskosten
+−15 Energie/h
+Kosten
+Eisen: 500Stahl: 300Chemie: 100Wasser: 10Energie: 200
+Beschreibung
+Die Sternwarte. Hier sitzen in der Nacht jede Menge von Leuten und suchen das All nach Ausserirdischen ab, die dann vorbeikommen und wilde sexy Sachen *ähm* ja. Jedenfalls Leute *ähm* ich muss mal kurz *hust* weg. Zur Sternenwarte. Komme wirklich gleich wieder. Wirklich.
+🔒 Bauplätze belegt
+🚀 Werften & Raumfahrt
+1
+▲
+kleine planetare Werft
+👁 Ausblenden
+Vorhanden:
+2
+· Baulimit: 2 / 20 pro Planet
+⏱ 8 Std.
+👥 100
+Produktion
+–
+Betriebskosten
+−40 Energie/h
+Kosten
+Eisen: 5.000Stahl: 2.000Chemie: 2.500Energie: 3.000Credits: 1.000
+Beschreibung
+Irgendwo muss man schließlich anfangen, das Universum zu erobern. Die kleine planetare Werft verfügt über eine Montagehalle, einen Schwerlastkran und eine erstaunlich große Sammlung übrig gebliebener Schrauben. Hier entstehen die ersten kleinen Raumschiffe. Jede betriebsbereite Werft stellt einen eigenen Schiffbauplatz zur Verfügung, sodass mehrere Werften gleichzeitig Schiffe produzieren können. Der Schiffbau auf der Planetenoberfläche ist allerdings etwas teurer als im Orbit. Die Schwerkraft arbeitet bekanntlich nicht umsonst.
+🔒 Bauplätze belegt
+🏘️ Bevölkerung & Wohnen
+2
+▲
+Bevölkerungszentrum
+👁 Ausblenden
+Vorhanden:
+0
+· Baulimit: 0 / 1 pro Planet
+⏱ 15 Std.
+👥 100
+Produktion
+–
+Steuereinnahmen
++50 % Steuereinnahmen (lokal)
+Kosten
+Eisen: 5.000Stahl: 1.000Wasser: 500Energie: 1.000Credits: 500
+Beschreibung
+Das Bevölkerungszentrum ist ein Versammlungsort für Menschen die zuviel Geld haben und sich blödsinnige Sachen kaufen wollen. Hier findet man alles was das Herz begehrt und garantiert unnütz ist. Kitsch in Reinsform. Was für ein Paradies. (Nur inklusive von nervenden Zeitungsaboverkäufern und Garantiert Gratis Proben Verteilern) Besonders erfreut über dieses Gebäude ist natürlich das planetare Finanzamt. Denn während die Bevölkerung ihr hart verdientes Geld für singende Kaffeetassen, beleuchtete Gartenzwerge und andere lebensnotwendige Anschaffungen ausgibt, steigen die Steuereinnahmen des Planeten um satte 50 Prozent. Endlich einmal ein Gebäude, bei dem sich die Verschwendungssucht der Bevölkerung tatsächlich auszahlt.
+Es fehlt:
+Wasser: 228
+🔒 Bauplätze belegt
+grosses Haus
+👁 Ausblenden
+Vorhanden:
+5
+⏱ 1 Std.
+👥 0
+Produktion
+–
+Wohnplätze
++500 Einwohnerkapazität
+Betriebskosten
+−15 Energie/h
+Kosten
+Eisen: 1.000Stahl: 200Wasser: 20Energie: 400
+Beschreibung
+Dies ist ein großes Haus. Da passen super viele Leute rein. Statt langeweile, eine einzige große Hausparty. Es *sprutzt* und *ploppt* geradezu in allen Ecken des Hauses. Denn auch hier gilt, Je mehr Leute da sind desto schneller geht das. Man sollte beim Bau bedenken das die Leute die sich vermehren auch Wasser trinken, weil sie komischerweise was gegen das wieder verschwinden haben. Es gilt: 50 Leute trinken pro Stunde 1 Wasser. Da sollte man Vorsorge treffen. Zb für diese Art von Haus mindestens +10 Wasser/Stunde bereitstellen. Siehe auch Tauchsieder.
+🔒 Bauplätze belegt
+🏦 Handel & Verwaltung
+1
+▲
+Handelsgesellschaft
+👁 Ausblenden
+Stufe:
+0 / 9
+· Nächste:
+1
+⏱ 12 Std.
+👥 100
+Produktion
++5.000 handelsgesellschaft_lager
+Betriebskosten
+−50 Energie/h
+Kosten
+Eisen: 5.000Stahl: 5.000Chemie: 5.000Eis: 1.000Wasser: 1.000Energie: 5.000Credits: 1.000
+Beschreibung
+Hier wird alles gehandelt, was nicht festgeschraubt ist. Und selbst bei festgeschraubten Dingen findet sich meistens ein Käufer. Zwischen interstellaren Lieferverträgen, dubiosen Geschäftspartnern und überforderten Buchhaltern sorgt die Handelsgesellschaft dafür, dass die Credits rollen. Beschwerden werden selbstverständlich entgegengenommen – gegen eine geringe Bearbeitungsgebühr.
+Es fehlt:
+Wasser: 728
+🔒 Bauplätze belegt
+📦 Lager & Bunker
+9
+▲
+Bevölkerungsbunker
+👁 Ausblenden
+Stufe:
+0 / 6
+· Nächste:
+1
+⏱ 3 Std.
+👥 0
+Produktion
++1.000 Bevölkerung-Bunkerkapazität
+Kosten
+Eisen: 2.500Stahl: 1.000Chemie: 1.000
+Beschreibung
+Wohin mit all den Einwohnern, wenn der Nachbar mal wieder seine Flotte spazieren fliegt und dabei versehentlich den Planeten bombardiert? Natürlich in den Bevölkerungsbunker! Hier gibt es meterdicke Wände, gemütliche Betonbetten und Konservendosen, deren Haltbarkeitsdatum noch aus der letzten Galaxienrunde stammt. Die Plätze sind begrenzt, aber immerhin ist die Überlebenschance höher als draußen. Beschwerden über die Zimmerausstattung nimmt die Bunkerleitung nach Ende des Angriffs entgegen. Vielleicht.
+🔒 Bauplätze belegt
+Chemiebunker
+👁 Ausblenden
+Stufe:
+0 / 6
+· Nächste:
+1
+⏱ 3 Std.
+👥 0
+Produktion
++1.000 chemie_bunkerkapazitaet
+Kosten
+Eisen: 1.000Stahl: 300
+Beschreibung
+Wohin mit all den hochgefährlichen Chemikalien, die unsere fleißigen Wissenschaftler täglich zusammenbrauen? Natürlich in den Chemiebunker! Hinter meterdicken Wänden lagern Fässer mit geheimnisvollen Flüssigkeiten, die gelegentlich blubbern, leuchten oder verdächtig nach Erdbeeren riechen. Rauchen ist streng verboten, ebenso wie neugieriges Schnüffeln an undichten Behältern. Der Sicherheitsbeauftragte versichert, dass alles vollkommen ungefährlich ist. Seit seiner letzten Kontrolle hat ihn allerdings niemand mehr gesehen.
+🔒 Bauplätze belegt
+Chemielager
+👁 Ausblenden
+Stufe:
+3 / 8
+· Nächste:
+4
+⏱ 3 Std.
+👥 0
+Produktion
++50.000 chemie_lagerkapazitaet
+Kosten
+Eisen: 6.400Stahl: 1.600
+Beschreibung
+Das Chemielager lagert chemische Elemente. Mehr nicht. Aber das kann es sehr gut.
+🔒 Bauplätze belegt
+Eis- & Wasserbunker
+👁 Ausblenden
+Stufe:
+0 / 6
+· Nächste:
+1
+⏱ 3 Std.
+👥 0
+Produktion
++1.000 eis_wasser_bunkerkapazitaet
+Kosten
+Eisen: 1.200Stahl: 400
+Beschreibung
+Eis und Wasser sind die Grundlage jeder halbwegs funktionierenden Zivilisation. Deshalb lagern wir beides hinter meterdicken Bunkerwänden, geschützt vor feindlichen Flotten, durstigen Nachbarn und Pinguinen mit zweifelhaften Eigentumsvorstellungen. Die Eisvorräte bleiben schön kalt, das Wasser hoffentlich flüssig und die Sicherheitskräfte haben strikte Anweisung, keine Schneemänner aus den strategischen Reserven zu bauen. Der letzte Mitarbeiter, der das versucht hat, wurde in die Wüste versetzt. Auf einen Eisplaneten.
+🔒 Bauplätze belegt
+Eisenbunker
+👁 Ausblenden
+Stufe:
+0 / 6
+· Nächste:
+1
+⏱ 3 Std.
+👥 0
+Produktion
++1.000 eisen_bunkerkapazitaet
+Kosten
+Eisen: 1.000Stahl: 300
+Beschreibung
+Eisen ist schwer, rostet gerne und verschwindet auf mysteriöse Weise immer genau dann, wenn man es für den nächsten Ausbau braucht. Deshalb haben unsere Ingenieure den Eisenbunker entwickelt: meterdicke Wände, massive Sicherheitstore und einen Wachmann, der angeblich sogar bis drei zählen kann. Hier lagern die wertvollen Eisenvorräte sicher vor feindlichen Angriffen, neugierigen Nachbarn und Bauarbeitern mit besonders großen Hosentaschen. Für verschwundenes Eisen übernimmt die Bunkerleitung selbstverständlich keine Haftung.
+🔒 Bauplätze belegt
+Eis- & Wasserlager
+👁 Ausblenden
+Stufe:
+0 / 6
+· Nächste:
+1
+⏱ 3 Std.
+👥 0
+Produktion
++2.500 eis_wasser_lagerkapazitaet
+Kosten
+Eisen: 1.000Stahl: 300
+Beschreibung
+Das Eis&Wasserlager ist Ein Lager wo Eis und Wasser gelagert werden um einem natürlichen Schwund von Eis und Wasser vorzubeugen, welcher immer dann passiert, wenn Leute das verlangen nach Eis und Wasser haben.
+🔒 Bauplätze belegt
+Energiebunker
+👁 Ausblenden
+Stufe:
+0 / 6
+· Nächste:
+1
+⏱ 3 Std.
+👥 0
+Produktion
++1.000 energie_bunkerkapazitaet
+Kosten
+Eisen: 1.000Stahl: 300
+Beschreibung
+Energie ist kostbar. Besonders dann, wenn der Gegner gerade beschlossen hat, sämtliche Kraftwerke in dekorative Krater zu verwandeln. Deshalb haben unsere Ingenieure den Energiebunker entwickelt: massive Schutzwände, hochmoderne Speichersysteme und ein Warnschild mit der Aufschrift „Bitte nicht anfassen!“. Hier bleiben die wertvollen Energiereserven selbst bei feindlichen Angriffen geschützt. Zumindest solange niemand auf die Idee kommt, seinen privaten Heizlüfter anzuschließen. Der letzte Mitarbeiter, der das versucht hat, versorgt inzwischen einen Außenposten mit einem Fahrraddynamo.
+🔒 Bauplätze belegt
+Energielager
+👁 Ausblenden
+Stufe:
+3 / 8
+· Nächste:
+4
+⏱ 3 Std.
+👥 0
+Produktion
++50.000 energie_lagerkapazitaet
+Kosten
+Eisen: 6.400Stahl: 1.600
+Beschreibung
+Das Energielager ist eigentlich eine grosse Batterie. Es speichert Energie. Deswegen auch der Name.
+🔒 Bauplätze belegt
+Stahlbunker
+👁 Ausblenden
+Stufe:
+0 / 6
+· Nächste:
+1
+⏱ 3 Std.
+👥 0
+Produktion
++1.000 stahlbunkerkapazitaet
+Kosten
+Eisen: 2.000Stahl: 600
+Beschreibung
+Stahl ist das Rückgrat jeder ordentlichen Weltraumzivilisation. Leider wissen das auch unsere Feinde, weshalb sie regelmäßig versuchen, sich ungefragt an unseren Vorräten zu bedienen. Der Stahlbunker schafft Abhilfe: meterdicke Panzerwände, schwere Sicherheitstore und Wachpersonal, das angeblich sogar seine eigenen Zugangscodes kennt. Besonders stolz sind unsere Ingenieure darauf, dass der Bunker größtenteils aus Stahl besteht. Wie viel Stahl nach dem Bau noch zum Einlagern übrig bleibt, wollte die Finanzabteilung allerdings lieber nicht ausrechnen.
+🔒 Bauplätze belegt
+🛡️ Verteidigung & Sicherheit
+1
+▲
+planetare Verteidigungsstellung
+👁 Ausblenden
+Vorhanden:
+1
+· Baulimit: 1 / 10 pro Planet
+⏱ 7.5 Std.
+👥 30
+Bringt
++10 planetare Verteidigungsplätze
+Betriebskosten
+−30 Energie/h
+Kosten
+Eisen: 500Stahl: 500Chemie: 1.000Energie: 500
+Beschreibung
+Wer seinen Planeten liebt, verteidigt ihn. Und wer seinen Planeten wirklich liebt, stellt möglichst viele große Kanonen darauf. Die Planetare Verteidigungsstellung bietet Platz für stationäre Verteidigungsanlagen, die ungebetenen Besuchern einen besonders herzlichen Empfang bereiten. Unsere Militärstrategen versichern, dass die Stellungen hervorragend getarnt sind. Zumindest solange niemand auf die Idee kommt, direkt daneben ein riesiges Schild mit der Aufschrift „Geheime Verteidigungsanlage“ aufzustellen.
+🔒 Bauplätze belegt
+🌳 Gesellschaft & Lebensqualität
+2
+▲
+Park
+👁 Ausblenden
+Vorhanden:
+0
+· Baulimit: 0 / 10 pro Planet
+⏱ 1 Std.
+👥 1
+Produktion
++0,1 Zufriedenheit
+Betriebskosten
+−5 Energie/h
+Zufriedenheit
++0,1 Prozentpunkte/h
+Kosten
+Eisen: 100Stahl: 100Wasser: 200Energie: 10
+Beschreibung
+Eine wundervolle Idylle ist dieser Park, die Vögel zwitschern lieblich und das Sonnenlicht spiegelt sich romantisch in dem achtlos weggeworfenen Müll wieder, was ein ganz besonderes Licht auf die zerbrochenden Bänke, die Grafittis und die verkohlten Stämme wirft. Ach *schmacht* ist das was ganz besonderes sich hier zu erholen ?
+🔒 Bauplätze belegt
+Taverne (Zum volltrunkenen Raumfahrer)
+👁 Ausblenden
+Vorhanden:
+3
+· Baulimit: 3 / 10 pro Planet
+⏱ 1 Std.
+👥 5
+Produktion
++0,22 Zufriedenheit
+Betriebskosten
+−5 Chemie/h · −10 Energie/h
+Zufriedenheit
++0,22 Prozentpunkte/h
+Kosten
+Eisen: 200Stahl: 200Chemie: 30Energie: 400
+Beschreibung
+Ein Muss für jede Zivilisation die dem Babyzeitalter -nur-auf-den-eigenen-Planeten-beschränkt- entfliehen möchte und in die jugendliche Sauf-Ära der -prä-wir-können-ins-All-fliegen- Epoche einsaufen, ähhh eintauchen möchte. Hier gibt es alles was einen auf das zukünftige Leben im All vorbereitet und das beste ist, es macht sogar noch Spaß. Wenn ihr diese Ausbildung hier schafft, seid ihr nicht nur Raumfahrer, nein ihr seid auch noch sauffest und somit jeglichem Schrecken im All gewappned.
+🔒 Bauplätze belegt

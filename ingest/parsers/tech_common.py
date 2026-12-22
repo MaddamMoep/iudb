@@ -23,6 +23,7 @@ GROUP_KINDS = {
     "schiffe": "ship",
     "prototypen": "ship",
     "verteidigung": "defense",
+    "verteidigungsanlagen": "defense",  # "verteidigungsanlagen: sdi atomraketen", like the API group
 }
 
 

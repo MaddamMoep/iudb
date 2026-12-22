@@ -112,7 +112,7 @@ def _parse_dialog(name: str, category: str, evo: int, lines: list[str]) -> Parse
 class ResearchInfoParser(Parser):
     key = "research_info"
     label = "Forschung (Detailfenster)"
-    version = 2
+    version = 3
 
     def recognize(self, text: str) -> float:
         has_evo = re.search(r"·\s*EVO\s*\d+", text)

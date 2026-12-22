@@ -247,6 +247,11 @@ Open:
   selector ("[2:99:3] Hiigara"), which gives the sidebar the coordinates of the active planet,
   and the userscript badge ("● iudb 5"), which no parser minds. The list of galaxies (Galaxie
   without a galaxy chosen) has no text parser; the userscript sends it as `api_galaxies`.
+- Fixed 2026-12-22, found on the way: text pages and the game API undid each other's values in
+  the tech tree history on every paste. The research dialog's group "verteidigungsanlagen:" was
+  not known (the unlock became "verteidigungsanlagen: sdi atomraketen"; `research_info` version
+  3), and a building page's "pro Planet" overwrote the API's "Planet mit Mond" (Mondbergwerk); a
+  plain "Planet" from a page no longer replaces a more specific scope.
 
 Sending the visited views automatically: see "Passive capture while playing" (userscript, done
 2026-12-21).

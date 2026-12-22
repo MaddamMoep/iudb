@@ -1,0 +1,204 @@
+
+● iudb 6
+⚙
+◈ KOMMANDOZENTRALE
+🚪 Logout
+♙
+Mein Profil
+SpielerM · Profil bearbeiten
+KOMMANDO
+AKTIVER PLANET
+[3:42:3] Homeworld
+Kolonie
+2 eigene Planeten
+◈
+Heimatwelt
+Homeworld
+▦
+Gebäude
+Planeten ausbauen
+▥
+Wirtschaft
+Produktion & Verbrauch
+⌬
+Forschung
+Technologien entwickeln
+♛
+Herrscherinfo
+Staatsform & Genetik
+△
+Werft
+Schiffe konstruieren
+✦
+Flotte
+Einheiten verwalten
+UNIVERSUM
+◎
+Galaxie
+Universum erkunden
+🏆
+Rangliste
+Gesamt · Gebäude · Forschung
+◇
+Allianzen
+Diplomatie & Gemeinschaft
+✧
+IU News
+Ereignisse im Universum
+✉
+Nachrichten
+Kommunikation
+☷
+Forum
+IceUniverse Community
+Discord
+Chat & Community
+📖
+Starthilfe
+Mission Eiszeit · 10 Kapitel
+PLANETENSTATUS
+⛓️ Eisen(+490/h)
+44643
+🔩 Stahl(+320/h)
+15482
+🧪 Chemie(+185/h)
+19537
+🔷 VV4A(0/h)
+501
+👥 Bevölkerung(0/h)
+4250
+Frei: 280 / Gesamt: 4250 / Maximal: 4250
+😊 Zufriedenheit(-0,07/h)
+97,92 %
+🧊 Eis98,25% Eisdichte(+18,8/h)
+2472
+💧 Wasser(0/h)
+272
+⚡ Energie(+786/h)
+34306
+💰 Credits(+5,2/h)
+10709
+🔬 Forschungspunkte
+803,13 FP/h
+🧪 semiintelligente KI Technik
+4.862,6 / 70.000 FP
+LAGER
+🧪 Chemie 45.000
+🧊💧 Eis/Wasser 5.000
+⚡ Energie 45.000
+BUNKER
+⛓️ Eisen 500
+🔩 Stahl 250
+🔷 VV4A 0
+🧪 Chemie 500
+🧊💧 Eis/Wasser 500
+⚡ Energie 500
+👥 Bevölkerung 0
+🔄 Umwandlung
+📝 Notizblock
+FORSCHUNGSZENTRUM
+Forschung
+
+Entwickle neue Technologien und erschließe neue Möglichkeiten für dein Imperium.
+
+EVO 1
+259 Technologien
+Alle
+Physik
+Industrie
+Militär
+Ethik
+Chemie
+Evolution
+Informatik
+Wirtschaft
+Raumfahrt
+Unifragen
+Kolonisation
+Prototypen
+Stufenforschung
+Abgeschlossene Forschungen anzeigen
+32
+MILITÄR
+EVO 1
+Atomraketen
+● Erforschbar
+RAUMFAHRT
+EVO 1
+stellare Kommunikation
+● Erforschbar
+INFORMATIK
+EVO 1
+semiintelligente KI Technik
+◉ Forschung läuft
+PROTOTYPEN
+EVO 1
+Sonde X11
+● Erforschbar
+PROTOTYPEN
+EVO 1
+Systrans (Systemtransporter Klasse 1)
+● Erforschbar
+PROTOTYPEN
+EVO 1
+Scout
+● Erforschbar
+PROTOTYPEN
+EVO 1
+Slayer (Zerstörer)
+● Erforschbar
+PROTOTYPEN
+EVO 1
+Lionheart (Korvette)
+● Erforschbar
+INDUSTRIE
+EVO 1
+verbesserte Bautechnik
+● Erforschbar
+PROTOTYPEN
+EVO 1
+Lurch (Systemtransporter Klasse 2)
+● Erforschbar
+PROTOTYPEN
+EVO 1
+Crux (Systemtransporter Kolonisten)
+● Erforschbar
+WIRTSCHAFT
+EVO 1
+Bürokratie
+● Erforschbar
+Atomraketen
+
+Militär · EVO 1
+
+📖 Beschreibung
+
+Beschreibung folgt.
+
+🔬 Forschungskosten
+
+forschungspunkte: 5.000
+
+🔒 Voraussetzungen
+
+forschungen:
+✓ Atomkraft
+✓ Raumfahrt
+
+⚡ Auswirkungen
+
+Keine Angaben hinterlegt.
+
+🚀 Freischaltungen
+
+verteidigungsanlagen: sdi atomraketen
+
+Andere Forschung läuft
+
+Zuerst erforscht von: Cryon
+
+Am: 27.11.2026
+
+Um: 07:52 Uhr
+
+Schließen

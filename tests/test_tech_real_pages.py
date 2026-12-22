@@ -9,6 +9,8 @@ from ingest.services import submit
 from techtree.models import OwnedTech, Requirement, TechItem
 from tests.helpers import fixture_text
 
+INNER_RESEARCH = "research_info_innertext_2026-12-22.txt"
+
 BUILDINGS = "buildings_all_2026-12-09.txt"
 
 
@@ -153,3 +155,32 @@ def test_reparse_removes_phantom_placeholders(member):
     assert "Keine Angaben hinterlegt." not in names
     assert "Forschung abgeschlossen" not in names
     assert "Slayer (Zerstörer)" in names  # still referenced by another page
+
+
+def test_research_dialog_names_defense_unlocks_like_the_api():
+    """ "verteidigungsanlagen: sdi atomraketen" is a group like in the game API (bookmarklet, 2026-12-22)."""
+    (record,) = [r for r in ResearchInfoParser().parse(fixture_text(INNER_RESEARCH)).records if r.kind == "tech_item"]
+    assert record.data["name"] == "Atomraketen"
+    assert record.data["enables"] == [{"name": "sdi atomraketen", "level": None, "kind": "defense"}]
+
+
+@pytest.mark.django_db
+def test_text_and_api_give_the_same_tech_tree(member):
+    """Text pages and the game API must not undo each other's values on every paste (2026-12-22)."""
+    submit(fixture_text("api_research_2026-12-10.json"), member)
+    submit(fixture_text("api_buildings_2026-12-10.json"), member)
+    atom = TechItem.objects.get(name="Atomraketen")
+    moon = TechItem.objects.get(name="Mondbergwerk")
+    assert moon.attributes["limit_scope"] == "Planet mit Mond"
+    revisions = (atom.revisions.count(), moon.revisions.count())
+
+    submit(fixture_text(INNER_RESEARCH), member)
+    submit(fixture_text("buildings_innertext_2026-12-22.txt"), member)
+    atom.refresh_from_db()
+    moon.refresh_from_db()
+    # the page says "pro Planet", only the API knows that a moon is needed
+    assert moon.attributes["limit_scope"] == "Planet mit Mond"
+    changes = [r.changes for r in atom.revisions.all()[: atom.revisions.count() - revisions[0]]]
+    assert not any("enables" in c for c in changes), changes
+    changes = [r.changes for r in moon.revisions.all()[: moon.revisions.count() - revisions[1]]]
+    assert not any("attr_limit_scope" in c for c in changes), changes

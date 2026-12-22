@@ -187,7 +187,11 @@ def save_tech_item(record, paste):
     if not skip_costs:
         item.duration = data.get("duration") or item.duration
     item.effects = data.get("effects") or item.effects
-    item.attributes = {**item.attributes, **(data.get("attributes") or {})}
+    attributes = dict(data.get("attributes") or {})
+    if attributes.get("limit_scope") == "Planet" and str(item.attributes.get("limit_scope", "")).startswith("Planet "):
+        # the page says "pro Planet"; only the game API knows "Planet mit Mond"
+        del attributes["limit_scope"]
+    item.attributes = {**item.attributes, **attributes}
     if data.get("source") == "api":
         item.attributes["api_import"] = True  # unofficial interface, shown on the detail page
     else:
