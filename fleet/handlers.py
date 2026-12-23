@@ -254,3 +254,13 @@ def save_shipyard_slots(record, paste):
         )
     total = sum(row[3] or 0 for row in rows)
     return Outcome("updated", f"{len(rows)} Werften, {total} Bauplätze", reverse("member_ships"))
+
+
+@handles("planet_movements")
+def save_planet_movements(record, paste):
+    """Not stored yet: the own flights come from ``/fleet/flights``; foreign fleets have not been
+    seen, and the parser warns when one comes."""
+    data = record.data
+    return Outcome(
+        "skipped", f"Flottenbewegungen gezählt ({data['own']} eigene, {data['foreign']} fremde), nicht gespeichert."
+    )

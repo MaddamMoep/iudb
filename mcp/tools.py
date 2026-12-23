@@ -42,7 +42,8 @@ from scans.queries import scanned_planets, unscanned_planets
 from scans.rating import rate, score_info
 from techtree.costs import government_factors, member_government
 from techtree.graph import plan_for
-from techtree.models import OwnedTech, TechItem
+from techtree.models import MemberPlanet, OwnedTech, PlanetBuilding, TechItem
+from techtree.views import queue_state
 from universe.models import Alliance, AllianceScore, Player, Reservation, SolarSystem
 from universe.reservations import ReservationError, may_change, release, reserve
 
@@ -950,7 +951,8 @@ def alliance_treasury(ctx: Context, args: dict) -> dict:
     "member_buildings",
     "Gebäude der Mitglieder",
     "Gebäude der aktiven Mitglieder wie auf der Seite Gebäude der Mitglieder: Anzahl auf allen Planeten "
-    "zusammen (aus dem Gebäude-JSON der Spiel-API) oder nur vorhanden (aus Textkopien oder von Hand markiert).",
+    "zusammen (aus dem Gebäude-JSON der Spiel-API) oder nur vorhanden (aus Textkopien oder von Hand markiert), "
+    "und, wo das Userscript die Gebäudeliste eines Planeten geschickt hat, die Anzahl je Planet.",
     {
         "building": {"type": "string", "description": "nur dieses Gebäude (Teil des Namens)"},
         "member": {"type": "string", "description": "nur dieses Mitglied (iudb-Name)"},
@@ -971,11 +973,72 @@ def member_buildings(ctx: Context, args: dict) -> dict:
         entry["members"].append(
             {"member": mark.user.username, "count": mark.count, "counted_at": _date(mark.counted_at)}
         )
+    per_planet = PlanetBuilding.objects.filter(
+        planet__user__is_active=True, **_member_filter(args, "planet__user__username")
+    ).select_related("planet__user")
+    if building:
+        per_planet = per_planet.filter(name__icontains=building)
+    for row in per_planet:
+        entry = buildings.setdefault(row.name, {"building": row.name, "category": None, "members": []})
+        entry.setdefault("planets", []).append(
+            {
+                "member": row.planet.user.username,
+                "planet": row.planet.name or None,
+                "coords": row.planet.coords or None,
+                "count": row.count,
+                "active": row.active,
+                "in_progress": row.in_progress,
+                "seen_at": _date(row.planet.buildings_seen_at),
+            }
+        )
     return {
         "url": ctx.base_url(reverse("member_buildings")),
         "buildings": list(buildings.values()),
         "note": "count null: das Gebäude ist vorhanden, die Anzahl aber nicht bekannt.",
     }
+
+
+@tool(
+    "member_constructions",
+    "Bauschleifen der Mitglieder",
+    "Was die Mitglieder auf ihren Planeten bauen (Spiel-API, mit dem Userscript): je Planet Bauplätze, freie "
+    "Plätze, Gebäude im Bau mit Fertigstellung, wartende Gebäude und wann die Schleife endet.",
+    {"member": {"type": "string", "description": "nur dieses Mitglied (iudb-Name)"}},
+)
+def member_constructions(ctx: Context, args: dict) -> dict:
+    _economy_allowed(ctx)
+    now = timezone.now()
+    planets = (
+        MemberPlanet.objects.filter(user__is_active=True, queue_seen_at__isnull=False, **_member_filter(args))
+        .select_related("user")
+        .prefetch_related("constructions")
+    )
+
+    def entry(c):
+        return {
+            "building": c.name,
+            "level": c.level,
+            "starts_at": _date(c.started_at),
+            "completes_at": _date(c.completes_at),
+        }
+
+    rows = []
+    for planet in planets:
+        state = queue_state(planet, now)
+        rows.append(
+            {
+                "member": planet.user.username,
+                "planet": planet.name or None,
+                "coords": planet.coords or None,
+                "slots": planet.slots,
+                "free_slots": state["free"],
+                "building": [entry(c) for c in state["running"]],
+                "waiting": [entry(c) for c in state["waiting"]],
+                "queue_ends_at": _date(state["queue_ends_at"]),
+                "seen_at": _date(planet.queue_seen_at),
+            }
+        )
+    return {"url": ctx.base_url(reverse("member_constructions")), "planets": rows}
 
 
 @tool(

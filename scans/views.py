@@ -19,6 +19,8 @@ from core.models import SiteSettings
 from economy.models import PlanetStatus
 from fleet.models import surveys_by_coords
 from ingest.models import Paste
+from techtree.models import MemberPlanet
+from techtree.views import queue_state
 from universe.models import Reservation, SolarSystem
 
 from .claims import ClaimError, claim, claim_all, extend, may_change, release
@@ -219,8 +221,21 @@ def planet_detail(request, galaxy, system, position):
         .select_related("user")
         .first()
     )
+    # a member's own planet: its buildings and build queue from the game API
+    own = (
+        MemberPlanet.objects.filter(galaxy=galaxy, system=system, position=position, user__is_active=True)
+        .select_related("user")
+        .prefetch_related("buildings__item", "constructions__item")
+        .order_by("-queue_seen_at")
+        .first()
+    )
     context = {
         "planet": planet,
+        "own": own,
+        # what a member builds is economy data, like the page "Bauschleifen"
+        "queue": queue_state(own, timezone.now())
+        if own and own.queue_seen_at and request.user.can_see_economy
+        else None,
         "scans": rows,
         "latest_points": rows[0][2] if rows else None,
         "occupation": occupation,

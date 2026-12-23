@@ -64,6 +64,24 @@
 </div>
 {% endif %}
 
+{% if own %}
+<h4>Gebäude von {{ own.user }}</h4>
+{% if queue %}<p><small>Bauschleife ({{ own.slots|default:"?" }} Plätze, Stand {{ own.queue_seen_at|date:"d.m. H:i" }}):
+  {% for c in queue.running %}{{ c.name }} bis {{ c.completes_at|date:"d.m. H:i" }}{% if not forloop.last %}, {% endif %}{% empty %}nichts im Bau{% endfor %}{% if queue.waiting %}; wartet: {% for c in queue.waiting %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.
+  {% if user.can_see_economy %}<a href="{% url 'member_constructions' %}">Alle Bauschleifen</a>{% endif %}</small></p>{% endif %}
+{% if own.buildings_seen_at %}
+<details>
+  <summary>{{ own.buildings.all|length }} Gebäudearten <small class="muted">Stand {{ own.buildings_seen_at|date:"d.m. H:i" }}</small></summary>
+  <div class="overflow-auto">
+  <table class="compact striped">
+    <thead><tr><th>Gebäude</th><th class="num">fertig</th><th class="num">aktiv</th><th class="num">im Bau</th><th class="num">Stufe</th></tr></thead>
+    <tbody>{% for b in own.buildings.all %}<tr><td>{% if b.item %}<a href="{{ b.item.get_absolute_url }}">{{ b.name }}</a>{% else %}{{ b.name }}{% endif %}</td><td class="num">{{ b.count }}</td><td class="num">{{ b.active }}</td><td class="num">{{ b.in_progress|default:"" }}</td><td class="num">{{ b.level|default:"" }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</details>
+{% endif %}
+{% endif %}
+
 <h4>Geoscans ({{ scans|length }})</h4>
 <div class="overflow-auto">
 <table class="compact striped">

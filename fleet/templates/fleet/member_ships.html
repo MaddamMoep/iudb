@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head">
   <h2>Schiffe der Mitglieder</h2>
-  <nav><a href="{% url 'member_list' %}">Mitglieder</a><a href="{% url 'member_planets' %}">Planeten der Mitglieder</a><a href="{% url 'member_buildings' %}">Gebäude der Mitglieder</a></nav>
+  <nav><a href="{% url 'member_list' %}">Mitglieder</a><a href="{% url 'member_planets' %}">Planeten der Mitglieder</a><a href="{% url 'member_buildings' %}">Gebäude der Mitglieder</a><a href="{% url 'member_constructions' %}">Bauschleifen</a></nav>
 </div>
 <p class="muted"><small>Zahl = Schiffe auf allen bekannten Planeten des Mitglieds zusammen, aus der eingefügten Flottenübersicht (je Planet die neueste). Schiffe im Flug zählen nicht mit. Im Spiel Flotte → Einheiten verwalten kopieren und <a href="{% url 'paste_new' %}">einfügen</a>, für jeden Planeten mit Schiffen.</small></p>
 {% if rows %}

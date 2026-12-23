@@ -361,7 +361,8 @@ Open:
 
 ### More from the game API
 
-- **Status:** idea
+- **Status:** in progress (construction status and buildings per planet done 2026-12-23;
+  planet movements wait for a foreign fleet)
 - **Source:** network requests of the real game, 2026-12-22
 - **Area:** `ingest/parsers/api_player.py`, `techtree` or `economy`, `fleet`
 
@@ -376,6 +377,20 @@ Responses the game loads that iudb does not read yet:
   start, end and costs) with planet id, name and coordinates.
 - `/fleet/planet-movements?planetId=…`: fleets moving towards an own planet, also foreign ones,
   with the warning time of the planet's scanners. Could warn the alliance of incoming fleets.
+
+Done 2026-12-23 (responses captured in the game, nothing sent): the userscript (1.3.0) forwards
+all three. `/planet/construction-status` → page "Bauschleifen der Mitglieder" (slots, running and
+waiting buildings, when slots free up), the planet page and the MCP tool `member_constructions`.
+`/planet-buildings` → buildings per planet on "Gebäude der Mitglieder", the planet page and
+`member_buildings`; the response names its planet only in the URL, so the endpoint stores it
+wrapped with the URL. `/fleet/planet-movements` is only counted: the sample had only own flights.
+
+Open:
+
+- Ships in the construction status: the list was empty; stored raw with a warning until a
+  sample shows its format.
+- Foreign fleets in `/fleet/planet-movements`: a warning names their fields when one comes;
+  then decide on a warning for the alliance.
 
 ### New fields from the game update of 2026-12-22
 

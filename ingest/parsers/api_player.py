@@ -12,6 +12,11 @@ the userscript or copied from the browser's developer tools (as of 2026-12-21):
   transport or ship transfer report and one ``geo_scan`` per geological survey report (the same
   values as the text report "Geologischer Sondierungsbericht"). Other reports (returns,
   colonization) are skipped. Private messages have another path and are never read.
+- ``/planet/construction-status``: the build queues of all own planets -> ``construction_status``
+- ``/planet-buildings?planetId=…``: every building of one planet -> ``planet_buildings``; the
+  planet is only in the URL, so the userscript endpoint wraps the response with it (``unwrap``)
+- ``/fleet/planet-movements?planetId=…``: fleets moving to or from one planet ->
+  ``planet_movements`` (counted only; foreign fleets are not known yet)
 
 The records have the same shape as those of the text parsers (``planet_status``,
 ``fleet_overview``, ``transport_report``, ``ship_transfer_report``), so the same handlers store
@@ -23,6 +28,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
+from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
@@ -489,4 +495,195 @@ class ApiFleetReportsParser(Parser):
                 result.records.append(record)
             else:
                 result.warnings.append(warning)
+        return result
+
+
+# --------------------------------------------------------------------------- buildings per planet
+
+# Some responses do not name their planet; only the URL has it (``/planet-buildings?planetId=27``).
+# The userscript endpoint stores them wrapped with the path and query, the response kept as text:
+# {"iudb_capture": {"url": "/planet-buildings?planetId=27"}, "response": "<the response>"}.
+CAPTURE_KEY = "iudb_capture"
+
+
+def unwrap(text: str) -> tuple[dict | None, str]:
+    """(response as JSON object, captured URL) of a wrapped response; a plain one has no URL."""
+    data = load(text)
+    if data is None or not isinstance(data.get(CAPTURE_KEY), dict) or not isinstance(data.get("response"), str):
+        return data, ""
+    return load(data["response"]), str(data[CAPTURE_KEY].get("url") or "")
+
+
+def _query_int(url: str, name: str) -> int | None:
+    values = parse_qs(urlsplit(url).query).get(name) or [""]
+    return int(values[0]) if values[0].isdigit() else None
+
+
+def _resources(values) -> dict[str, int]:
+    """Resource amounts by German name, zeros left out."""
+    if not isinstance(values, dict):
+        return {}
+    return {RESOURCE_NAMES[k]: _int(v) for k, v in values.items() if k in RESOURCE_NAMES and _int(v)}
+
+
+@register
+class ApiConstructionStatusParser(Parser):
+    """The build queues of all own planets (``/planet/construction-status``, loaded with the
+    home world overview): per planet its id, name, coordinates, build slots and the buildings in
+    construction with start, end and the refund on cancelling."""
+
+    key = "api_construction_status"
+    label = "Bauschleifen (JSON aus der Spiel-API, inoffiziell)"
+    version = 1
+
+    def recognize(self, text: str) -> float:
+        data = load(text)
+        if data is None or not isinstance(data.get("planets"), list) or not isinstance(data.get("totals"), dict):
+            return 0.0
+        return 0.99 if "shipsBuilding" in data["totals"] else 0.0
+
+    def parse(self, text: str) -> ParseResult:
+        result = ParseResult(warnings=[UNOFFICIAL])
+        data = load(text) or {}
+        planets = []
+        for planet in _dicts(data.get("planets")):
+            game_id = _int(planet.get("planetId"))
+            if game_id is None:
+                continue
+            buildings = []
+            for entry in _dicts(planet.get("buildings")):
+                if not isinstance(entry.get("buildingId"), str) or not entry["buildingId"]:
+                    continue
+                buildings.append(
+                    {
+                        "game_id": entry["buildingId"],
+                        "name": str(entry.get("name") or _provisional_name(entry["buildingId"]))[:150],
+                        "level": _int(entry.get("level")),
+                        "started_at": _moment(entry.get("startedAt")),
+                        "completes_at": _moment(entry.get("completesAt")),
+                        "cancellable": entry.get("cancellable") is True,
+                        "refund": _resources(entry.get("refund")),
+                    }
+                )
+            ships = _dicts(planet.get("ships"))
+            if ships:
+                result.warnings.append(
+                    f"{len(ships)} Schiffe in der Bauschleife von {planet.get('name') or game_id}: "
+                    "das Format ist noch unbekannt, sie werden nur roh gespeichert."
+                )
+            planets.append(
+                {
+                    "game_id": game_id,
+                    "name": str(planet.get("name") or "")[:100],
+                    "coords": _coords(planet.get("coordinates")),
+                    "slots": _int(planet.get("maxConstructionSlots")),
+                    "buildings": buildings,
+                    "ships": ships,
+                }
+            )
+        if planets:
+            count = sum(len(p["buildings"]) for p in planets)
+            label = f"Bauschleifen ({len(planets)} Planeten, {count} Gebäude im Bau)"
+            result.records.append(ParsedRecord(kind="construction_status", label=label, data={"planets": planets}))
+        return result
+
+
+@register
+class ApiPlanetBuildingsParser(Parser):
+    """Every building of one planet (``/planet-buildings?planetId=…``, loaded with the buildings
+    page), one entry per built unit. Counted per building: finished, active, in construction and
+    the highest level. The response does not name the planet, so it is only stored when the
+    userscript sent it with its URL (``unwrap``)."""
+
+    key = "api_planet_buildings"
+    label = "Gebäude eines Planeten (JSON aus der Spiel-API, inoffiziell)"
+    version = 1
+
+    def recognize(self, text: str) -> float:
+        data, _ = unwrap(text)
+        if data is None:
+            return 0.0
+        buildings = _dicts(data.get("buildings"))
+        return 0.99 if buildings and "building_id" in buildings[0] and "completes_at" in buildings[0] else 0.0
+
+    def parse(self, text: str) -> ParseResult:
+        result = ParseResult(warnings=[UNOFFICIAL])
+        data, url = unwrap(text)
+        data = data or {}
+        planet_id = _query_int(url, "planetId")
+        if planet_id is None:
+            result.warnings.append(
+                "Diese Antwort nennt ihren Planeten nicht; nur das Userscript schickt ihn mit "
+                "(planetId in der Adresse)."
+            )
+            return result
+        counted: dict[str, dict] = {}
+        for entry in _dicts(data.get("buildings")):
+            game_id = entry.get("building_id")
+            if not isinstance(game_id, str) or not game_id:
+                continue
+            row = counted.setdefault(
+                game_id,
+                {
+                    "game_id": game_id,
+                    "name": str(entry.get("building_name") or _provisional_name(game_id))[:150],
+                    "count": 0,
+                    "active": 0,
+                    "in_progress": 0,
+                    "level": None,
+                },
+            )
+            if entry.get("completed") is True:
+                row["count"] += 1
+                if entry.get("is_active") is True:
+                    row["active"] += 1
+            else:
+                row["in_progress"] += 1
+            level = _int(entry.get("level"))
+            if level is not None and (row["level"] is None or level > row["level"]):
+                row["level"] = level
+        buildings = sorted(counted.values(), key=lambda row: row["name"].lower())
+        record = {"planet_game_id": planet_id, "slots": _int(data.get("maxConstructionSlots")), "buildings": buildings}
+        total = sum(row["count"] for row in buildings)
+        label = f"Gebäude auf Planet {planet_id} ({total} Gebäude, {len(buildings)} Arten)"
+        result.records.append(ParsedRecord(kind="planet_buildings", label=label, data=record))
+        return result
+
+
+@register
+class ApiPlanetMovementsParser(Parser):
+    """Fleets moving to or from one own planet (``/fleet/planet-movements?planetId=…``, loaded
+    with the fleet page), with the planet's warning time. Own flights are in ``/fleet/flights``
+    already; foreign fleets have not been seen yet (2026-12-23), so nothing is stored. A foreign
+    movement adds a warning, so its format becomes known."""
+
+    key = "api_planet_movements"
+    label = "Flottenbewegungen eines Planeten (JSON aus der Spiel-API, inoffiziell)"
+    version = 1
+
+    def recognize(self, text: str) -> float:
+        data, _ = unwrap(text)
+        if data is None or not isinstance(data.get("movements"), list):
+            return 0.0
+        return 0.99 if "warningMinutes" in data else 0.0
+
+    def parse(self, text: str) -> ParseResult:
+        result = ParseResult(warnings=[UNOFFICIAL])
+        data, _ = unwrap(text)
+        movements = _dicts((data or {}).get("movements"))
+        foreign = [m for m in movements if m.get("own") is not True]
+        if foreign:
+            keys = sorted({key for m in foreign for key in m})
+            result.warnings.append(
+                f"{len(foreign)} fremde Flottenbewegungen zu {data.get('coordinate') or '?'}: noch nicht ausgewertet "
+                f"(Felder: {', '.join(keys)})."
+            )
+        record = {
+            "coords": _coords((data or {}).get("coordinate")),
+            "own": len(movements) - len(foreign),
+            "foreign": len(foreign),
+            "warning_minutes": _int((data or {}).get("warningMinutes")),
+        }
+        label = f"Flottenbewegungen ({len(movements)}, davon {len(foreign)} fremde)"
+        result.records.append(ParsedRecord(kind="planet_movements", label=label, data=record))
         return result
