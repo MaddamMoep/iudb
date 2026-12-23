@@ -34,6 +34,8 @@ SYSTEM = "galaxy_system_2026-12-09.txt"
 TYPES = "galaxy_system_types_2026-12-09.txt"
 OWN = "galaxy_system_own_2026-12-10.txt"
 COMPACT = "galaxy_system_compact_2026-12-11.txt"
+NO_HEADING = "galaxy_system_no_heading_2026-12-12.txt"
+NO_HEADING_COMPACT = "galaxy_system_no_heading_compact_2026-12-22.txt"
 GATE = "galaxy_stargate_2026-12-09.txt"
 NEBULA = "galaxy_system_nebula_2026-12-15.txt"
 PLAYERS = "highscore_players_2026-12-09.txt"
@@ -196,6 +198,39 @@ def test_solar_system_parser_compact_cells():
     assert data["planets"][9]["planet_type"] == "Gravitative Anomalie"
     assert all(not p["owner"] for p in data["planets"] if p["position"] != 7)
     assert not record.warnings
+
+
+def test_solar_system_copied_without_heading():
+    """Copies that start below "Sonnensystem 3-86": at "Zentralstern" or only at "System 3-41"."""
+    key, result = parse(NO_HEADING)
+    assert key == "galaxy_system"
+    (record,) = result.records
+    data = record.data
+    assert (data["galaxy"], data["system"], data["center"], data["position_count"]) == (3, 86, "STELLARES SYSTEM", 10)
+    assert [(p["position"], p["owner"], p["alliance_rank"], p["points"]) for p in data["planets"] if p["owner"]] == [
+        (8, "SpielerD", "hc", 1389)
+    ]
+    assert not record.warnings
+
+    key, result = parse(NO_HEADING_COMPACT)
+    assert key == "galaxy_system"
+    (record,) = result.records
+    data = record.data
+    assert (data["galaxy"], data["system"], data["center"]) == (3, 41, "")  # no central object in the copy
+    assert len(data["planets"]) == 10 and data["planets"][9]["planet_type"] == "Gasriese"
+    assert [(p["position"], p["owner"], p["alliance_tag"], p["points"]) for p in data["planets"] if p["owner"]] == [
+        (9, "SpielerC", "AllyC", 3007)
+    ]
+    assert not record.warnings
+
+
+def test_solar_system_without_heading_keeps_known_center(member):
+    SolarSystem.objects.create(galaxy=3, system=41, center="STELLARES SYSTEM")
+    submit(fixture_text(NO_HEADING_COMPACT), member)
+    solar = SolarSystem.objects.get(galaxy=3, system=41)
+    assert solar.center == "STELLARES SYSTEM" and solar.scanned_at is not None
+    home = Occupation.objects.get(planet__galaxy=3, planet__system=41, planet__position=9)
+    assert (home.owner.name, home.points) == ("SpielerC", 3007)
 
 
 def test_solar_system_compact_cells_stores_owner(member):
