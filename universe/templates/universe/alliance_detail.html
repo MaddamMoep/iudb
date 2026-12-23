@@ -41,4 +41,15 @@
   </tbody>
 </table>
 </div>
+
+{% if scores %}
+<h4>Punkteverlauf</h4>
+{% if spark %}<svg class="spark" viewBox="0 0 240 40" preserveAspectRatio="none" role="img" aria-label="Punkteverlauf"><polyline points="{{ spark }}"/></svg>{% endif %}
+<div class="overflow-auto">
+<table class="compact">
+  <thead><tr><th>Stand</th><th class="num">Rang</th><th class="num">Mitglieder</th><th class="num">Punkte</th><th class="num">Ø Punkte</th></tr></thead>
+  <tbody>{% for s in scores reversed %}<tr><td>{{ s.recorded_at|date:"d.m.Y H:i" }}</td><td class="num">{{ s.rank|default:"" }} {{ s.rank_change|rank_change }}</td><td class="num">{{ s.member_count|default:"" }}</td><td class="num">{{ s.points|de_number }}</td><td class="num">{{ s.avg_points|de_number }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% endif %}
 {% endblock %}

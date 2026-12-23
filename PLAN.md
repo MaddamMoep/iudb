@@ -551,6 +551,11 @@ A page per war, from the diplomacy status "Krieg" (stored with its start date) t
 - **With combat reports:** battles, raids and losses per side, per member and per day; loot
   balance; who fought most.
 
+Done 2026-12-23, groundwork: alliance score history (`AllianceScore`, one entry per pasted
+total ranking, kept like the player scores) with a "Punkteverlauf" on the alliance page; older
+rankings fill it with `reparse --parser highscore` and `--parser api_ranking`. No alliance was at
+war in production yet (17 neutral, 3 NAP), so the war page waits for a real war.
+
 Open: whether a war ends in the game or only the status changes (then the end is the first
 paste without "Krieg"); whether several alliances fight together.
 
@@ -644,8 +649,8 @@ Open:
   the Claude apps and ChatGPT still to try.
 - Tokens have no scopes: one token serves the userscript and MCP. Add scopes if members want a
   read-only token.
-- More tools on demand: solar system view, transfer rankings, alliance treasury, members'
-  buildings.
+- More tools on demand. Done 2026-12-23: `solar_system`, `transfer_ranking`,
+  `alliance_treasury`, `member_buildings`, and `get_alliance` with the score history.
 - Which questions members actually ask; adjust tool descriptions if the assistant picks the
   wrong tool.
 

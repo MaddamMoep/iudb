@@ -145,6 +145,25 @@ class PlayerScore(models.Model):
         return f"{self.player} {self.category} {self.recorded_at:%d.%m.%Y}"
 
 
+class AllianceScore(models.Model):
+    """Total points of an alliance at the time a ranking was pasted (history)."""
+
+    alliance = models.ForeignKey(Alliance, on_delete=models.CASCADE, related_name="scores")
+    recorded_at = models.DateTimeField()
+    points = models.PositiveIntegerField(null=True)
+    avg_points = models.PositiveIntegerField(null=True)
+    member_count = models.PositiveIntegerField(null=True)
+    rank = models.PositiveIntegerField(null=True)
+    rank_change = models.SmallIntegerField(null=True)  # places gained since the previous ranking
+
+    class Meta:
+        ordering = ["-recorded_at"]
+        constraints = [models.UniqueConstraint(fields=["alliance", "recorded_at"], name="alliancescore_unique")]
+
+    def __str__(self):
+        return f"[{self.alliance.tag}] {self.recorded_at:%d.%m.%Y}"
+
+
 class Galaxy(models.Model):
     """A galaxy as listed by the game (only from the API so far)."""
 

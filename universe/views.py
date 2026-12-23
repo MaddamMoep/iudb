@@ -21,7 +21,17 @@ from scans.queries import scannable_types
 from scans.rating import rate
 
 from .forms import PLAYER_SORTS, AllianceStatusForm, PlayerFilterForm, ReservationForm
-from .models import Alliance, Galaxy, Occupation, PlanetEvent, Player, PlayerScore, Reservation, SolarSystem
+from .models import (
+    Alliance,
+    AllianceScore,
+    Galaxy,
+    Occupation,
+    PlanetEvent,
+    Player,
+    PlayerScore,
+    Reservation,
+    SolarSystem,
+)
 from .reservations import ReservationError, may_change, release, reserve
 
 
@@ -438,8 +448,11 @@ def alliance_detail(request, pk):
         )
         .order_by("-points", "name")
     )
+    scores = list(AllianceScore.objects.filter(alliance=alliance).order_by("recorded_at"))[-30:]
     context = {
         "ally": alliance,  # "alliance" is taken by the site settings context processor
+        "scores": scores,
+        "spark": _sparkline([s.points for s in scores if s.points is not None]),
         "dip": alliance.status_for(site.alliance_tag),
         "players": players,
         "form": AllianceStatusForm(instance=alliance),

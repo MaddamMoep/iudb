@@ -14,6 +14,7 @@ from ingest.services import process, submit
 from scans.models import Planet
 from universe.models import (
     Alliance,
+    AllianceScore,
     Galaxy,
     Occupation,
     PlanetEvent,
@@ -357,6 +358,29 @@ def test_rankings_update_players_and_alliances(member):
     own = Alliance.objects.get(tag="TAG")
     assert (own.name, own.member_count, own.points, own.rank) == ("Testallianz", 14, 20534, 2)
     assert Alliance.objects.count() == 15
+
+
+def test_alliance_ranking_keeps_a_score_history(member, member_client):
+    result = submit(fixture_text(ALLIANCES), member)
+    assert AllianceScore.objects.count() == 15
+    own = Alliance.objects.get(tag="TAG")
+    score = own.scores.get()
+    assert (score.points, score.avg_points, score.member_count, score.rank) == (20534, 1467, 14, 2)
+
+    process(result.paste)  # reparse adds nothing
+    assert AllianceScore.objects.count() == 15
+
+    text = fixture_text(ALLIANCES).replace("20.534", "19.000").replace("20534", "19000")
+    older = Paste.objects.create(raw_text=text, submitted_by=member)
+    Paste.objects.filter(pk=older.pk).update(submitted_at=timezone.now() - timedelta(days=3))
+    older.refresh_from_db()
+    process(older)  # an older ranking, re-parsed, fills the history
+    assert own.scores.count() == 2
+    own.refresh_from_db()
+    assert own.points == 20534  # the newer ranking stays current
+
+    page = member_client.get(own.get_absolute_url()).content.decode()
+    assert "Punkteverlauf" in page and "polyline" in page
 
 
 def test_ranking_removes_player_created_from_self_marker(member):

@@ -19,7 +19,7 @@ from economy.models import PlanetStatus
 from ingest.models import COMPRESS_MIN_BYTES, Paste, text_hash
 from ingest.services import process, submit
 from tests.helpers import fixture_text
-from universe.models import Player, PlayerScore
+from universe.models import Alliance, AllianceScore, Player, PlayerScore
 
 RESEARCH = "api_research_2026-12-10.json"
 migration = importlib.import_module("ingest.migrations.0002_paste_text_zlib")
@@ -179,6 +179,20 @@ def test_cleanup_thins_old_scores_to_one_per_day(settings):
     assert PlayerScore.objects.filter(category="research").count() == 1
     assert PlayerScore.objects.filter(recorded_at__gte=recent).count() == 2
     assert "0 gelöscht" in _run("cleanup", "--only", "scores")  # idempotent
+
+
+@pytest.mark.django_db
+def test_cleanup_thins_old_alliance_scores_to_one_per_day(settings):
+    settings.IUDB_SCORE_FULL_DAYS = 30
+    alliance = Alliance.objects.create(tag="AllyB")
+    now = timezone.now()
+    old_day = timezone.localtime(now - timedelta(days=40)).replace(hour=10, minute=0, second=0, microsecond=0)
+    for hours, points in ((0, 100), (5, 120)):
+        AllianceScore.objects.create(alliance=alliance, recorded_at=old_day + timedelta(hours=hours), points=points)
+    AllianceScore.objects.create(alliance=alliance, recorded_at=now - timedelta(days=1), points=200)
+
+    assert "1 gelöscht" in _run("cleanup", "--only", "scores")
+    assert sorted(alliance.scores.values_list("points", flat=True)) == [120, 200]
 
 
 @pytest.mark.django_db

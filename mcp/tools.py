@@ -15,26 +15,35 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from django.conf import settings
-from django.db.models import Prefetch, Q
+from django.db.models import Count, Max, Prefetch, Q, Sum
 from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Absence, AuditEvent
 from core.models import SiteSettings
-from economy.models import CREDIT_DETAILS, NEARLY_FULL, PLAYER_WIDE, PlanetStatus, player_amounts
-from fleet.models import FleetSnapshot, Flight, ShipOrder, Yard
+from economy.models import (
+    CREDIT_DETAILS,
+    NEARLY_FULL,
+    PLAYER_WIDE,
+    PlanetStatus,
+    TreasurySnapshot,
+    TreasuryTransaction,
+    player_amounts,
+)
+from fleet.models import FleetSnapshot, Flight, ShipOrder, Yard, surveys_by_coords
 from ingest.parsers.util import format_coords, parse_coords
 from ingest.services import submit
 from logistics.booking import BookingError, book_claim, book_delivery
 from logistics.models import Offer, OfferClaim, OfferLine, Order, OrderLine
+from logistics.views import TRANSFER_PERIODS, period_start, transfer_rankings
 from scans.filters import SORTS, ScanFilterForm, UnscannedFilterForm
-from scans.models import Planet
+from scans.models import Planet, ScanClaim
 from scans.queries import scanned_planets, unscanned_planets
 from scans.rating import rate, score_info
 from techtree.costs import government_factors, member_government
 from techtree.graph import plan_for
 from techtree.models import OwnedTech, TechItem
-from universe.models import Alliance, Player, Reservation
+from universe.models import Alliance, AllianceScore, Player, Reservation, SolarSystem
 from universe.reservations import ReservationError, may_change, release, reserve
 
 MAX_LIMIT = 50
@@ -386,7 +395,8 @@ def find_player(ctx: Context, args: dict) -> dict:
 @tool(
     "get_alliance",
     "Allianz",
-    "Allianz nach Tag: Diplomatiestatus, Punkte, Rang und Mitglieder mit Punkten und Planetenzahl.",
+    "Allianz nach Tag: Diplomatiestatus, Punkte, Rang, Mitglieder mit Punkten und Planetenzahl und der "
+    "Punkteverlauf aus den eingefügten Ranglisten (neueste zuerst).",
     {"tag": {"type": "string", "description": "Allianz-Tag, z. B. ABC"}},
     required=("tag",),
 )
@@ -396,6 +406,7 @@ def get_alliance(ctx: Context, args: dict) -> dict:
     if alliance is None:
         raise ToolError(f"Keine Allianz „{tag}“ bekannt.")
     members = alliance.players.order_by("-points", "name")
+    scores = AllianceScore.objects.filter(alliance=alliance).order_by("-recorded_at")[:20]
     return {
         "tag": alliance.tag,
         "name": alliance.name or None,
@@ -415,6 +426,90 @@ def get_alliance(ctx: Context, args: dict) -> dict:
             }
             for p in members
         ],
+        "score_history": [
+            {
+                "recorded_at": _date(score.recorded_at),
+                "points": score.points,
+                "avg_points": score.avg_points,
+                "member_count": score.member_count,
+                "rank": score.rank,
+                "rank_change": score.rank_change,
+            }
+            for score in scores
+        ],
+    }
+
+
+@tool(
+    "solar_system",
+    "Sonnensystem",
+    "Ein Sonnensystem wie die Systemansicht: Zentralobjekt, Besonderheit, Stand der Systemansicht und jede "
+    "Position mit Planetentyp, Besitzer, Allianz und Diplomatie, Reservierung, Übernahme für eine Sondierung, "
+    "laufenden Sondierungsflügen und dem neuesten Geoscan (Bewertung, Punkte, Lebensbedingungen, Dichten).",
+    {
+        "galaxy": {"type": "integer", "description": "Galaxie"},
+        "system": {"type": "integer", "description": "System"},
+    },
+    required=("galaxy", "system"),
+)
+def solar_system(ctx: Context, args: dict) -> dict:
+    galaxy, system = args.get("galaxy"), args.get("system")
+    if not isinstance(galaxy, int) or not isinstance(system, int) or galaxy < 1 or system < 1:
+        raise ToolError("galaxy und system als positive ganze Zahlen angeben.")
+    solar = SolarSystem.objects.filter(galaxy=galaxy, system=system).first()
+    planets = {
+        p.position: p
+        for p in Planet.objects.filter(galaxy=galaxy, system=system)
+        .select_related("occupation__owner__alliance", "latest_geoscan__submitted_by")
+        .prefetch_related(
+            Prefetch(
+                "reservations",
+                queryset=Reservation.objects.active().select_related("user"),
+                to_attr="active_reservations",
+            ),
+            Prefetch(
+                "scan_claims", queryset=ScanClaim.objects.active().select_related("user"), to_attr="active_claims"
+            ),
+        )
+    }
+    if solar is None and not planets:
+        raise ToolError(f"Zum System {galaxy}:{system} hat iudb keine Daten.")
+    count = max([(solar.position_count or 0) if solar else 0, *planets])
+    surveys = surveys_by_coords((galaxy, system, position) for position in range(1, count + 1))
+    positions = []
+    for position in range(1, count + 1):
+        planet = planets.get(position)
+        flights = surveys.get((galaxy, system, position), [])
+        if planet is None:
+            positions.append({"coords": format_coords(galaxy, system, position), "known": False})
+            continue
+        occupation = getattr(planet, "occupation", None)
+        owner = occupation.owner if occupation else None
+        scan = planet.latest_geoscan
+        positions.append(
+            {
+                "coords": planet.coords,
+                "url": ctx.base_url(planet.get_absolute_url()),
+                "planet_type": planet.planet_type or None,
+                "owner": _owner(occupation),
+                "planet_name": occupation.planet_name if occupation and occupation.planet_name else None,
+                "diplomacy": _status(owner.alliance, ctx.site) if owner else None,
+                "reserved": _reservation(planet),
+                "claimed_by": _scan_claim(planet),
+                "surveys_on_the_way": [
+                    {"member": f.user.username if f.user else None, "arrives_at": _date(f.arrival_at)} for f in flights
+                ],
+                "geoscan": _scan(scan, ctx.site) if scan else None,
+            }
+        )
+    return {
+        "system": f"{galaxy}:{system}",
+        "url": ctx.base_url(reverse("system_detail", args=[galaxy, system])),
+        "center": (solar.center or None) if solar else None,
+        "feature": (solar.feature or None) if solar else None,
+        "stargate": bool(solar and solar.kind == "stargate"),
+        "scanned_at": _date(solar.scanned_at) if solar else None,
+        "positions": positions,
     }
 
 
@@ -732,6 +827,155 @@ def member_ships(ctx: Context, args: dict) -> dict:
 
 
 # --- tech tree ---------------------------------------------------------------------------------
+
+
+def _money(value):
+    return None if value is None else float(value)
+
+
+@tool(
+    "transfer_ranking",
+    "Transfer-Ranking",
+    "Ranking der Transporte zwischen Mitgliedern wie auf der Seite Transfers: wer am meisten geliefert und "
+    "erhalten hat und die Bilanz (geliefert minus erhalten), jeweils mit Punkten (Mengen mal Rohstoff-Faktor aus "
+    "den Einstellungen) und Mengen je Rohstoff. Übergebene Schiffe für Bestellungen oder Angebote und "
+    "Buchungen der Allianzkasse zählen mit; Transporte zwischen eigenen Planeten nicht.",
+    {
+        "period": {
+            "type": "string",
+            "enum": [key for key, _ in TRANSFER_PERIODS],
+            "description": "Zeitraum in Tagen oder all, Standard 30",
+        },
+        "member": {"type": "string", "description": "nur diesen Spieler (Spielname)"},
+        "limit": SCAN_FILTERS["limit"],
+    },
+)
+def transfer_ranking(ctx: Context, args: dict) -> dict:
+    _economy_allowed(ctx)
+    period = str(args.get("period") or "30")
+    if period not in dict(TRANSFER_PERIODS):
+        raise ToolError("period: 7, 30, 90 oder all angeben.")
+    limit = _limit(args)
+    member = str(args.get("member") or "").strip().lower()
+    result = {
+        "period": dict(TRANSFER_PERIODS)[period],
+        "url": ctx.base_url(reverse("transfer_list") + f"?period={period}"),
+    }
+    for key, (columns, rows) in transfer_rankings(period_start(period), ctx.site).items():
+        entries = []
+        for rank, (name, values, points, ship_points, ships, treasury_points) in enumerate(rows, start=1):
+            if member and name.lower() != member:
+                continue
+            entries.append(
+                {
+                    "rank": rank,
+                    "player": name,
+                    "points": points,
+                    "amounts": {column: _round(value) for column, value in zip(columns, values, strict=True) if value},
+                    "ship_points": ship_points or None,
+                    "ships": [{"ship": ship, "count": count} for count, ship in ships] or None,
+                    "treasury_points": treasury_points or None,
+                }
+            )
+        result[key] = entries[:limit]
+    result["weights"] = {name: factor for name, factor in ctx.site.transfer_weight_list()}
+    return result
+
+
+@tool(
+    "alliance_treasury",
+    "Allianzkasse",
+    "Allianzkasse: Kassenstand und Steuereinstellungen (Stand der zuletzt eingefügten Kassenseite), Ein- und "
+    "Auszahlungen je Mitglied aus dem Kassenbuch und die letzten Buchungen.",
+    {
+        "member": {"type": "string", "description": "nur dieses Mitglied (Spielname)"},
+        "limit": SCAN_FILTERS["limit"],
+    },
+)
+def alliance_treasury(ctx: Context, args: dict) -> dict:
+    _economy_allowed(ctx)
+    limit = _limit(args)
+    member = _member_filter(args, "member_name")
+    latest = TreasurySnapshot.objects.first()
+    totals = (
+        TreasuryTransaction.objects.filter(**member)
+        .values("member_name")
+        .annotate(
+            deposits=Sum("amount", filter=Q(amount__gt=0)),
+            withdrawals=Sum("amount", filter=Q(amount__lt=0)),
+            total=Sum("amount"),
+            count=Count("pk"),
+            last=Max("booked_at"),
+        )
+        .order_by("-total", "member_name")
+    )
+    bookings = TreasuryTransaction.objects.filter(**member)[:limit]
+    return {
+        "url": ctx.base_url(reverse("treasury")),
+        "balance": _money(latest.balance) if latest else None,
+        "seen_at": _date(latest.seen_at) if latest else None,
+        "tax": {
+            "model": latest.tax_model or None,
+            "rate": latest.tax_rate,
+            "interval": latest.tax_interval or None,
+            "next_settlement": _date(latest.next_settlement),
+        }
+        if latest
+        else None,
+        "members": [
+            {
+                "member": row["member_name"] or None,
+                "deposits": _money(row["deposits"]) or 0,
+                "withdrawals": -(_money(row["withdrawals"]) or 0),
+                "total": _money(row["total"]),
+                "bookings": row["count"],
+                "last": _date(row["last"]),
+            }
+            for row in totals
+        ],
+        "recent_bookings": [
+            {
+                "booked_at": _date(b.booked_at),
+                "kind": b.kind,
+                "member": b.member_name or None,
+                "amount": _money(b.amount),
+                "balance_after": _money(b.balance),
+            }
+            for b in bookings
+        ],
+    }
+
+
+@tool(
+    "member_buildings",
+    "Gebäude der Mitglieder",
+    "Gebäude der aktiven Mitglieder wie auf der Seite Gebäude der Mitglieder: Anzahl auf allen Planeten "
+    "zusammen (aus dem Gebäude-JSON der Spiel-API) oder nur vorhanden (aus Textkopien oder von Hand markiert).",
+    {
+        "building": {"type": "string", "description": "nur dieses Gebäude (Teil des Namens)"},
+        "member": {"type": "string", "description": "nur dieses Mitglied (iudb-Name)"},
+    },
+)
+def member_buildings(ctx: Context, args: dict) -> dict:
+    marks = OwnedTech.objects.filter(
+        item__kind=TechItem.Kind.BUILDING, user__is_active=True, **_member_filter(args)
+    ).select_related("item", "user")
+    building = str(args.get("building") or "").strip()
+    if building:
+        marks = marks.filter(item__name__icontains=building)
+    buildings: dict[str, dict] = {}
+    for mark in marks.order_by("item__name", "user__username"):
+        entry = buildings.setdefault(
+            mark.item.name, {"building": mark.item.name, "category": mark.item.category or None, "members": []}
+        )
+        entry["members"].append(
+            {"member": mark.user.username, "count": mark.count, "counted_at": _date(mark.counted_at)}
+        )
+    return {
+        "url": ctx.base_url(reverse("member_buildings")),
+        "buildings": list(buildings.values()),
+        "note": "count null: das Gebäude ist vorhanden, die Anzahl aber nicht bekannt.",
+    }
 
 
 @tool(

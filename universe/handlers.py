@@ -13,7 +13,17 @@ from accounts.models import AuditEvent
 from ingest.handlers import Outcome, handles
 from scans.models import Planet
 
-from .models import Alliance, Galaxy, Occupation, PlanetEvent, Player, PlayerScore, Reservation, SolarSystem
+from .models import (
+    Alliance,
+    AllianceScore,
+    Galaxy,
+    Occupation,
+    PlanetEvent,
+    Player,
+    PlayerScore,
+    Reservation,
+    SolarSystem,
+)
 
 
 def _newer(stored, when) -> bool:
@@ -300,6 +310,17 @@ def save_alliance_ranking(record, paste):
     count = 0
     for entry in data["alliances"]:
         alliance = Alliance.by_tag(entry["tag"], entry["name"])
+        AllianceScore.objects.get_or_create(
+            alliance=alliance,
+            recorded_at=when,
+            defaults={
+                "points": entry["points"],
+                "avg_points": entry["avg_points"],
+                "member_count": entry["members"],
+                "rank": entry["rank"],
+                "rank_change": entry.get("rank_change"),
+            },
+        )
         if _newer(alliance.ranking_updated_at, when):
             continue
         alliance.member_count = entry["members"]
