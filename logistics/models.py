@@ -480,3 +480,57 @@ class TransferShip(models.Model):
 
     def __str__(self):
         return f"{self.count} {self.ship_name}"
+
+
+class ShipValue(models.Model):
+    """How a ship type counts in the transfer ranking, set by admins on "Schiffe im Ranking".
+
+    Without a row a ship counts with its build costs from the tech tree. The values change the
+    ranking only, never the tech tree."""
+
+    class Mode(models.TextChoices):
+        STANDARD = "standard", "Standard (Techtree)"
+        CUSTOM = "custom", "eigene Werte"
+        EXCLUDED = "excluded", "zählt nicht"
+
+    ship = models.OneToOneField(
+        "techtree.TechItem",
+        on_delete=models.CASCADE,
+        related_name="ranking_value",
+        limit_choices_to={"kind": "ship"},
+        verbose_name="Schiff",
+    )
+    mode = models.CharField("Wertung", max_length=10, choices=Mode.choices, default=Mode.STANDARD)
+    changed_at = models.DateTimeField("geändert", auto_now=True)
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="geändert von",
+    )
+
+    class Meta:
+        verbose_name = "Schiffswert im Ranking"
+        verbose_name_plural = "Schiffswerte im Ranking"
+
+    def __str__(self):
+        return f"{self.ship}: {self.get_mode_display()}"
+
+
+class ShipValueCost(models.Model):
+    """A value per resource that replaces the ship's build cost of that resource in the ranking."""
+
+    value = models.ForeignKey(ShipValue, on_delete=models.CASCADE, related_name="costs")
+    resource = models.ForeignKey("techtree.Resource", on_delete=models.PROTECT, related_name="+")
+    amount = models.PositiveBigIntegerField("Wert")
+
+    class Meta:
+        verbose_name = "Schiffswert je Ressource"
+        verbose_name_plural = "Schiffswerte je Ressource"
+        ordering = ["resource__order"]
+        constraints = [models.UniqueConstraint(fields=["value", "resource"], name="shipvaluecost_unique")]
+
+    def __str__(self):
+        return f"{self.value.ship}: {self.amount} {self.resource}"

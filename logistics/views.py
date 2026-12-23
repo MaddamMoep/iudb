@@ -10,15 +10,28 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.models import AuditEvent
-from accounts.permissions import economy_required, submit_required
+from accounts.permissions import admin_required, economy_required, submit_required
 from core.models import SiteSettings
 from ingest.parsers.util import parse_coords
-from techtree.models import Cost, Resource
+from techtree.models import Resource, TechItem
 
 from .booking import BookingError, book_claim, book_delivery, form_messages
 from .forms import ClaimForm, DeliveryForm, OfferFilterForm, OfferForm, OrderFilterForm, OrderForm
 from .handlers import book_on_order, is_own, line_key, open_orders_for, unassigned
-from .models import Delivery, Offer, OfferClaim, OfferLine, Order, OrderLine, Transfer, TransferItem, TransferShip
+from .models import (
+    Delivery,
+    Offer,
+    OfferClaim,
+    OfferLine,
+    Order,
+    OrderLine,
+    ShipValue,
+    ShipValueCost,
+    Transfer,
+    TransferItem,
+    TransferShip,
+)
+from .ship_values import RESOURCE_FIELDS, apply_value, ranking_costs, tech_costs
 
 TRANSFER_PERIODS = [("7", "7 Tage"), ("30", "30 Tage"), ("90", "90 Tage"), ("all", "alle")]
 
@@ -470,28 +483,40 @@ def transfer_weights(site) -> dict[str, float]:
 
 
 def _pivot(items, name_field, weights):
-    """Ranking rows of (name, [sum per resource column], points) and the resource columns.
+    """Ranking rows of (name, [sum per resource column], points, ship points, ships) and the
+    resource columns.
 
-    Points are the amounts times the factor of their resource; the rows are sorted by them."""
+    Points are the amounts times the factor of their resource; the rows are sorted by them. Ship
+    points are the part of the points that comes from handed-over ships, ships the (count, name)
+    pairs behind them."""
     columns: dict[int, tuple[int, str]] = {}
     sums: dict[str, dict[int, int]] = {}
     factors: dict[int, float] = {}
+    ship_points: dict[str, float] = {}
+    ships: dict[str, dict[str, int]] = {}
     for item in items:
         columns[item["resource"]] = (item["resource__order"], item["resource__name"])
-        factors[item["resource"]] = weights.get(item["resource__key"], 1.0)
+        factor = factors[item["resource"]] = weights.get(item["resource__key"], 1.0)
         row = sums.setdefault(item[name_field], {})
         row[item["resource"]] = row.get(item["resource"], 0) + item["total"]
+        if item.get("ship_name"):
+            ship_points[item[name_field]] = ship_points.get(item[name_field], 0) + item["total"] * factor
+            counts = ships.setdefault(item[name_field], {})
+            counts[item["ship_name"]] = counts.get(item["ship_name"], 0) + item.get("ship_count", 0)
     ordered = sorted(columns, key=lambda pk: columns[pk])
     rows = [
-        (name, [values.get(pk, 0) for pk in ordered], round(sum(v * factors[pk] for pk, v in values.items())))
+        (
+            name,
+            [values.get(pk, 0) for pk in ordered],
+            round(sum(v * factors[pk] for pk, v in values.items())),
+            round(ship_points.get(name, 0)),
+            sorted(((count, ship) for ship, count in ships.get(name, {}).items() if count), key=lambda e: e[1]),
+        )
         for name, values in sums.items()
         if any(values.values())  # a balance of zero is left out
     ]
     rows.sort(key=lambda row: (-row[2], row[0].lower()))
     return [columns[pk][1] for pk in ordered], rows
-
-
-RESOURCE_FIELDS = ("resource", "resource__order", "resource__name", "resource__key")
 
 
 def _resource_flows(items):
@@ -504,10 +529,11 @@ def _resource_flows(items):
 
 
 def _ship_flows(since):
-    """Build costs of handed-over ships that settled an order or an offer claim, per resource.
+    """Values of handed-over ships that settled an order or an offer claim, per resource.
 
     Only these count in the rankings: a fleet passed from member to member settles nothing and
-    would otherwise inflate them. A ship without known costs counts nothing."""
+    would otherwise inflate them. A ship counts with its build costs or the values admins set on
+    "Schiffe im Ranking" (``ship_values``); a ship without known costs counts nothing."""
     settled = []
     for model in (Delivery, OfferClaim):
         booked = model.objects.filter(transfer__isnull=False, line__ship__isnull=False).exclude(
@@ -515,21 +541,22 @@ def _ship_flows(since):
         )
         if since is not None:
             booked = booked.filter(transfer__sent_at__gte=since)
-        settled += booked.values("transfer__sender_name", "transfer__receiver_name", "line__ship", "quantity")
-    costs: dict[int, list[dict]] = {}
-    for cost in Cost.objects.filter(item__in={entry["line__ship"] for entry in settled}, amount__gt=0).values(
-        "item", "amount", *RESOURCE_FIELDS
-    ):
-        costs.setdefault(cost["item"], []).append(cost)
+        settled += booked.values(
+            "transfer__sender_name", "transfer__receiver_name", "line__ship", "line__ship__name", "quantity"
+        )
+    costs = ranking_costs({entry["line__ship"] for entry in settled})
     flows = []
     for entry in settled:
-        for cost in costs.get(entry["line__ship"], []):
+        for index, cost in enumerate(costs.get(entry["line__ship"], [])):
             flows.append(
                 {
                     "transfer__sender_name": entry["transfer__sender_name"],
                     "transfer__receiver_name": entry["transfer__receiver_name"],
                     **{field: cost[field] for field in RESOURCE_FIELDS},
                     "total": cost["amount"] * entry["quantity"],
+                    "ship_name": entry["line__ship__name"],
+                    # counted once per ship, not once per resource
+                    "ship_count": entry["quantity"] if index == 0 else 0,
                 }
             )
     return flows
@@ -544,7 +571,12 @@ def _balance_items(flows):
     """Amounts per player and resource for the balance: plus for the sender, minus for the receiver."""
     for flow in flows:
         yield {**flow, "name": flow["transfer__sender_name"]}
-        yield {**flow, "name": flow["transfer__receiver_name"], "total": -flow["total"]}
+        yield {
+            **flow,
+            "name": flow["transfer__receiver_name"],
+            "total": -flow["total"],
+            "ship_count": -flow.get("ship_count", 0),
+        }
 
 
 @economy_required
@@ -662,3 +694,153 @@ def transfer_assign(request, pk):
     if order.status == Order.Status.DONE:
         messages.success(request, f"Bestellung #{order.pk} ist vollständig geliefert.")
     return redirect(back)
+
+
+def _parse_amount(raw: str) -> int | None:
+    """A value typed into "Schiffe im Ranking": empty is None, "1.200" is 1200; anything else raises."""
+    text = raw.strip()
+    for separator in (".", " ", "\u2009", "\xa0"):
+        text = text.replace(separator, "")
+    if not text:
+        return None
+    if not text.isdigit():
+        raise ValueError(raw)
+    return int(text)
+
+
+def _format_amount(amount: int | None) -> str:
+    """A stored value as the field shows it: 1200 -> "1.200", none -> empty."""
+    return "" if amount is None else f"{amount:,}".replace(",", ".")
+
+
+def _describe_value(mode: str, amounts: dict[int, int], resources: dict[int, Resource]) -> str:
+    """A ship's setting in words, for the audit log."""
+    label = ShipValue.Mode(mode).label
+    if mode != ShipValue.Mode.CUSTOM or not amounts:
+        return label
+    parts = [f"{resources[pk]} {_format_amount(amount)}" for pk, amount in amounts.items()]
+    return f"{label} ({', '.join(parts)})"
+
+
+def _override_dicts(amounts: dict[int, int], resources: dict[int, Resource]) -> list[dict]:
+    """Stored values per resource in the shape ``apply_value`` takes."""
+    return [
+        {
+            "resource": pk,
+            "resource__order": resources[pk].order,
+            "resource__name": resources[pk].name,
+            "resource__key": resources[pk].key,
+            "amount": amount,
+        }
+        for pk, amount in amounts.items()
+    ]
+
+
+@admin_required
+def ship_values(request):
+    """ "Schiffe im Ranking": admins set how each ship type counts in the transfer ranking."""
+    site = SiteSettings.load()
+    weights = transfer_weights(site)
+    ships = list(TechItem.objects.filter(kind=TechItem.Kind.SHIP).order_by("name"))
+    ship_ids = [ship.pk for ship in ships]
+    tech = tech_costs(ship_ids)
+    values = {value.ship_id: value for value in ShipValue.objects.filter(ship__in=ship_ids).prefetch_related("costs")}
+    stored = {
+        ship_id: {cost.resource_id: cost.amount for cost in value.costs.all()} for ship_id, value in values.items()
+    }
+    used = {pk for costs in tech.values() for pk in costs} | {pk for amounts in stored.values() for pk in amounts}
+    resources = {r.pk: r for r in Resource.objects.filter(Q(pk__in=used) | Q(key__in=weights))}
+    columns = sorted(resources.values(), key=lambda r: (r.order, r.name))
+
+    old = {
+        ship.pk: (values[ship.pk].mode, stored.get(ship.pk, {})) if ship.pk in values else (ShipValue.Mode.STANDARD, {})
+        for ship in ships
+    }
+    new = dict(old)
+    entered: dict[int, dict[int, str]] = {}
+    errors: dict[int, str] = {}
+    if request.method == "POST":
+        for ship in ships:
+            mode = request.POST.get(f"mode-{ship.pk}", ShipValue.Mode.STANDARD)
+            if mode not in ShipValue.Mode.values:
+                mode = ShipValue.Mode.STANDARD
+            amounts = old[ship.pk][1] if mode == ShipValue.Mode.EXCLUDED else {}
+            if mode == ShipValue.Mode.CUSTOM:
+                entered[ship.pk] = {}
+                for resource in columns:
+                    raw = request.POST.get(f"cost-{ship.pk}-{resource.pk}", "")
+                    entered[ship.pk][resource.pk] = raw
+                    try:
+                        amount = _parse_amount(raw)
+                    except ValueError:
+                        errors[ship.pk] = f"{resource}: „{raw}“ ist keine ganze Zahl ab 0."
+                        continue
+                    if amount is not None:
+                        amounts[resource.pk] = amount
+            new[ship.pk] = (mode, amounts)
+        if errors:
+            messages.error(request, "Nicht gespeichert: Bitte die markierten Zeilen korrigieren.")
+        else:
+            changes = {}
+            with transaction.atomic():
+                for ship in ships:
+                    if new[ship.pk] == old[ship.pk]:
+                        continue
+                    mode, amounts = new[ship.pk]
+                    changes[ship.name] = (
+                        f"{_describe_value(*old[ship.pk], resources)} → {_describe_value(mode, amounts, resources)}"
+                    )
+                    if mode == ShipValue.Mode.STANDARD:
+                        ShipValue.objects.filter(ship=ship).delete()
+                        continue
+                    value, _ = ShipValue.objects.update_or_create(
+                        ship=ship, defaults={"mode": mode, "changed_by": request.user}
+                    )
+                    if mode == ShipValue.Mode.CUSTOM:
+                        value.costs.all().delete()
+                        ShipValueCost.objects.bulk_create(
+                            ShipValueCost(value=value, resource_id=pk, amount=amount) for pk, amount in amounts.items()
+                        )
+            if changes:
+                AuditEvent.log(
+                    request,
+                    "transfer.ship_values",
+                    f"Schiffe im Ranking geändert: {', '.join(changes)}",
+                    data=changes,
+                )
+                messages.success(request, f"Gespeichert: {', '.join(changes)}.")
+            else:
+                messages.info(request, "Nichts geändert.")
+            return redirect("ship_values")
+
+    rows = []
+    for ship in ships:
+        mode, amounts = new[ship.pk]
+        ship_tech = tech.get(ship.pk, {})
+        counted = apply_value(
+            ship_tech,
+            ShipValue(mode=mode) if mode != ShipValue.Mode.STANDARD else None,
+            _override_dicts(amounts, resources),
+        )
+        typed = entered.get(ship.pk, {})
+        rows.append(
+            {
+                "ship": ship,
+                "mode": mode,
+                "error": errors.get(ship.pk, ""),
+                "cells": [
+                    (
+                        resource,
+                        ship_tech.get(resource.pk, {}).get("amount"),
+                        typed.get(
+                            resource.pk,
+                            _format_amount(amounts.get(resource.pk)) if mode == ShipValue.Mode.CUSTOM else "",
+                        ),
+                    )
+                    for resource in columns
+                ],
+                "points": round(sum(c["amount"] * weights.get(c["resource__key"], 1.0) for c in counted.values())),
+            }
+        )
+    context = {"rows": rows, "columns": columns, "modes": ShipValue.Mode.choices}
+    return render(request, "logistics/ship_values.html", context)

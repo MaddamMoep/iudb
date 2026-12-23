@@ -2,8 +2,8 @@
 <table class="compact striped">
   <thead><tr><th class="num">Platz</th><th>{{ heading }}</th><th class="num" title="Menge × Wertigkeit der Ressource">Punkte</th>{% for name in columns %}<th class="num">{{ name }}</th>{% endfor %}</tr></thead>
   <tbody>
-  {% for name, values, points in rows %}
-    <tr><td class="num">{{ forloop.counter }}</td><td>{{ name }}</td><td class="num"><strong>{% if signed and points > 0 %}+{% endif %}{{ points|de_number }}</strong></td>{% for value in values %}<td class="num">{% if value %}{% if signed and value > 0 %}+{% endif %}{{ value|de_number }}{% endif %}</td>{% endfor %}</tr>
+  {% for name, values, points, ship_points, ships in rows %}
+    <tr><td class="num">{{ forloop.counter }}</td><td>{{ name }}</td><td class="num"{% if ship_points or ships %} title="davon Schiffe: {% if signed and ship_points > 0 %}+{% endif %}{{ ship_points|de_number }} Punkte ({% for count, ship in ships %}{% if signed and count > 0 %}+{% endif %}{{ count|de_number }} {{ ship }}{% if not forloop.last %}, {% endif %}{% endfor %})"{% endif %}><strong>{% if signed and points > 0 %}+{% endif %}{{ points|de_number }}</strong></td>{% for value in values %}<td class="num">{% if value %}{% if signed and value > 0 %}+{% endif %}{{ value|de_number }}{% endif %}</td>{% endfor %}</tr>
   {% empty %}<tr><td class="muted">Keine Transfers im Zeitraum.</td></tr>{% endfor %}
   </tbody>
 </table>

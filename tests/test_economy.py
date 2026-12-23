@@ -16,7 +16,17 @@ from ingest.parsers.planet_status import parse_status
 from ingest.parsers.ship_transfer_report import ShipTransferReportParser
 from ingest.parsers.transport_report import TransportReportParser
 from ingest.services import process, submit
-from logistics.models import Delivery, Offer, OfferClaim, OfferLine, Order, OrderLine, Transfer, TransferShip
+from logistics.models import (
+    Delivery,
+    Offer,
+    OfferClaim,
+    OfferLine,
+    Order,
+    OrderLine,
+    ShipValue,
+    Transfer,
+    TransferShip,
+)
 from scans.models import Planet
 from techtree.models import Cost, Resource, TechItem
 from universe.models import Occupation, Player
@@ -590,7 +600,7 @@ def test_ship_transfer_links_delivery_that_completed_the_order(member_client, ma
     site.transfer_weights = "Stahl = 1\nBevölkerung = 0"
     site.save()
     senders = member_client.get(reverse("transfer_list"), {"period": "all"}).context["senders"]
-    assert [(name, points) for name, _, points in senders] == [("SpielerB", 1200)]
+    assert [(name, points) for name, _, points, *_ in senders] == [("SpielerB", 1200)]
 
 
 def test_deleted_booking_is_not_recreated_by_reparse(client, make_user):
@@ -623,7 +633,7 @@ def test_transfer_ranking_weights_resources(member_client, make_user):
     site.save()
     response = member_client.get(reverse("transfer_list"), {"period": "all"})
     senders = response.context["senders"]
-    assert [(name, points) for name, _, points in senders] == [("SpielerA", 3000), ("SpielerC", 2500)]
+    assert [(name, points) for name, _, points, *_ in senders] == [("SpielerA", 3000), ("SpielerC", 2500)]
     receivers = response.context["receivers"]
     assert receivers[0][0] == "SpielerB" and receivers[0][2] == 5500
     body = response.content.decode()
@@ -631,7 +641,7 @@ def test_transfer_ranking_weights_resources(member_client, make_user):
     site.transfer_weights = "Chemie = 0,5"
     site.save()
     senders = member_client.get(reverse("transfer_list"), {"period": "all"}).context["senders"]
-    assert [name for name, _, _ in senders] == ["SpielerC", "SpielerA"]  # Eisen counts 1 when unnamed
+    assert [name for name, *_ in senders] == ["SpielerC", "SpielerA"]  # Eisen counts 1 when unnamed
 
 
 def test_transfer_balance(member_client, make_user):
@@ -648,8 +658,8 @@ def test_transfer_balance(member_client, make_user):
     site.save()
     response = member_client.get(reverse("transfer_list"), {"period": "all"})
     columns, balances = response.context["balance_columns"], response.context["balances"]
-    rows = {name: (dict(zip(columns, values, strict=True)), points) for name, values, points in balances}
-    assert [name for name, _, _ in balances] == ["SpielerA", "SpielerB"]
+    rows = {name: (dict(zip(columns, values, strict=True)), points) for name, values, points, *_ in balances}
+    assert [name for name, *_ in balances] == ["SpielerA", "SpielerB"]
     assert rows["SpielerA"] == ({"Eisen": -400, "Chemie": 1000}, 2600)
     assert rows["SpielerB"] == ({"Eisen": 400, "Chemie": -1000}, -2600)
     assert "+2.600" in response.content.decode() and "Bilanz" in response.content.decode()
@@ -664,8 +674,8 @@ def test_own_transports_do_not_count_in_rankings(member_client, make_user):
     submit(own, make_user("vierter"))  # SpielerA → SpielerA: 9000 Eisen
     response = member_client.get(reverse("transfer_list"), {"period": "all"})
     assert response.context["sender_columns"] == ["Chemie"]
-    assert [(name, values) for name, values, _ in response.context["senders"]] == [("SpielerA", [1000])]
-    assert [(name, values) for name, values, _ in response.context["receivers"]] == [("SpielerB", [1000])]
+    assert [(name, values) for name, values, *_ in response.context["senders"]] == [("SpielerA", [1000])]
+    assert [(name, values) for name, values, *_ in response.context["receivers"]] == [("SpielerB", [1000])]
     assert "Eisen" not in response.context["balance_columns"]
     assert len(response.context["recent"]) == 2
 
@@ -808,8 +818,99 @@ def test_ships_count_in_rankings_only_when_they_settle_something(member_client, 
     site.save()
     response = member_client.get(reverse("transfer_list"), {"period": "all"})
     columns = response.context["sender_columns"]
-    ((name, values, points),) = response.context["senders"]
+    ((name, values, points, ship_points, ships),) = response.context["senders"]
     assert name == "SpielerB" and points == 1200 * 2 + 500 * 3
+    assert (ship_points, ships) == (1200 * 2 + 500 * 3, [(1, KIS)])
     assert dict(zip(columns, values, strict=True)) == {"Stahl": 1200, "Chemie": 500, "Bevölkerung": 85}
     balances = {row[0]: row[2] for row in response.context["balances"]}
     assert balances == {"SpielerB": 3900, "SpielerA": -3900}
+
+
+# --- ship values in the transfer ranking ------------------------------------------------------------
+
+
+def _ranked_ship_transfer(make_user, **costs):
+    """A ship transfer of one KIS-01 that settles an order; weights Stahl 2, Chemie 3, population 0."""
+    sender, receiver = make_user("SpielerB"), make_user("SpielerA")
+    ship = _kis(**costs)
+    _ship_order(receiver, ship)
+    submit(fixture_text(SHIP_TRANSFER), sender)
+    site = SiteSettings.load()
+    site.transfer_weights = "Stahl = 2\nChemie = 3\nBevölkerung = 0"
+    site.save()
+    return ship
+
+
+def _sender_points(client):
+    senders = client.get(reverse("transfer_list"), {"period": "all"}).context["senders"]
+    return {row[0]: row[2] for row in senders}
+
+
+def _post_values(client, ship, mode, **amounts):
+    data = {f"mode-{ship.pk}": mode}
+    for name, amount in amounts.items():
+        data[f"cost-{ship.pk}-{Resource.for_name(name).pk}"] = amount
+    return client.post(reverse("ship_values"), data)
+
+
+def test_ship_values_page_is_for_admins_only(member_client):
+    assert member_client.get(reverse("ship_values")).status_code == 403
+
+
+def test_ship_values_page_shows_build_costs(admin_client, make_user):
+    _ranked_ship_transfer(make_user, Stahl=1200, Chemie=500)
+    response = admin_client.get(reverse("ship_values"))
+    assert response.status_code == 200
+    (row,) = response.context["rows"]
+    assert row["mode"] == ShipValue.Mode.STANDARD and row["points"] == 1200 * 2 + 500 * 3
+    assert 'placeholder="1.200"' in response.content.decode()
+
+
+def test_own_values_replace_build_costs_in_the_ranking(admin_client, make_user):
+    ship = _ranked_ship_transfer(make_user, Stahl=1200, Chemie=500)
+    response = _post_values(admin_client, ship, "custom", Stahl="1.000", Chemie="")
+    assert response.status_code == 302
+    value = ShipValue.objects.get(ship=ship)
+    assert value.mode == ShipValue.Mode.CUSTOM
+    assert {(c.resource.name, c.amount) for c in value.costs.all()} == {("Stahl", 1000)}
+    # an empty field keeps the tech tree cost
+    assert _sender_points(admin_client) == {"SpielerB": 1000 * 2 + 500 * 3}
+    event = AuditEvent.objects.get(action="transfer.ship_values")
+    assert KIS in event.message and "eigene Werte (Stahl 1.000)" in event.data[KIS]
+    # 0 drops a resource; the tech tree stays as it is
+    _post_values(admin_client, ship, "custom", Stahl="1000", Chemie="0")
+    assert _sender_points(admin_client) == {"SpielerB": 1000 * 2}
+    assert Cost.objects.get(item=ship, resource__key="chemie").amount == 500
+
+
+def test_excluded_ship_counts_nothing_and_keeps_its_values(admin_client, make_user):
+    ship = _ranked_ship_transfer(make_user, Stahl=1200, Chemie=500)
+    _post_values(admin_client, ship, "custom", Stahl="1000")
+    _post_values(admin_client, ship, "excluded")
+    assert _sender_points(admin_client) == {"SpielerB": 0}  # population counts 0, the ship nothing
+    assert ShipValue.objects.get(ship=ship).costs.count() == 1
+    _post_values(admin_client, ship, "standard")
+    assert not ShipValue.objects.exists()
+    assert _sender_points(admin_client) == {"SpielerB": 1200 * 2 + 500 * 3}
+
+
+def test_ship_value_for_unknown_costs(admin_client, make_user):
+    ship = _ranked_ship_transfer(make_user)
+    assert _sender_points(admin_client) == {"SpielerB": 0}
+    Resource.for_name("Stahl")  # a weighted resource is a column even when no ship costs it
+    _post_values(admin_client, ship, "custom", Stahl="500")
+    assert _sender_points(admin_client) == {"SpielerB": 1000}
+
+
+def test_invalid_ship_value_saves_nothing(admin_client, make_user):
+    ship = _ranked_ship_transfer(make_user, Stahl=1200)
+    response = _post_values(admin_client, ship, "custom", Stahl="viel")
+    assert response.status_code == 200
+    assert "keine ganze Zahl" in response.content.decode()
+    assert not ShipValue.objects.exists()
+
+
+def test_unchanged_ship_values_are_not_logged(admin_client, make_user):
+    ship = _ranked_ship_transfer(make_user, Stahl=1200)
+    _post_values(admin_client, ship, "standard")
+    assert not AuditEvent.objects.filter(action="transfer.ship_values").exists()

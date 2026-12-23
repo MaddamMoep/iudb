@@ -46,7 +46,7 @@ Moved out of 0.4.0 on 2026-12-22, open until someone can test or the data exists
 - Economy and logistics: incoming deliveries (needs a real copy)
 - Calculators (transporters for an amount, ship class effectiveness)
 - Alliance treasury in the transfer ranking
-- Ship values in the transfer ranking
+- Ship values in the transfer ranking (done)
 
 ### 0.6.0: Rating and range
 
@@ -495,8 +495,9 @@ treasury, ship transfers (see below and Done). Open:
   resources unloaded at the target, e.g. Bevölkerung); it does not tell a lasting hand-over from
   a loan. It is stored as a `Transfer` with `TransferShip` rows and booked on ship claims and
   ship orders like a transport. In the rankings a ship counts with its build costs only when it
-  settled an order or a claim (the proposed rule below); unknown costs count 0. Open: values per
-  ship in the settings (see "Ship values in the transfer ranking"). Notes from
+  settled an order or a claim (the proposed rule below); unknown costs count 0. Values per
+  ship can be set on "Schiffe im Ranking" (done 2026-12-23, see "Ship values in the transfer
+  ranking"). Notes from
   the planning:
   - **Value in points:** a ship counts with its build costs times the resource weights of the
     ranking (e.g. Crux: 1.200 Stahl, 500 Chemie, … each × its weight). Costs are only known for
@@ -540,29 +541,6 @@ To decide before building:
   stores each settlement, so match settlement and booking first.
 - Entries without a member and withdrawals have not been seen in a real copy yet (see "Alliance
   treasury" under Done); bookings that name no member are left out.
-
-### Ship values in the transfer ranking
-
-- **Status:** open
-- **Source:** fork github.com/Frighty91/iudb (2026-12-22); maintainer, 2026-12-22
-- **Area:** `logistics` (transfer ranking, site settings)
-
-Today a ship in a settling ship transfer counts with its build costs from the tech tree, each
-resource times the ranking weight of that resource; a ship without known costs counts 0 (see
-"Economy and logistics"). Idea: a settings page "Schiffe im Ranking" where admins see each ship
-with its build costs per resource and may change them for the ranking:
-
-- "Standard" (default): the costs from the tech tree, fields locked; an empty field also means
-  the tech tree.
-- A value per resource overrides the costs for the ranking only, e.g. for a ship whose costs
-  are not known yet or that should count more or less.
-- 0 everywhere, or a switch "zählt nicht", leaves the ship out, e.g. warships that are passed
-  around as fleets (this replaces the fallback factor per ship class noted under "Economy and
-  logistics").
-
-The overrides change only the ranking, never the tech tree. Changes are logged with
-`AuditEvent.log`. A tooltip on "davon Schiffe" could show which ships and how many a member's
-points contain.
 
 ### Raids and raid statistics
 
@@ -740,6 +718,37 @@ Guests see no absences, since they show when members are open to attack. Past ab
 the database but are not shown. Open: show absences with orders and reservations, if wanted.
 
 ## Done
+
+### Ship values in the transfer ranking
+
+- **Status:** done (2026-12-23)
+- **Source:** fork github.com/Frighty91/iudb (2026-12-22); maintainer, 2026-12-22
+- **Area:** `logistics` (transfer ranking, site settings)
+
+Today a ship in a settling ship transfer counts with its build costs from the tech tree, each
+resource times the ranking weight of that resource; a ship without known costs counts 0 (see
+"Economy and logistics"). Idea: a settings page "Schiffe im Ranking" where admins see each ship
+with its build costs per resource and may change them for the ranking:
+
+- "Standard" (default): the costs from the tech tree, fields locked; an empty field also means
+  the tech tree.
+- A value per resource overrides the costs for the ranking only, e.g. for a ship whose costs
+  are not known yet or that should count more or less.
+- 0 everywhere, or a switch "zählt nicht", leaves the ship out, e.g. warships that are passed
+  around as fleets (this replaces the fallback factor per ship class noted under "Economy and
+  logistics").
+
+The overrides change only the ranking, never the tech tree. Changes are logged with
+`AuditEvent.log`. A tooltip on "davon Schiffe" could show which ships and how many a member's
+points contain.
+
+Done (2026-12-23): page "Schiffe im Ranking" (`/bestellungen/transfers/schiffe/`, admins only,
+linked from "Transfers"). Each ship type has a mode "Standard (Techtree)", "eigene Werte" or
+"zählt nicht" (`logistics.ShipValue`, values per resource in `ShipValueCost`); an empty field
+keeps the tech tree cost, 0 drops the resource, "zählt nicht" keeps the entered values for later.
+The page shows the points one ship brings with the current weights. Changes are logged with
+`AuditEvent` (old → new per ship). The points cell of the rankings has a tooltip "davon Schiffe"
+with the ship points and the ships behind them.
 
 ### Hint on the paste page when no planet is known
 

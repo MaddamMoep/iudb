@@ -98,6 +98,20 @@
     });
   }
 
+  // "Schiffe im Ranking": the value fields of a row only take input while its mode is "eigene
+  // Werte". Without JavaScript they stay editable and the server ignores them in other modes.
+  function initShipValueRows() {
+    document.querySelectorAll("[data-ship-mode]").forEach((select) => {
+      const row = select.closest("tr");
+      if (!row) return;
+      const apply = () => {
+        row.querySelectorAll("[data-ship-cost]").forEach((input) => { input.disabled = select.value !== "custom"; });
+      };
+      apply();
+      select.addEventListener("change", apply);
+    });
+  }
+
   function init() {
     initNav();
     initBookmarkletButtons();
@@ -105,6 +119,7 @@
     initClipboardButtons();
     initAddRowButtons();
     initGroupToggles();
+    initShipValueRows();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

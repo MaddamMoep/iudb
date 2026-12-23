@@ -124,8 +124,10 @@ entry, or the base values of the building JSON.
   copy. Stored like a transport (once, with the unloaded resources) plus the ships. Ships of a
   known type are booked on the receiver's ship claims and ship orders like resources. A ship
   type the tech tree does not know yet is linked on `reparse`, but booking runs only once per
-  report. In the transfer rankings a ship counts with its build costs (`techtree.Cost`) only if
-  it settled an order or a claim.
+  report. In the transfer rankings a ship counts only if it settled an order or a claim, and
+  then with its build costs (`techtree.Cost`) or the values admins set on "Schiffe im Ranking"
+  (`logistics.ShipValue`: own values per resource, or "zählt nicht"; the tech tree is not
+  changed).
 
 Transport and ship transfer reports also take claims that were already marked as sent by hand
 but have no report yet: they get the report and its time. In the same way, deliveries the sender

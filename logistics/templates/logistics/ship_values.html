@@ -1,0 +1,42 @@
+{% extends "core/base.html" %}{% load iudb %}
+{% block title %}Schiffe im Ranking · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Schiffe im Ranking</h2>
+  <nav class="subnav">
+    <a href="{% url 'transfer_list' %}">Transfers</a>
+    <a href="{% url 'ship_values' %}" aria-current="page">Schiffe im Ranking</a>
+    <a href="{% url 'site_settings' %}">Einstellungen</a>
+  </nav>
+</div>
+<p class="muted"><small>Ein übergebenes Schiff zählt im Transfer-Ranking nur, wenn es eine Bestellung oder Annahme erfüllt, und dann mit diesen Werten × Wertigkeit der Ressource.
+  <strong>Standard</strong>: die Baukosten aus dem Techtree (grau im Feld).
+  <strong>Eigene Werte</strong>: Ein Wert ersetzt die Baukosten dieser Ressource, ein leeres Feld behält sie, 0 lässt sie weg.
+  <strong>Zählt nicht</strong>: Das Schiff bringt keine Punkte, z. B. Kriegsschiffe, die als Flotte weitergereicht werden.
+  Die Werte gelten nur für das Ranking, der Techtree bleibt unverändert. Änderungen werden protokolliert.</small></p>
+{% if rows %}
+<form method="post">{% csrf_token %}
+<div class="overflow-auto">
+<table class="compact striped ship-values">
+  <thead><tr><th>Schiff</th><th>Wertung</th>{% for resource in columns %}<th class="num">{{ resource }}</th>{% endfor %}<th class="num" title="Punkte für ein Schiff: Werte × Wertigkeit der Ressource">Punkte</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr{% if row.error %} class="error-row"{% endif %}>
+      <td><a href="{{ row.ship.get_absolute_url }}">{{ row.ship }}</a>{% if row.ship.is_placeholder %} <small class="muted">(Platzhalter)</small>{% endif %}
+        {% if row.error %}<br><small class="error">{{ row.error }}</small>{% endif %}</td>
+      <td><select name="mode-{{ row.ship.pk }}" aria-label="Wertung {{ row.ship }}" data-ship-mode>
+        {% for value, label in modes %}<option value="{{ value }}"{% if value == row.mode %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></td>
+      {% for resource, tech, value in row.cells %}<td class="num"><input type="text" inputmode="numeric" name="cost-{{ row.ship.pk }}-{{ resource.pk }}" value="{{ value }}" placeholder="{% if tech %}{{ tech|de_number }}{% endif %}" aria-label="{{ resource }} {{ row.ship }}" size="7" data-ship-cost></td>{% endfor %}
+      <td class="num">{{ row.points|de_number }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<button type="submit">Speichern</button>
+</form>
+{% else %}
+<p class="muted">Der Techtree kennt noch keine Schiffe. Werft-Seiten oder die Werft-JSON einfügen.</p>
+{% endif %}
+{% endblock %}

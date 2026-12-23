@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Delivery, Offer, OfferClaim, OfferLine, Order, OrderLine
+from .models import Delivery, Offer, OfferClaim, OfferLine, Order, OrderLine, ShipValue, ShipValueCost
 
 
 class OrderLineInline(admin.TabularInline):
@@ -39,3 +39,15 @@ class OfferAdmin(admin.ModelAdmin):
 class OfferClaimAdmin(admin.ModelAdmin):
     list_display = ["line", "claimer", "coords", "quantity", "created_at", "sent_at"]
     search_fields = ["claimer__username"]
+
+
+class ShipValueCostInline(admin.TabularInline):
+    model = ShipValueCost
+    extra = 0
+
+
+@admin.register(ShipValue)
+class ShipValueAdmin(admin.ModelAdmin):
+    list_display = ["ship", "mode", "changed_by", "changed_at"]
+    list_filter = ["mode"]
+    inlines = [ShipValueCostInline]
