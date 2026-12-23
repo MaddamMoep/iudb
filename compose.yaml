@@ -5,7 +5,11 @@
 # "docker compose up -d --build" builds it from the checked-out source instead.
 services:
   web:
-    build: .
+    build:
+      context: .
+      args:
+        # shown in the footer and in iudb_info; see docs/operations.md
+        IUDB_COMMIT: ${IUDB_COMMIT:-}
     image: ghcr.io/n4cer/iudb:${IUDB_IMAGE_TAG:-latest}
     restart: unless-stopped
     env_file: .env

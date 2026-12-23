@@ -1,7 +1,7 @@
 from django.db.utils import DatabaseError
 
 from .models import SiteSettings
-from .version import iudb_version
+from .version import iudb_commit, iudb_version
 
 # (path prefix, entry of the main navigation) to mark the current section; the first match wins.
 NAV_SECTIONS = [
@@ -33,4 +33,9 @@ def site(request):
     except DatabaseError:  # e.g. before the first migration
         settings_obj = SiteSettings()
     # Do not call it "site": Django's LoginView already uses that name.
-    return {"alliance": settings_obj, "iudb_version": iudb_version(), "nav_section": nav_section(request.path)}
+    return {
+        "alliance": settings_obj,
+        "iudb_version": iudb_version(),
+        "iudb_commit": iudb_commit(),
+        "nav_section": nav_section(request.path),
+    }

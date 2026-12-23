@@ -18,7 +18,7 @@ from django.db import connection
 from django.db.models import Count, Max
 from django.utils import timezone
 
-from .version import iudb_version
+from .version import iudb_commit, iudb_version
 
 
 def _escape(value) -> str:
@@ -45,7 +45,7 @@ class _Writer:
 
 
 def render_metrics() -> str:
-    from accounts.models import AuditEvent, Invite, User
+    from accounts.models import ApiToken, AuditEvent, Invite, User
     from ingest.models import Paste
     from ingest.parsers.base import all_parsers
     from scans.models import GeoScan, Planet
@@ -55,7 +55,12 @@ def render_metrics() -> str:
     now = timezone.now()
     out = _Writer()
 
-    out.family("iudb_info", "gauge", "Version of the running iudb.", [({"version": iudb_version()}, 1)])
+    out.family(
+        "iudb_info",
+        "gauge",
+        "Version and git commit of the running iudb (commit 'unknown' if the image was built without it).",
+        [({"version": iudb_version(), "commit": iudb_commit() or "unknown"}, 1)],
+    )
 
     users = User.objects.values("role", "is_active").annotate(n=Count("id")).order_by("role", "is_active")
     out.family(
@@ -129,6 +134,22 @@ def render_metrics() -> str:
         "gauge",
         "Audit log entries by action (logins, invites, pastes, ...) within the retention period.",
         [({"action": a["action"]}, a["n"]) for a in actions],
+    )
+
+    captures = ApiToken.objects.filter(last_capture_at__isnull=False)
+    last_capture = captures.aggregate(last=Max("last_capture_at"))["last"]
+    if last_capture is not None:
+        out.family(
+            "iudb_last_capture_timestamp_seconds",
+            "gauge",
+            "Time the userscript last delivered a game page (any member; also pages iudb already knew).",
+            [({}, int(last_capture.timestamp()))],
+        )
+    out.family(
+        "iudb_userscripts_active",
+        "gauge",
+        "Access tokens (not revoked) whose userscript delivered a game page within the last 24 hours.",
+        [({}, captures.filter(revoked=False, last_capture_at__gt=now - timedelta(hours=24)).count())],
     )
 
     out.family(

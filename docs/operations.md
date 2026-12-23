@@ -51,8 +51,11 @@ To follow `main` between releases, build from source instead:
 
 ```bash
 git pull
-docker compose up -d --build
+IUDB_COMMIT=$(git rev-parse --short HEAD) docker compose up -d --build
 ```
+
+`IUDB_COMMIT` puts the commit into the image: the page footer and the metric `iudb_info` show
+it. Without it iudb runs the same and reports the commit as unknown.
 
 After an update that changes parsers, re-parse the stored texts (see below).
 
@@ -74,15 +77,16 @@ deletes the scans created from it.
 ## Backup
 
 **SQLite (Docker):** `manage.py backup` makes a consistent copy while iudb is running (SQLite
-online backup, also in WAL mode). It writes one file per day,
-`/data/backups/iudb-YYYY-MM-DD.sqlite3`, and keeps the newest 14 (`IUDB_BACKUP_DIR`,
+online backup, also in WAL mode). Each run writes a file of its own,
+`/data/backups/iudb-YYYY-MM-DD-HHMMSS.sqlite3`, so a backup right before an update does not
+replace the night's one; it keeps all backups of the newest 14 days (`IUDB_BACKUP_DIR`,
 `IUDB_BACKUP_KEEP`, or `--dir` / `--keep`). The backups lie in the same volume as the database,
 so they protect against mistakes and failed updates, not against losing the disk: copy them to
 another machine as well.
 
 ```bash
 docker compose exec -T web python manage.py backup
-docker compose cp web:/data/backups/iudb-$(date +%F).sqlite3 ./     # copy off the volume
+docker compose cp web:/data/backups/ ./iudb-backups     # copy off the volume
 ```
 
 A backup file is a normal SQLite database. To restore, stop iudb, copy the file over

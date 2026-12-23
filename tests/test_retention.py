@@ -266,16 +266,29 @@ def sqlite_file(tmp_path, settings, monkeypatch):
 def test_backup_copies_and_rotates(sqlite_file, settings):
     backup_dir = settings.IUDB_BACKUP_DIR
     backup_dir.mkdir()
-    for day in ("2026-01-01", "2026-01-02", "2026-01-03"):
-        (backup_dir / f"iudb-{day}.sqlite3").write_bytes(b"alt")
+    for name in ("2026-01-01", "2026-01-02", "2026-01-03", "2026-01-03-120000"):
+        (backup_dir / f"iudb-{name}.sqlite3").write_bytes(b"alt")
     (backup_dir / "andere-datei.txt").write_text("bleibt")
 
     out = _run("backup", "--keep", "2")
-    today = backup_dir / f"iudb-{timezone.localdate():%Y-%m-%d}.sqlite3"
-    assert "Gesichert" in out and today.is_file()
+    (today,) = backup_dir.glob(f"iudb-{timezone.localdate():%Y-%m-%d}-*.sqlite3")
+    assert "Gesichert" in out
     assert sqlite3.connect(today).execute("select x from t").fetchone() == (42,)
+    # all backups of the two newest days stay, old names without a time count by their date
     names = sorted(p.name for p in backup_dir.iterdir())
-    assert names == ["andere-datei.txt", "iudb-2026-01-03.sqlite3", today.name]
+    assert names == ["andere-datei.txt", "iudb-2026-01-03-120000.sqlite3", "iudb-2026-01-03.sqlite3", today.name]
+
+
+@pytest.mark.django_db
+def test_second_backup_of_a_day_keeps_the_first(sqlite_file, settings, monkeypatch):
+    from datetime import datetime
+
+    moments = iter([datetime(2026, 12, 23, 3, 30), datetime(2026, 12, 23, 11, 5)])
+    monkeypatch.setattr(timezone, "localtime", lambda *args: next(moments))
+    _run("backup")
+    _run("backup")
+    names = sorted(p.name for p in settings.IUDB_BACKUP_DIR.iterdir())
+    assert names == ["iudb-2026-12-23-033000.sqlite3", "iudb-2026-12-23-110500.sqlite3"]
 
 
 @pytest.mark.django_db

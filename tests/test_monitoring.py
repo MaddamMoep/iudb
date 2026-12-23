@@ -73,6 +73,30 @@ def test_metrics_content(client, metrics_on, member, admin_user, guest):
 
 
 @pytest.mark.django_db
+def test_metrics_and_footer_name_the_commit(client, metrics_on, monkeypatch):
+    from core import version
+
+    version.iudb_commit.cache_clear()
+    assert 'commit="unknown"' in _get_metrics(client).content.decode()
+    assert "/commit/" not in client.get(reverse("login")).content.decode()
+
+    monkeypatch.setenv("IUDB_COMMIT", "87074C2A9F")
+    version.iudb_commit.cache_clear()
+    try:
+        assert (
+            f'iudb_info{{version="{version.iudb_version()}",commit="87074c2"}} 1'
+            in _get_metrics(client).content.decode()
+        )
+        assert 'href="https://github.com/n4cer/iudb/commit/87074c2"' in client.get(reverse("login")).content.decode()
+        monkeypatch.setenv("IUDB_COMMIT", "kein-commit")
+        version.iudb_commit.cache_clear()
+        assert version.iudb_commit() == ""
+    finally:
+        monkeypatch.delenv("IUDB_COMMIT")
+        version.iudb_commit.cache_clear()
+
+
+@pytest.mark.django_db
 def test_footer_shows_version_with_release_link(client):
     from core.version import iudb_version
 

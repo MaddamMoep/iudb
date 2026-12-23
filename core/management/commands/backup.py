@@ -18,13 +18,16 @@ SUFFIX = ".sqlite3"
 
 class Command(BaseCommand):
     help = (
-        "Sichert die SQLite-Datenbank nach IUDB_BACKUP_DIR (eine Datei pro Tag) und behält die "
-        "neuesten IUDB_BACKUP_KEEP Sicherungen. Für PostgreSQL/MariaDB deren Dump-Werkzeuge nutzen."
+        "Sichert die SQLite-Datenbank nach IUDB_BACKUP_DIR (eine Datei je Lauf, mit Datum und Uhrzeit "
+        "im Namen) und behält alle Sicherungen der neuesten IUDB_BACKUP_KEEP Tage. Für PostgreSQL/MariaDB "
+        "deren Dump-Werkzeuge nutzen."
     )
 
     def add_arguments(self, parser):
         parser.add_argument("--dir", help="Zielverzeichnis (Standard: IUDB_BACKUP_DIR).")
-        parser.add_argument("--keep", type=int, help="Anzahl Sicherungen, die bleiben (Standard: IUDB_BACKUP_KEEP).")
+        parser.add_argument(
+            "--keep", type=int, help="Anzahl Tage, deren Sicherungen bleiben (Standard: IUDB_BACKUP_KEEP)."
+        )
 
     def handle(self, *args, **opts):
         if connection.vendor != "sqlite":
@@ -38,7 +41,8 @@ class Command(BaseCommand):
             raise CommandError("--keep muss mindestens 1 sein.")
         target_dir.mkdir(parents=True, exist_ok=True)
 
-        target = target_dir / f"{PREFIX}{timezone.localdate():%Y-%m-%d}{SUFFIX}"
+        # One file per run: a backup right before a deploy must not replace the night's backup.
+        target = target_dir / f"{PREFIX}{timezone.localtime():%Y-%m-%d-%H%M%S}{SUFFIX}"
         partial = target.with_name(target.name + ".tmp")
         partial.unlink(missing_ok=True)
         src = sqlite3.connect(f"file:{source.as_posix()}?mode=ro", uri=True)
@@ -52,7 +56,15 @@ class Command(BaseCommand):
         partial.replace(target)
         self.stdout.write(f"Gesichert: {target} ({target.stat().st_size / 1024:.0f} KiB)")
 
-        backups = sorted(target_dir.glob(f"{PREFIX}*{SUFFIX}"), reverse=True)  # names sort by date
-        for old in backups[keep:]:
+        # Names start with the date ("iudb-2026-12-23-033000", older ones "iudb-2026-12-23"), so the
+        # days sort as text. All backups of the newest ``keep`` days stay.
+        backups = list(target_dir.glob(f"{PREFIX}*{SUFFIX}"))
+        days = sorted({_day(path) for path in backups}, reverse=True)
+        for old in sorted(path for path in backups if _day(path) not in days[:keep]):
             old.unlink()
             self.stdout.write(f"Alte Sicherung entfernt: {old.name}")
+
+
+def _day(path: Path) -> str:
+    """The date part of a backup name: "iudb-2026-12-23-033000.sqlite3" -> "2026-12-23"."""
+    return path.name[len(PREFIX) : len(PREFIX) + 10]

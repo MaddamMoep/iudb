@@ -95,6 +95,25 @@ def test_capture_stores_the_response(member):
     assert AuditEvent.objects.filter(action="paste.submitted").count() == 1
 
 
+def test_capture_notes_the_time_for_the_monitoring(member, client, settings):
+    """Every delivered page counts, also a known one; a rejected path or an MCP call does not."""
+    settings.IUDB_METRICS_TOKEN = "geheim"
+    token, plain = ApiToken.create(user=member, name="t")
+    send(plain, fixture_text(SYSTEM), url="https://api.iceuniverse.de/messages/inbox")
+    token.refresh_from_db()
+    assert token.last_used_at is not None and token.last_capture_at is None
+    body = client.get(reverse("metrics"), HTTP_AUTHORIZATION="Bearer geheim").content.decode()
+    assert "iudb_last_capture_timestamp_seconds" not in body and "iudb_userscripts_active 0" in body
+
+    send(plain, fixture_text(SYSTEM))
+    send(plain, fixture_text(SYSTEM))  # already known: the hook still works
+    token.refresh_from_db()
+    assert token.last_capture_at is not None
+    body = client.get(reverse("metrics"), HTTP_AUTHORIZATION="Bearer geheim").content.decode()
+    assert f"iudb_last_capture_timestamp_seconds {int(token.last_capture_at.timestamp())}" in body
+    assert "iudb_userscripts_active 1" in body
+
+
 def test_capture_needs_a_valid_token(member, guest):
     text = fixture_text(SYSTEM)
     assert send("", text).status_code == 401

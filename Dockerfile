@@ -27,6 +27,10 @@ RUN chmod +x docker/entrypoint.sh \
  && IUDB_SECRET_KEY=nur-fuer-collectstatic python manage.py collectstatic --noinput \
  && chown -R iudb /app/staticfiles \
  && install -d -o iudb -m 700 /app/.gunicorn
+# Git commit for the footer and iudb_info: "IUDB_COMMIT=$(git rev-parse --short HEAD) docker compose
+# up -d --build". Set late, so a new commit does not rebuild the layers above.
+ARG IUDB_COMMIT=""
+ENV IUDB_COMMIT=$IUDB_COMMIT
 USER iudb
 VOLUME ["/data"]
 EXPOSE 8000

@@ -247,6 +247,12 @@ class ApiToken(models.Model):
     token_hash = models.CharField(max_length=64, unique=True, editable=False)
     created_at = models.DateTimeField("Erstellt", auto_now_add=True)
     last_used_at = models.DateTimeField("Zuletzt benutzt", null=True, blank=True)
+    last_capture_at = models.DateTimeField(
+        "Zuletzt per Userscript",
+        null=True,
+        blank=True,
+        help_text="Letzte angenommene Spielseite des Userscripts (auch schon bekannte); für das Monitoring.",
+    )
     revoked = models.BooleanField("Widerrufen", default=False)
 
     class Meta:
@@ -284,6 +290,13 @@ class ApiToken(models.Model):
         if self.last_used_at is None or now - self.last_used_at > timedelta(minutes=5):
             self.last_used_at = now
             self.save(update_fields=["last_used_at"])
+
+    def touch_capture(self):
+        """Note a game page the userscript delivered, at most every five minutes like ``touch``."""
+        now = timezone.now()
+        if self.last_capture_at is None or now - self.last_capture_at > timedelta(minutes=5):
+            self.last_capture_at = now
+            self.save(update_fields=["last_capture_at"])
 
 
 class AuditEvent(models.Model):

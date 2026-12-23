@@ -104,6 +104,7 @@ def capture(request):
         return _answer(400, "Diese Spielseite nimmt iudb per Userscript nicht an.")
 
     result = submit(text, token.user, source=SOURCE, reprocess=False)
+    token.touch_capture()  # also for known texts: the monitoring only asks whether the hook still works
     paste = result.paste
     if not result.already_known:
         AuditEvent.log(

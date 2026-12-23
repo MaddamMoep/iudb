@@ -56,7 +56,7 @@
     {% endfor %}
     {% block content %}{% endblock %}
   </main>
-  <footer class="container muted site-footer"><small>iudb {% if iudb_version != "unknown" %}<a href="https://github.com/n4cer/iudb/releases/tag/v{{ iudb_version }}" rel="noopener" target="_blank">{{ iudb_version }}</a> {% endif %}· Allianz-Datenbank für IceUniverse · <a href="https://github.com/n4cer/iudb" rel="noopener" target="_blank">Quellcode auf GitHub</a></small></footer>
+  <footer class="container muted site-footer"><small>iudb {% if iudb_version != "unknown" %}<a href="https://github.com/n4cer/iudb/releases/tag/v{{ iudb_version }}" rel="noopener" target="_blank">{{ iudb_version }}</a> {% endif %}{% if iudb_commit %}(<a href="https://github.com/n4cer/iudb/commit/{{ iudb_commit }}" rel="noopener" target="_blank">{{ iudb_commit }}</a>) {% endif %}· Allianz-Datenbank für IceUniverse · <a href="https://github.com/n4cer/iudb" rel="noopener" target="_blank">Quellcode auf GitHub</a></small></footer>
   <script src="{% static 'iudb/js/app.js' %}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
