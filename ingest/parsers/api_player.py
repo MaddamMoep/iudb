@@ -244,7 +244,7 @@ class ApiFleetParser(Parser):
 
     key = "api_fleet"
     label = "Flotte (JSON aus der Spiel-API, inoffiziell)"
-    version = 2
+    version = 3
 
     def recognize(self, text: str) -> float:
         data = load(text)
@@ -260,11 +260,15 @@ class ApiFleetParser(Parser):
         data = load(text) or {}
         planets: dict[tuple, dict] = {}
         totals = {"ships": 0, "on_planet": 0, "crew": 0}
+        scan_capable: dict[str, bool] = {}  # per ship type, also from ships in flight
         for entry in _dicts(data.get("ships")):
             ship = entry.get("ship_data") if isinstance(entry.get("ship_data"), dict) else {}
             game_id = ship.get("ship_id")
             if not isinstance(game_id, str) or not game_id:
                 continue
+            carrier = entry.get("carrierCapabilities")
+            if isinstance(carrier, dict) and isinstance(carrier.get("geologicalScan"), bool):
+                scan_capable[game_id] = scan_capable.get(game_id, False) or carrier["geologicalScan"]
             crew = _int(ship.get("crew")) or 0
             totals["ships"] += 1
             totals["crew"] += crew
@@ -283,9 +287,6 @@ class ApiFleetParser(Parser):
             )
             status = SHIP_STATUS.get(ship.get("status"), str(ship.get("status") or ""))
             stock = planet["ships"].setdefault((game_id, status), _ship(game_id, status=status, crew=0, count=0))
-            carrier = entry.get("carrierCapabilities")
-            if isinstance(carrier, dict) and isinstance(carrier.get("geologicalScan"), bool):
-                stock["can_scan"] = carrier["geologicalScan"]  # e.g. the scout; since 2026-12-22
             stock["crew"] += crew
             stock["count"] += 1
             if status == SHIP_STATUS["stationed"]:
@@ -299,6 +300,8 @@ class ApiFleetParser(Parser):
             "stand": "",
             "complete": True,  # no "missions": the flights come from /fleet/flights
         }
+        if scan_capable:  # since the game update of 2026-12-22
+            record["scan_capable"] = [_ship(game_id, can_scan=value) for game_id, value in sorted(scan_capable.items())]
         label = f"Flotte ({totals['ships']} Schiffe, {len(blocks)} Planeten)"
         result.records.append(ParsedRecord(kind="fleet_overview", label=label, data=record))
         return result

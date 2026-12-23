@@ -758,7 +758,7 @@ def member_ships(ctx: Context, args: dict) -> dict:
     snapshots = (
         FleetSnapshot.objects.filter(user__is_active=True, **member)
         .select_related("user")
-        .prefetch_related("ships")
+        .prefetch_related("ships__item")
         .order_by("user__username", "galaxy", "system", "position")
     )
     fleets, totals = [], {}
@@ -774,7 +774,12 @@ def member_ships(ctx: Context, args: dict) -> dict:
                     "planet_name": snapshot.planet_name or None,
                     "seen_at": _date(snapshot.observed_at),
                     "ships": [
-                        {"name": s.name, "count": s.count, "status": s.status or None, "can_scan": s.can_scan}
+                        {
+                            "name": s.name,
+                            "count": s.count,
+                            "status": s.status or None,
+                            "can_scan": s.item.can_scan if s.item else None,
+                        }
                         for s in ships
                     ],
                 }

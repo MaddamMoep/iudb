@@ -423,37 +423,44 @@ def test_research_rate_sums_the_planets_from_the_api(member):
 # --- fields of the game update of 2026-12-22 ---------------------------------------------------
 
 
-def _fleet_with_scout_at_home() -> str:
-    """The real fleet of 2026-12-23 had all scouts in flight; land one on the home planet."""
-    data = json.loads(fixture_text(FLEET_NEW))
-    home = next(s for s in data["ships"] if s["location"] and s["location"]["coordinate"] == "3-42-3")
-    scout = next(s for s in data["ships"] if s["ship_data"]["ship_id"] == "scout")
-    scout["location"], scout["ship_data"]["status"] = home["location"], "stationed"
-    return json.dumps(data)
-
-
-def test_fleet_marks_ships_that_can_scan():
+def test_fleet_lists_which_ship_types_can_scan():
     (record,) = ApiFleetParser().parse(fixture_text(FLEET_NEW)).records
-    stocks = [ship for planet in record.data["planets"] for ship in planet["ships"]]
-    assert stocks and all(ship["can_scan"] is False for ship in stocks)  # transporters only, scouts fly
-    (record,) = ApiFleetParser().parse(_fleet_with_scout_at_home()).records
-    stocks = [ship for planet in record.data["planets"] for ship in planet["ships"]]
-    can_scan = {ship["game_id"]: ship["can_scan"] for ship in stocks}
-    assert can_scan["scout"] is True
+    can_scan = {ship["game_id"]: ship["can_scan"] for ship in record.data["scan_capable"]}
+    assert can_scan["scout"] is True  # all scouts were in flight: they count anyway
     assert can_scan["systrans"] is False and can_scan["lurch_systemtransporter_klasse_2"] is False
-    # an older response without the field leaves it out
+    # an older response without the field says nothing
     (old,) = ApiFleetParser().parse(fixture_text(FLEET)).records
-    assert all("can_scan" not in ship for planet in old.data["planets"] for ship in planet["ships"])
+    assert "scan_capable" not in old.data
 
 
 @pytest.mark.django_db
-def test_member_ships_page_marks_scanners(member, member_client, ships):
-    submit(_fleet_with_scout_at_home(), member)
-    assert ShipStock.objects.filter(item=ships["scout"], can_scan=True).exists()
+def test_scan_capability_is_stored_on_the_ship_type(member, member_client, ships, django_user_model):
+    # another member's scouts come from a text page, which does not tell whether ships can scan
+    other = django_user_model.objects.create_user("andere", password="x")
+    snapshot = FleetSnapshot.objects.create(
+        user=other, galaxy=3, system=44, position=8, observed_at=timezone.now() - timedelta(hours=1)
+    )
+    ShipStock.objects.create(snapshot=snapshot, name="Scout", item=ships["scout"], count=4)
+    ShipStock.objects.create(snapshot=snapshot, name=ships["lurch"].name, item=ships["lurch"], count=1)
+
+    paste = submit(fixture_text(FLEET_NEW), member).paste
+    ships["scout"].refresh_from_db()
+    ships["lurch"].refresh_from_db()
+    assert ships["scout"].can_scan is True and ships["scout"].can_scan_seen_at == paste.submitted_at
+    assert ships["lurch"].can_scan is False
     body = member_client.get(reverse("member_ships")).content.decode()
-    row = body.split(">Scout</a>")[1].split("</td>")[0]
-    assert "🔭" in row
+    assert "🔭" in body.split(">Scout</a>")[1].split("</td>")[0]
     assert "🔭" not in body.split("Lurch (Systemtransporter Klasse 2)</a>")[1].split("</td>")[0]
+    body = member_client.get(ships["scout"].get_absolute_url()).content.decode()
+    assert "kann sondieren" in body
+
+    # an older page does not undo a newer one
+    ships["scout"].can_scan_seen_at = paste.submitted_at + timedelta(days=1)
+    ships["scout"].can_scan = False
+    ships["scout"].save()
+    process(paste)
+    ships["scout"].refresh_from_db()
+    assert ships["scout"].can_scan is False
 
 
 def test_flights_recall_and_scan_duration():

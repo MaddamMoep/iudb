@@ -28,6 +28,7 @@
   {% if item.fp is not None %}<div class="fact fp"><small>Forschungspunkte</small><strong>{{ item.fp|de_number }}</strong></div>{% endif %}
   {% for cost in costs %}<div class="fact"><small>{{ cost.resource.name }}</small><strong>{{ cost.amount|de_number }}</strong></div>{% endfor %}
   {% if item.attributes.free %}<div class="fact"><small>Kosten</small><strong>kostenlos</strong></div>{% endif %}
+  {% if item.can_scan is not None %}<div class="fact"><small>Geosondierung</small><strong>{{ item.can_scan|yesno:"kann sondieren,kann nicht sondieren" }}</strong></div>{% endif %}
   {% if item.duration %}<div class="fact"><small>Dauer</small><strong>{{ item.duration }}</strong></div>{% endif %}
   {% if item.attributes.crew is not None %}<div class="fact"><small>Besatzung</small><strong>{{ item.attributes.crew|de_number }}</strong></div>{% endif %}
   {% if item.attributes.workers is not None %}<div class="fact"><small>Arbeitskräfte</small><strong>{{ item.attributes.workers|de_number }}</strong></div>{% endif %}

@@ -85,6 +85,10 @@ class TechItem(models.Model):
         default=False,
         help_text="Nur als Voraussetzung bekannt, eigene Seite noch nicht eingefügt.",
     )
+    can_scan = models.BooleanField(
+        "Kann sondieren", null=True, blank=True, help_text="Schiff kann Geosondierungen fliegen (laut Flotten-API)."
+    )
+    can_scan_seen_at = models.DateTimeField("Sondierfähigkeit gesehen", null=True, blank=True)
     source_paste = models.ForeignKey("ingest.Paste", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     first_seen = models.DateTimeField(auto_now_add=True)
     last_confirmed = models.DateTimeField(null=True, blank=True)

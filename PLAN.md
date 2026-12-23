@@ -443,9 +443,10 @@ responses only gained fields that iudb ignores so far:
   since 2026-12-23 a report where it is set adds a warning with its value
   (`api_fleet_reports` version 3), so the format of a failed mission becomes known.
 - `/fleet`: `carrierCapabilities` per ship (`compatibleShips`, `pools`, `singleUse`,
-  `geologicalScan`). Done 2026-12-23: `geologicalScan` is stored per ship stock
-  (`ShipStock.can_scan`, `api_fleet` version 2) and marked 🔭 on "Schiffe der Mitglieder" and in
-  `member_ships`. In 30 production captures only the scout could scan; `compatibleShips` and
+  `geologicalScan`). Done 2026-12-23: `geologicalScan` is stored on the ship type
+  (`TechItem.can_scan`, `api_fleet` version 3; first per ship stock in version 2, which missed
+  ships in flight and ships from text pages) and marked 🔭 on "Schiffe der Mitglieder", on the
+  ship's page and in `member_ships`. In 30 production captures only the scout could scan; `compatibleShips` and
   `pools` were always empty (left out until they carry something).
 - `/fleet/flights`: `recallCommunication` (whether a recall is allowed, and why not). Done
   2026-12-23 (`api_flights` version 2): stored as `Flight.recall` with the game client's text for

@@ -19,7 +19,7 @@ def member_ships(request):
             row = totals.setdefault(ship.name, {})
             row[snapshot.user_id] = row.get(snapshot.user_id, 0) + ship.count
             items[ship.name] = items.get(ship.name) or ship.item
-            if ship.can_scan:
+            if ship.item and ship.item.can_scan:
                 scanners.add(ship.name)
     rows = [
         {

@@ -44,7 +44,6 @@ class ShipStock(models.Model):
     status = models.CharField("Status", max_length=100, blank=True)
     count = models.PositiveIntegerField("Anzahl")
     crew = models.PositiveIntegerField("Besatzung", null=True, blank=True)
-    can_scan = models.BooleanField("Kann sondieren", null=True, blank=True)
 
     class Meta:
         verbose_name = "Schiff"
