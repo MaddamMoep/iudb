@@ -38,7 +38,7 @@
 </div>
 <div class="facts">
   {% if scan.ice_amount is not None %}<div class="fact"><small>Eisvorkommen</small><strong>{{ scan.ice_amount|de_number }}</strong></div>{% endif %}{# older reports only #}
-  <div class="fact"><small>Gravitation</small><strong>{% if scan.gravity is not None %}{{ scan.gravity|de_number:2 }} g{% else %}–{% endif %}</strong></div>
+  <div class="fact"><small>Gravitation</small><strong>{% if scan.gravity is not None %}{{ scan.gravity|de_number:2 }} g{% else %}–{% endif %}</strong>{% if gravity_note %}<span class="note">{{ gravity_note }}</span>{% endif %}</div>
   <div class="fact"><small>Mond</small><strong>{% if scan.has_moon is True %}ja{% elif scan.has_moon is False %}nein{% else %}–{% endif %}</strong></div>
   <div class="fact wide"><small>Besonderheiten</small><strong>{{ scan.specials|specials_text|default:"keine" }}</strong></div>
   {% if nebula %}<div class="fact wide"><small>Nebel</small><strong><span class="badge nebula-{{ nebula.1 }}">{{ nebula.0 }}</span></strong>{% with effects=nebula.1|nebula_effects %}{% if effects %}<span class="note">{{ effects }} Zählt nicht in die Punkte.</span>{% endif %}{% endwith %}</div>{% endif %}

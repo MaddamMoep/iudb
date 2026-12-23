@@ -79,13 +79,11 @@ class SiteSettings(models.Model):
         help_text="Eine Besonderheit pro Zeile: „Name = Punkte“, negative Werte erlaubt. "
         "Der Name wird im Text der Besonderheiten gesucht (Groß-/Kleinschreibung egal).",
     )
-    rating_gravity_points = models.PositiveSmallIntegerField(
-        "Abzug je g Gravitation über 1 g",
-        default=20,
-        help_text="Im Spiel kostet jedes g über 1 g 20 % Bevölkerungswachstum. 0 = Gravitation zählt nicht.",
-    )
-    rating_gravity_max_points = models.PositiveSmallIntegerField(
-        "Höchster Abzug für Gravitation", default=90, help_text="Im Spiel höchstens 90 % weniger Wachstum."
+    rating_genetics_points = models.PositiveSmallIntegerField(
+        "Abzug je Genetikpunkt",
+        default=10,
+        help_text="Ohne Genetik lassen sich 0,5 g bis 2 g besiedeln. Unter 0,5 g braucht 2 GP, "
+        "bis 5 g 7 GP, bis 12 g 12 GP. 0 = Gravitation zählt nicht.",
     )
     scan_fresh_days = models.PositiveSmallIntegerField(
         "Scan gilt als frisch bis (Tage)", default=3, validators=[MinValueValidator(1)]

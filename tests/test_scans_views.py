@@ -10,7 +10,7 @@ from core.models import SiteSettings
 from ingest.models import Paste
 from ingest.services import submit
 from scans.models import FilterPreset, Planet
-from scans.rating import rate, score_expression, score_info
+from scans.rating import gravity_note, rate, score_expression, score_info
 from tests.helpers import fixture_text
 from universe.models import SolarSystem
 
@@ -124,29 +124,43 @@ def real_scans(member):
 def test_score_breakdown_real_reports(real_scans):
     site = SiteSettings.load()
     gold = score_info(Planet.objects.get(system=42, position=5).latest_geoscan, site)
-    # 75 + 127 + 101 / 2 + 39 / 4 + Gold 30 - 0.67 g * 20
-    assert gold.value == pytest.approx(278.85)
+    # 75 + 127 + 101 / 2 + 39 / 4 + Gold 30; 1.67 g needs no genetics
+    assert gold.value == pytest.approx(292.25)
     assert ("Gold", 30.0) in gold.parts
     spring = score_info(Planet.objects.get(system=42, position=10).latest_geoscan, site)
-    # 64.4 + 72.8 + 45.5 / 2 + 110 / 4 + Natürliche Quelle 5 - 0.36 g * 20; "Wenig Rohstoffe" counts 0
-    assert spring.value == pytest.approx(185.25)
+    # 64.4 + 72.8 + 45.5 / 2 + 110 / 4 + Natürliche Quelle 5; "Wenig Rohstoffe" counts 0
+    assert spring.value == pytest.approx(192.45)
     assert "Wenig Rohstoffe" not in [label for label, _ in spring.parts]
     plain = score_info(Planet.objects.get(system=43, position=2).latest_geoscan, site)
-    # 180.25 - 1.68 g * 20
-    assert plain.value == pytest.approx(146.65)
-    labels = [label for label, _ in plain.parts]
-    assert labels == ["Eisendichte", "Chemiedichte", "Eisdichte / 2", "Lebensbedingungen / 4", "Gravitation 2,68 g"]
+    # 180.25 - 7 GP * 10 for 2.68 g
+    assert plain.value == pytest.approx(110.25)
+    assert plain.parts[-1] == ("Gravitation 2,68 g (braucht 7 GP Genetik)", -70.0)
 
 
-def test_gravity_penalty_is_capped_and_configurable(real_scans):
+@pytest.mark.parametrize(
+    "gravity, points, note",
+    [
+        (0.5, 0, ""),
+        (2.0, 0, ""),
+        (0.49, -20, "braucht 2 GP Genetik"),
+        (0.02, -20, "braucht 2 GP Genetik"),
+        (2.01, -70, "braucht 7 GP Genetik"),
+        (5.0, -70, "braucht 7 GP Genetik"),
+        (5.5, -120, "braucht 12 GP Genetik"),
+        (12.0, -120, "braucht 12 GP Genetik"),
+        (13.0, -120, "nicht besiedelbar"),
+    ],
+)
+def test_gravity_counts_the_genetics_it_needs(real_scans, gravity, points, note):
     site = SiteSettings.load()
     scan = Planet.objects.get(system=43, position=2).latest_geoscan
-    site.rating_gravity_max_points = 30
-    assert score_info(scan, site).parts[-1] == ("Gravitation 2,68 g", -30.0)
-    site.rating_gravity_points = 0
-    assert score_info(scan, site).value == pytest.approx(180.25)
-    scan.gravity = 0.5  # light planets get nothing extra
-    site.rating_gravity_points = 20
+    scan.gravity = gravity
+    scan.save()
+    assert gravity_note(gravity) == note
+    assert score_info(scan, site).value == pytest.approx(180.25 + points)
+    db = Planet.objects.annotate(s=score_expression(site, prefix="latest_geoscan__")).get(pk=scan.planet_id)
+    assert db.s == pytest.approx(180.25 + points)
+    site.rating_genetics_points = 0
     assert score_info(scan, site).value == pytest.approx(180.25)
 
 
@@ -164,7 +178,6 @@ def test_moon_and_special_points_are_configurable(scans, real_scans):
     site = SiteSettings.load()
     site.rating_moon_points = 0
     site.rating_special_points = "gold = 100"
-    site.rating_gravity_points = 0
     site.save()
     gold = score_info(Planet.objects.get(system=42, position=5).latest_geoscan, site)
     assert gold.value == pytest.approx(362.25)
@@ -206,8 +219,8 @@ def test_rating_stats_command(real_scans, scans):
     call_command("rating_stats", stdout=out)
     text = out.getvalue()
     assert "6 mit Punkten, 1 Eisquellen, 0 ohne Messwerte" in text
-    # 146.65, 185.25, 210.5, 258.5, 262.5, 278.85
-    assert "Minimum 147 · Median 234 · Mittelwert 224 · Maximum 279" in text
+    # 110.25, 192.45, 210.5, 258.5, 262.5, 292.25
+    assert "Minimum 110 · Median 234 · Mittelwert 221 · Maximum 292" in text
     assert "sehr gut      3  (50%)" in text
     assert "mittel        2  (33%)" in text
     assert "schwach       1  (17%)" in text
@@ -353,6 +366,7 @@ def test_planet_detail_shows_nebula(member_client, real_scans):
     assert "Scannerwarnzeit +100 %" in body and "Zählt nicht in die Punkte." in body
     body = member_client.get(reverse("planet_detail", args=[3, 43, 2])).content.decode()
     assert "Scannerwarnzeit" not in body
+    assert '<span class="note">braucht 7 GP Genetik</span>' in body
 
 
 def test_migration_takes_game_special_points_only_if_unchanged():

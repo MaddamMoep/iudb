@@ -12,16 +12,18 @@ Modelled on the rating of the old iwdb:
 Punkte = Eisendichte + Chemiedichte + Eisdichte / 2 + Lebensbedingungen / 4
        + points for a moon
        + points for each configured special property found in "Besonderheiten"
-       - points per g of gravity above 1 g (capped)
+       - points per genetics point needed for the gravity
 ```
 
 - Missing values count as 0. A scan without any density or life conditions has no score.
-- Moon, special and gravity points are set under **Einstellungen**. One special per line as
+- Moon, special and genetics points are set under **Einstellungen**. One special per line as
   `Name = Punkte`; the name is searched in the special properties text, ignoring case for ASCII
   letters (on SQLite, umlauts must match in case, so write the name as the game does). A special
   with 0 points is listed for completeness and has no effect.
-- Gravity: 20 points off per g above 1 g, at most 90 (settings "Abzug je g Gravitation über 1 g"
-  and "Höchster Abzug für Gravitation"; 0 turns it off). Planets below 1 g get nothing extra.
+- Gravity: 0.5 g to 2 g is neutral. Outside that range the score loses "Abzug je Genetikpunkt"
+  (default 10) for each genetics point the planet needs: below 0.5 g −20, above 2 g up to 5 g −70,
+  above 5 g −120. Above 12 g no colony is possible; it counts −120 and the planet page says
+  "nicht besiedelbar". 0 turns the gravity off.
 - The weights of the densities and life conditions are fixed in `scans/rating.py` (`WEIGHTS`).
 - The iwdb divided the sum by cost and duration modifiers of the planet. IceUniverse reports
   have no such values, so there is no divisor.
@@ -52,8 +54,22 @@ into points:
 Toxic and radioactive planets are also generated with 30–60 % more chemicals, which the scanned
 chemical density shows already.
 
-Gravity: each g above 1 g costs 20 % population growth, at most 90 %; it also influences tax and
-the requirements for colonisation. 20 points per g up to 90 mirrors these numbers.
+Gravity: without genetics everyone can colonize 0.5 g to 2 g. The "Genetik" tab of the ruler info
+(read 2026-12-23) sells traits for genetics points (GP), which only come from research
+(Human-Genom-Projekt 5, Genetik 10, Genetik V2 10):
+
+| Gravity | Trait | GP |
+|---|---|---|
+| below 0.5 g | "Dont jump around" (minimum 0 g), research Genetik | 2 |
+| above 2 g to 5 g | "Da bin ich platt" (maximum 5 g), research Genetik | 7 |
+| above 5 g to 12 g | also "Ich bin Platt V2.0" (maximum 12 g), research Genetik V2 | 7 + 5 = 12 |
+| above 12 g | not colonizable | – |
+
+The steps are fixed in `scans/rating.py` (`GENETICS_STEPS`). The geology help also says each g
+above 1 g costs 20 % population growth (at most 90 %); that does not count, because the range
+everyone can colonize is treated as neutral. Migration `core` 0013 replaced the first gravity
+rule (−20 per g above 1 g, from 0012) with this one. A member's own range in the profile only
+drives the filter "für mich besiedelbar"; the score is the same for everyone.
 
 Nebulae do not count. Their effect on planet generation (blue: habitability +100 %, green: ice
 density 0 to +50 % and toxic, yellow: radioactive) is in the scanned values already; their combat

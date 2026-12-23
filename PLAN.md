@@ -105,8 +105,10 @@ Done (2026-12-23), from the game's geology help (`/game-help/geology`), see docs
   Ureinwohner +10, Natürliche Quelle +5, Toxisch and Radioaktiv −30, Planetarer Ring and
   Instabiler Kern −50; Alte Ruinen and Wenig Rohstoffe 0 (the latter is in the densities already).
   Migration `core` 0012 takes them over where the old defaults were unchanged.
-- Gravity counts: −20 points per g above 1 g, at most −90 (game: 20 % less population growth per
-  g, at most 90 %). Both values are settings.
+- Gravity counts by the genetics it needs ("Genetik" tab): 0.5 g to 2 g is neutral, otherwise
+  −10 points per genetics point (below 0.5 g −20, up to 5 g −70, up to 12 g −120; above 12 g
+  "nicht besiedelbar"). Points per GP are a setting. (The first version, −20 per g above 1 g,
+  was replaced the same day after maintainer feedback.)
 - Nebulae give no points (their generation effects are in the scanned values), but the scan list
   and the planet page show them with their effects.
 - The weights stay (iron and chemicals full, ice density half, life conditions a quarter): the

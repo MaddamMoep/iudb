@@ -27,7 +27,7 @@ from .claims import ClaimError, claim, claim_all, extend, may_change, release
 from .filters import PresetForm, ScanFilterForm, UnscannedFilterForm, preset_query
 from .models import FilterPreset, GeoScan, Planet, ScanClaim
 from .queries import scanned_planets, unscanned_planets
-from .rating import WEIGHTS, rate, score_info
+from .rating import WEIGHTS, gravity_note, rate, score_info
 
 
 def _filtered(request):
@@ -240,6 +240,7 @@ def planet_detail(request, galaxy, system, position):
         else None,
         "scans": rows,
         "latest_points": rows[0][2] if rows else None,
+        "gravity_note": gravity_note(rows[0][0].gravity) if rows else "",
         "occupation": occupation,
         "reservation": Reservation.objects.active().filter(planet=planet).select_related("user").first(),
         "status": status if status is not None and status.geology else None,

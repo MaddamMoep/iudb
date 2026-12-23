@@ -9,11 +9,11 @@
   <p><strong>Punkte</strong> (nach dem Vorbild der alten iwdb):
     {% for field, divisor, label in weights %}{{ label }}{% if not forloop.last %} + {% endif %}{% endfor %}
     {% if site.rating_moon_points %}+ {{ site.rating_moon_points }} für einen Mond{% endif %}
-    {% for name, value in site.counted_special_points %}{% if forloop.first %}+ Besonderheiten: {% endif %}{{ name }} {% if value > 0 %}+{% endif %}{{ value }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if site.rating_gravity_points %}; Gravitation: −{{ site.rating_gravity_points }} je g über 1 g, höchstens −{{ site.rating_gravity_max_points }}{% endif %}.
+    {% for name, value in site.counted_special_points %}{% if forloop.first %}+ Besonderheiten: {% endif %}{{ name }} {% if value > 0 %}+{% endif %}{{ value }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if site.rating_genetics_points %}; Gravitation außerhalb von 0,5 g bis 2 g: −{{ site.rating_genetics_points }} je nötigem Genetikpunkt{% endif %}.
     Fehlende Werte zählen als 0. Die Aufschlüsselung steht im Tooltip der Punktzahl.</p>
   <p><strong>Was das Spiel dazu sagt</strong> (Info-Texte der Geosondierung, Stand 23.12.2026):
     Die Dichten bestimmen die Förderung von Eisen, Chemie und Eis; die Eisdichte sinkt mit dem Abbau.
-    Jedes g über 1 g kostet 20 % Bevölkerungswachstum (höchstens 90 %) und wirkt auf die Steuer.
+    Ohne Genetik lassen sich 0,5 g bis 2 g besiedeln; unter 0,5 g braucht „Dont jump around“ (2 GP), bis 5 g „Da bin ich platt“ (7 GP), bis 12 g dazu „Ich bin Platt V2.0“ (zusammen 12 GP), über 12 g geht nicht.
     Ein Mond ermöglicht Mondgebäude. Gold: eine Goldmine, Steuer ×1,5. Asteroidengürtel: bis zu 25 Asteroidenminen mit je 160 Eisen/h.
     Ureinwohner: +200 Einwohner und Wohnraum, Wasser und Lager. Natürliche Quelle: 5–50 Wasser/h, kann versiegen.
     Toxisch und radioaktiv: Baukosten und Bauzeit ×1,2, Steuer ×0,5. Planetarer Ring und instabiler Kern: Forschungsfaktor 0,5.
