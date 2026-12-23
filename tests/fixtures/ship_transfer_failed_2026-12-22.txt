@@ -1,0 +1,24 @@
+← Zur Übersicht
+Schiffsübergabebericht: 3-94-3
+Flottenkommando · 22.12.2026, 16:45:21
+
+Schiffsübergabe nicht möglich – Rückflug
+
+Die Übergabe an einen fremden Planeten ist nicht erlaubt.
+
+Mission
+    Ausgehend
+Absender
+    SpielerB
+Startkoordinaten
+    3-42-3
+Zielkoordinaten
+    3-94-3
+
+Schiffe und Besatzung
+
+Schiffe: 4 · Besatzung: 40
+Schiffstyp	Anzahl	Besatzung
+Eisbär (Hyperraumtransporter Klasse 2)	1	5
+Gorgol 9 (Hyperraumtransporter Klasse 1)	1	5
+Lurch (Systemtransporter Klasse 2)	2	30
