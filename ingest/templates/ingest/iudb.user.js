@@ -88,6 +88,7 @@
   // URL -> time of the last send. The game reloads some views in the background (/research about
   // every 30 seconds, with a slightly different body each time); send each URL at most once per
   // CONFIG.minInterval seconds. Galaxy systems have a URL each, so browsing them is not slowed.
+  // Paths in CONFIG.instantPaths are not reloaded in the background: a changed body goes at once.
   var lastSent = {};
   var queue = [];
   var busy = false;
@@ -101,7 +102,8 @@
     if (typeof data.url !== "string" || typeof data.text !== "string" || !data.text.trim()) return;
     if (state.paused || state.blocked || !state.token || lastText[data.url] === data.text) return;
     var now = Date.now();
-    if (lastSent[data.url] && now - lastSent[data.url] < CONFIG.minInterval * 1000) return;
+    var instant = (CONFIG.instantPaths || []).indexOf(new URL(data.url).pathname) >= 0;
+    if (!instant && lastSent[data.url] && now - lastSent[data.url] < CONFIG.minInterval * 1000) return;
     lastText[data.url] = data.text;
     lastSent[data.url] = now;
     queue.push({ url: data.url, text: data.text });

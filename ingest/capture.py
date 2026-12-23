@@ -61,10 +61,13 @@ CAPTURE_PATHS = (
 # from (see ``ingest/parsers/api_player.py``, ``unwrap``). The response itself is kept as text.
 WITH_URL = ("/planet-buildings", "/fleet/planet-movements")
 # Bump when the script changes, so the userscript managers offer the update.
-SCRIPT_VERSION = "1.3.0"
+SCRIPT_VERSION = "1.4.0"
 # The script sends each URL at most once per this many seconds: the game reloads some views in
 # the background (/research about every 30 seconds) with a slightly different body each time.
 SCRIPT_MIN_INTERVAL = 600
+# Paths the game does not reload in the background: a changed body is sent at once, so a
+# finished survey arrives when the member reopens the fleet reports or the system.
+SCRIPT_INSTANT_PATHS = ("/messages/fleet-reports", "/galaxy/system")
 SOURCE = "Userscript"
 
 
@@ -157,6 +160,7 @@ def userscript(request):
                 "hosts": hosts,
                 "paths": list(CAPTURE_PATHS),
                 "minInterval": SCRIPT_MIN_INTERVAL,
+                "instantPaths": list(SCRIPT_INSTANT_PATHS),
             }
         ),
     }

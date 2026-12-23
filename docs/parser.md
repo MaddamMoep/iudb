@@ -88,6 +88,8 @@ What to copy (in-game menu names are German):
   stored is not processed again; the script itself skips a URL whose body has not changed and
   sends each URL at most once per `SCRIPT_MIN_INTERVAL` (10 minutes), since the game reloads
   `/research` in the background about every 30 seconds with a slightly different body.
+  Paths in `SCRIPT_INSTANT_PATHS` (fleet reports, single system) are not reloaded in the
+  background: a changed body is sent at once, so a finished survey arrives on the next visit.
   A badge in the bottom left of the game shows the state; tapping it pauses. Admins can turn it
   off in the settings ("Userscript … erlauben"); the game URL there decides the `@match` hosts
   and the API host (`api.<game host>`). The game sets no Content Security Policy (checked

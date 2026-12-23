@@ -337,6 +337,10 @@ Done (2026-12-21):
   handler treats scans of a planet within two seconds as the same report, since text, system
   view and fleet report may differ by a second. Survey reports without findings are skipped
   with a warning listing their fields, to learn the format of a failed survey.
+- Fleet reports and single systems are sent again at once when their body changed (2026-12-23,
+  script 1.4.0, `SCRIPT_INSTANT_PATHS`). A member reported that geo surveys did not arrive: in
+  production they did, but a survey that ended within 10 minutes of the last send waited for
+  the next visit after the limit, which looked like a failure.
 - Planet status (`/planet`), fleet (`/fleet`, `/fleet/flights`) and fleet reports
   (`/messages/fleet-reports`, transports and ship transfers) added (2026-12-21, script 1.1.0;
   parsers in `ingest/parsers/api_player.py`). Private messages have other paths and stay out.

@@ -9,7 +9,7 @@ from django.urls import reverse
 
 from accounts.models import ApiToken, AuditEvent
 from core.models import SiteSettings
-from ingest.capture import CAPTURE_PATHS, SCRIPT_MIN_INTERVAL, game_hosts
+from ingest.capture import CAPTURE_PATHS, SCRIPT_INSTANT_PATHS, SCRIPT_MIN_INTERVAL, game_hosts
 from ingest.models import Paste
 
 from .helpers import fixture_text
@@ -205,6 +205,10 @@ def test_userscript_is_served_without_login():
     assert '"captureUrl": "http://testserver/einfuegen/erfassen/"' in script
     assert '"api.iceuniverse.de"' in script
     assert f'"minInterval": {SCRIPT_MIN_INTERVAL}' in script
+    assert '"instantPaths": ["/messages/fleet-reports", "/galaxy/system"]' in script
+    # only paths the script captures, and never one the game reloads in the background
+    assert set(SCRIPT_INSTANT_PATHS) <= set(CAPTURE_PATHS)
+    assert "/research" not in SCRIPT_INSTANT_PATHS
     for path in CAPTURE_PATHS:
         assert f'"{path}"' in script
     # of the messages only the fleet reports: private messages stay in the game
