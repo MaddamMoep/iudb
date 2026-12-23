@@ -17,7 +17,7 @@ from techtree.models import Cost, Resource
 
 from .booking import BookingError, book_claim, book_delivery, form_messages
 from .forms import ClaimForm, DeliveryForm, OfferFilterForm, OfferForm, OrderFilterForm, OrderForm
-from .handlers import book_on_order, line_key, open_orders_for, unassigned
+from .handlers import book_on_order, is_own, line_key, open_orders_for, unassigned
 from .models import Delivery, Offer, OfferClaim, OfferLine, Order, OrderLine, Transfer, TransferItem, TransferShip
 
 TRANSFER_PERIODS = [("7", "7 Tage"), ("30", "30 Tage"), ("90", "90 Tage"), ("all", "alle")]
@@ -593,8 +593,9 @@ def transfer_list(request):
 
 
 def can_assign(transfer: Transfer, user) -> bool:
-    """Sender, receiver, admins, HP and HC may book a transfer on an order of the receiver."""
-    if transfer.sender_id is None or transfer.receiver_id is None or not user.is_authenticated:
+    """Sender, receiver, admins, HP and HC may book a transfer on an order of the receiver; a
+    transport between one's own planets supplies nobody and is never booked."""
+    if transfer.sender_id is None or transfer.receiver_id is None or is_own(transfer) or not user.is_authenticated:
         return False
     return user.can_submit and (user.pk in (transfer.sender_id, transfer.receiver_id) or user.can_manage_members)
 
@@ -637,7 +638,9 @@ def transfer_assign(request, pk):
         transfer = get_object_or_404(Transfer.objects.select_for_update(), pk=pk)
         if not can_assign(transfer, request.user):
             messages.error(
-                request, "Zuordnen dürfen Absender, Empfänger, Admins, HP und HC, wenn beide Mitglieder sind."
+                request,
+                "Zuordnen dürfen Absender, Empfänger, Admins, HP und HC, wenn beide Mitglieder und nicht dieselbe "
+                "Person sind.",
             )
             return redirect(back)
         order_pk = request.POST.get("order", "")

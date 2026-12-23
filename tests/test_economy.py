@@ -436,6 +436,21 @@ def test_transport_fills_open_orders_oldest_first(make_user):
     assert f"Bestellung #{older.pk}: 600 Chemie; #{newer.pk}: 400 Chemie" in message
 
 
+def test_own_transport_is_not_booked_on_own_order(client, make_user):
+    """SpielerB sends from one of their planets to another with an open order: no delivery."""
+    receiver = make_user("SpielerB")
+    order = _order(receiver)
+    own = fixture_text(TRANSPORT).replace("SpielerA", "SpielerB")
+    paste = submit(own, receiver).paste
+    assert not Delivery.objects.exists()
+    assert "Bestellung" not in paste.result[0]["message"]
+    client.force_login(receiver)
+    (shown,) = client.get(reverse("transfer_list"), {"period": "all"}).context["recent"]
+    assert shown.assign_orders == []
+    _assign(client, Transfer.objects.get(), order)
+    assert not Delivery.objects.exists()
+
+
 # --- assigning transfers to orders by hand ------------------------------------------------------
 
 

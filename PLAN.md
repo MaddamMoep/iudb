@@ -1113,7 +1113,9 @@ open orders at one planet (e.g. a repeating order whose predecessor was not comp
 was booked (user, 2026-12-21). What a transport carried and no delivery or claim booked can be
 assigned to an open order of the receiver by hand under "Letzte Transporte" (sender, receiver,
 admins, HP, HC); the requester may delete deliveries a report booked on their order, so a
-wrong booking can be assigned again.
+wrong booking can be assigned again. A transport between one's own planets is neither booked
+nor offered for assignment; until 2026-12-23 it was booked on the sender's own order at the
+target planet (user, 2026-12-23).
 
 Decisions (user, 2026-12-11): automatic booking on orders; guests do not see economy data by
 default, configurable in the site settings ("Gäste sehen Wirtschaftsdaten").

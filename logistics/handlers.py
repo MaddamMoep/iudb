@@ -41,6 +41,11 @@ def unassigned(transfer: Transfer) -> dict[tuple[str, int], int]:
     return {key: amount for key, amount in available.items() if amount > 0}
 
 
+def is_own(transfer: Transfer) -> bool:
+    """A transport between one's own planets: it supplies nobody, so it settles no order or claim."""
+    return transfer.sender_name.casefold() == transfer.receiver_name.casefold()
+
+
 def book_on_order(order: Order, transfer: Transfer, available: dict[tuple[str, int], int]) -> list[str]:
     """Book what the order still needs out of ``available`` as deliveries by the transfer's sender,
     linked to the transfer; returns the booked items. Uses up ``available``."""
@@ -71,13 +76,13 @@ def match_transfer(transfer: Transfer) -> str:
     Runs once per transfer (``matched_at``), so a booking a member deleted on purpose is not
     made again by ``reparse``. Claims come first: they name the sender as provider, so they are
     the more specific match. Then deliveries the sender booked by hand get the report; what is
-    left goes to an order of the receiver.
+    left goes to an order of the receiver. A transport between one's own planets books nothing.
     """
     if transfer.matched_at is not None:
         return ""
     transfer.matched_at = timezone.now()
     transfer.save(update_fields=["matched_at"])
-    if transfer.sender is None or transfer.receiver is None:
+    if transfer.sender is None or transfer.receiver is None or is_own(transfer):
         return ""
     available = carried(transfer)
     return match_claims(transfer, available) + link_deliveries(transfer, available) + match_orders(transfer, available)
