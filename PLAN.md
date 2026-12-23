@@ -45,7 +45,7 @@ Moved out of 0.4.0 on 2026-12-22, open until someone can test or the data exists
 - Import JSON from the game API: finish the remaining responses
 - Economy and logistics: incoming deliveries (needs a real copy)
 - Calculators (transporters for an amount, ship class effectiveness)
-- Alliance treasury in the transfer ranking
+- Alliance treasury in the transfer ranking (done)
 - Ship values in the transfer ranking (done)
 
 ### 0.6.0: Rating and range
@@ -515,33 +515,6 @@ treasury, ship transfers (see below and Done). Open:
     Check first whether the game's report tells a lasting hand-over from a loan for a mission,
     or uses a report type of its own; decide with the first real copy.
 
-### Alliance treasury in the transfer ranking
-
-- **Status:** open
-- **Source:** fork github.com/Frighty91/iudb (2026-12-22); maintainer, 2026-12-22
-- **Area:** `logistics` (transfer ranking), reads `economy.TreasuryTransaction`
-
-Credits paid into the alliance treasury are a contribution like a transport, but the ranking
-does not see them. Idea: count the bookings iudb already stores from the treasury page
-(`TreasuryTransaction`, parser `alliance_treasury`) under Credits in the transfer ranking:
-deposits ("Einzahlung") and alliance tax as credits sent by the member, payouts
-("Auszahlung") as credits received. The alliance itself is the other side, so these bookings
-appear in "Geliefert von", "Erhalten von" and "Bilanz", but not as a transport between two
-members. No new parser is needed.
-
-To decide before building:
-
-- Weight: the same weight as Credits, or one of its own ("Allianzkasse (Credits)") that admins
-  set, so the treasury can count less than a transport or be switched off (the fork uses one of
-  its own).
-- Tax: the alliance tax is taken automatically. Count it like a voluntary deposit, count it
-  less, or leave it out?
-- The member's tax history ("Meine Steuerhistorie") and the bookings may show the same payment;
-  it must count once. The fork matches same player and amount within 10 minutes; iudb already
-  stores each settlement, so match settlement and booking first.
-- Entries without a member and withdrawals have not been seen in a real copy yet (see "Alliance
-  treasury" under Done); bookings that name no member are left out.
-
 ### Raids and raid statistics
 
 - **Status:** blocked (needs raid or combat reports from the game)
@@ -718,6 +691,41 @@ Guests see no absences, since they show when members are open to attack. Past ab
 the database but are not shown. Open: show absences with orders and reservations, if wanted.
 
 ## Done
+
+### Alliance treasury in the transfer ranking
+
+- **Status:** done (2026-12-23)
+- **Source:** fork github.com/Frighty91/iudb (2026-12-22); maintainer, 2026-12-22
+- **Area:** `logistics` (transfer ranking), reads `economy.TreasuryTransaction`
+
+Credits paid into the alliance treasury are a contribution like a transport, but the ranking
+does not see them. Idea: count the bookings iudb already stores from the treasury page
+(`TreasuryTransaction`, parser `alliance_treasury`) under Credits in the transfer ranking:
+deposits ("Einzahlung") and alliance tax as credits sent by the member, payouts
+("Auszahlung") as credits received. The alliance itself is the other side, so these bookings
+appear in "Geliefert von", "Erhalten von" and "Bilanz", but not as a transport between two
+members. No new parser is needed.
+
+To decide before building:
+
+- Weight: the same weight as Credits, or one of its own ("Allianzkasse (Credits)") that admins
+  set, so the treasury can count less than a transport or be switched off (the fork uses one of
+  its own).
+- Tax: the alliance tax is taken automatically. Count it like a voluntary deposit, count it
+  less, or leave it out?
+- The member's tax history ("Meine Steuerhistorie") and the bookings may show the same payment;
+  it must count once. The fork matches same player and amount within 10 minutes; iudb already
+  stores each settlement, so match settlement and booking first.
+- Entries without a member and withdrawals have not been seen in a real copy yet (see "Alliance
+  treasury" under Done); bookings that name no member are left out.
+
+Done (2026-12-23), decided by the maintainer: the bookings count with the weight of Credits; the
+alliance tax counts like a voluntary deposit. A positive booking counts as credits the member
+sent, a negative one (payout, not seen yet) as credits received; bookings without a member are
+left out. Only the member side appears: the alliance has no row of its own in "Erhalten von" or
+"Bilanz". No matching with "Meine Steuerhistorie" is needed: the ranking reads only the stored
+bookings (`TreasuryTransaction`, each stored once), not the tax history. The points cell shows
+"davon Allianzkasse" in its tooltip.
 
 ### Ship values in the transfer ranking
 

@@ -1,6 +1,7 @@
 """Planet status from the sidebar, production overview, transport reports and transfers."""
 
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
 from django.urls import reverse
@@ -8,7 +9,7 @@ from django.utils import timezone
 
 from accounts.models import AuditEvent
 from core.models import SiteSettings
-from economy.models import PlanetStatus
+from economy.models import PlanetStatus, TreasuryTransaction
 from fleet.models import FleetSnapshot
 from ingest.models import Paste
 from ingest.parsers.base import detect
@@ -818,9 +819,9 @@ def test_ships_count_in_rankings_only_when_they_settle_something(member_client, 
     site.save()
     response = member_client.get(reverse("transfer_list"), {"period": "all"})
     columns = response.context["sender_columns"]
-    ((name, values, points, ship_points, ships),) = response.context["senders"]
+    ((name, values, points, ship_points, ships, treasury_points),) = response.context["senders"]
     assert name == "SpielerB" and points == 1200 * 2 + 500 * 3
-    assert (ship_points, ships) == (1200 * 2 + 500 * 3, [(1, KIS)])
+    assert (ship_points, ships, treasury_points) == (1200 * 2 + 500 * 3, [(1, KIS)], 0)
     assert dict(zip(columns, values, strict=True)) == {"Stahl": 1200, "Chemie": 500, "Bevölkerung": 85}
     balances = {row[0]: row[2] for row in response.context["balances"]}
     assert balances == {"SpielerB": 3900, "SpielerA": -3900}
@@ -914,3 +915,40 @@ def test_unchanged_ship_values_are_not_logged(admin_client, make_user):
     ship = _ranked_ship_transfer(make_user, Stahl=1200)
     _post_values(admin_client, ship, "standard")
     assert not AuditEvent.objects.filter(action="transfer.ship_values").exists()
+
+
+# --- alliance treasury in the transfer ranking ------------------------------------------------------
+
+
+def _booking(kind, member, amount, days_ago=1):
+    TreasuryTransaction.objects.create(
+        key=f"{kind}-{member}-{amount}-{days_ago}",
+        kind=kind,
+        member_name=member,
+        booked_at=timezone.now() - timedelta(days=days_ago),
+        amount=Decimal(str(amount)),
+    )
+
+
+def test_treasury_bookings_count_as_credits_in_the_rankings(member_client):
+    site = SiteSettings.load()
+    site.transfer_weights = "Credits = 0.5"
+    site.save()
+    _booking("Einzahlung", "SpielerA", 1000)
+    _booking("Allianzsteuer", "SpielerA", "147.8")
+    _booking("Allianzsteuer", "SpielerB", 200)
+    _booking("Auszahlung", "SpielerB", -600)
+    _booking("Einzahlung", "", 5000)  # no member: left out
+    _booking("Einzahlung", "SpielerC", 4000, days_ago=40)  # outside 30 days
+    context = member_client.get(reverse("transfer_list")).context
+    assert context["sender_columns"] == ["Credits"]
+    senders = {row[0]: (row[1], row[2], row[5]) for row in context["senders"]}
+    assert senders == {"SpielerA": ([1147.8], 574, 574), "SpielerB": ([200.0], 100, 100)}
+    receivers = {row[0]: row[2] for row in context["receivers"]}
+    assert receivers == {"SpielerB": 300}
+    balances = {row[0]: row[2] for row in context["balances"]}
+    assert balances == {"SpielerA": 574, "SpielerB": -200}
+    content = member_client.get(reverse("transfer_list")).content.decode()
+    assert "davon Allianzkasse: 574 Punkte" in content
+    everything = member_client.get(reverse("transfer_list"), {"period": "all"}).context
+    assert "SpielerC" in {row[0] for row in everything["senders"]}

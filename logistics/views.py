@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 from accounts.models import AuditEvent
 from accounts.permissions import admin_required, economy_required, submit_required
 from core.models import SiteSettings
+from economy.models import TreasuryTransaction
 from ingest.parsers.util import parse_coords
 from techtree.models import Resource, TechItem
 
@@ -483,22 +484,25 @@ def transfer_weights(site) -> dict[str, float]:
 
 
 def _pivot(items, name_field, weights):
-    """Ranking rows of (name, [sum per resource column], points, ship points, ships) and the
-    resource columns.
+    """Ranking rows of (name, [sum per resource column], points, ship points, ships, treasury
+    points) and the resource columns.
 
     Points are the amounts times the factor of their resource; the rows are sorted by them. Ship
     points are the part of the points that comes from handed-over ships, ships the (count, name)
-    pairs behind them."""
+    pairs behind them; treasury points the part from bookings of the alliance treasury."""
     columns: dict[int, tuple[int, str]] = {}
     sums: dict[str, dict[int, int]] = {}
     factors: dict[int, float] = {}
     ship_points: dict[str, float] = {}
+    treasury_points: dict[str, float] = {}
     ships: dict[str, dict[str, int]] = {}
     for item in items:
         columns[item["resource"]] = (item["resource__order"], item["resource__name"])
         factor = factors[item["resource"]] = weights.get(item["resource__key"], 1.0)
         row = sums.setdefault(item[name_field], {})
         row[item["resource"]] = row.get(item["resource"], 0) + item["total"]
+        if item.get("treasury"):
+            treasury_points[item[name_field]] = treasury_points.get(item[name_field], 0) + item["total"] * factor
         if item.get("ship_name"):
             ship_points[item[name_field]] = ship_points.get(item[name_field], 0) + item["total"] * factor
             counts = ships.setdefault(item[name_field], {})
@@ -511,6 +515,7 @@ def _pivot(items, name_field, weights):
             round(sum(v * factors[pk] for pk, v in values.items())),
             round(ship_points.get(name, 0)),
             sorted(((count, ship) for ship, count in ships.get(name, {}).items() if count), key=lambda e: e[1]),
+            round(treasury_points.get(name, 0)),
         )
         for name, values in sums.items()
         if any(values.values())  # a balance of zero is left out
@@ -562,21 +567,72 @@ def _ship_flows(since):
     return flows
 
 
+def _treasury_flows(since):
+    """Credits members paid into the alliance treasury or got from it, from its bookings.
+
+    A positive booking (deposit, alliance tax) counts as credits the member sent, a negative one
+    (payout) as credits the member received. The alliance is the other side, so only the member
+    appears in the rankings. Bookings without a member are left out. Each booking is stored once
+    (``economy.TreasuryTransaction``), so nothing counts twice."""
+    bookings = TreasuryTransaction.objects.exclude(member_name="").exclude(amount=0)
+    if since is not None:
+        bookings = bookings.filter(booked_at__gte=since)
+    rows = list(
+        bookings.values("member_name")
+        .annotate(paid=Sum("amount", filter=Q(amount__gt=0)), got=Sum("amount", filter=Q(amount__lt=0)))
+        .order_by()
+    )
+    if not rows:
+        return []
+    credits = Resource.for_name("Credits")
+    resource = {
+        "resource": credits.pk,
+        "resource__order": credits.order,
+        "resource__name": credits.name,
+        "resource__key": credits.key,
+    }
+    flows = []
+    for row in rows:
+        if row["paid"]:
+            flows.append(
+                {
+                    "transfer__sender_name": row["member_name"],
+                    "transfer__receiver_name": "",
+                    **resource,
+                    "total": float(row["paid"]),
+                    "treasury": True,
+                }
+            )
+        if row["got"]:
+            flows.append(
+                {
+                    "transfer__sender_name": "",
+                    "transfer__receiver_name": row["member_name"],
+                    **resource,
+                    "total": -float(row["got"]),
+                    "treasury": True,
+                }
+            )
+    return flows
+
+
 def _side(flows, field):
-    """Flows keyed by one side (sender or receiver) for ``_pivot``."""
-    return [{**flow, "name": flow[field]} for flow in flows]
+    """Flows keyed by one side (sender or receiver) for ``_pivot``; treasury flows have only one side."""
+    return [{**flow, "name": flow[field]} for flow in flows if flow[field]]
 
 
 def _balance_items(flows):
     """Amounts per player and resource for the balance: plus for the sender, minus for the receiver."""
     for flow in flows:
-        yield {**flow, "name": flow["transfer__sender_name"]}
-        yield {
-            **flow,
-            "name": flow["transfer__receiver_name"],
-            "total": -flow["total"],
-            "ship_count": -flow.get("ship_count", 0),
-        }
+        if flow["transfer__sender_name"]:
+            yield {**flow, "name": flow["transfer__sender_name"]}
+        if flow["transfer__receiver_name"]:
+            yield {
+                **flow,
+                "name": flow["transfer__receiver_name"],
+                "total": -flow["total"],
+                "ship_count": -flow.get("ship_count", 0),
+            }
 
 
 @economy_required
@@ -595,7 +651,7 @@ def transfer_list(request):
 
     site = SiteSettings.load()
     weights = transfer_weights(site)
-    flows = _resource_flows(items) + _ship_flows(since)
+    flows = _resource_flows(items) + _ship_flows(since) + _treasury_flows(since)
     sender_columns, senders = _pivot(_side(flows, "transfer__sender_name"), "name", weights)
     receiver_columns, receivers = _pivot(_side(flows, "transfer__receiver_name"), "name", weights)
     balance_columns, balances = _pivot(_balance_items(flows), "name", weights)

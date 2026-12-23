@@ -16,6 +16,7 @@
 <p class="muted"><small>Die Ranglisten sind nach Punkten sortiert: gelieferte Menge × Wertigkeit der Ressource
   ({% for name, factor in weights %}{{ name }} {{ factor }}{% if not forloop.last %} · {% endif %}{% empty %}alle 1{% endfor %}; andere Ressourcen 1).
   Übergebene Schiffe zählen nur, wenn sie eine Bestellung oder Annahme erfüllen, und dann mit ihren Baukosten oder den Werten unter „Schiffe im Ranking“ (Schiffe ohne bekannte Baukosten zählen 0); andere Übergaben, z. B. weitergereichte Flotten, stehen nur in der Liste. Wie viele Punkte davon auf Schiffe entfallen, zeigt der Tooltip über den Punkten.
+  Buchungen der Allianzkasse zählen als Credits: Einzahlungen und Allianzsteuer als vom Mitglied geliefert, Auszahlungen als erhalten; die Allianz selbst steht nicht in den Ranglisten.
   Transporte zwischen eigenen Planeten zählen nicht mit, sie stehen nur unter „Letzte Transporte“.
   {% if user.is_alliance_admin %}<a href="{% url 'site_settings' %}">Wertigkeit ändern</a> · <a href="{% url 'ship_values' %}">Schiffe im Ranking</a>{% endif %}</small></p>
 <div class="grid">

@@ -139,6 +139,9 @@ they already completed); only what is left is booked as a new delivery.
   equal deposits in the same minute stay apart through the balance after each. Amounts are read
   exactly (up to six decimals). The parser checks that the balances form a gap-free chain and
   warns otherwise.
+  In the transfer rankings each booking with a member counts as Credits (same weight): a
+  positive one (deposit, alliance tax) as sent by the member, a negative one (payout) as
+  received. The alliance is not a row of its own.
 - **Government:** Herrscherinfo → Staatsform → copy. Stores the game's governments with their
   effects (`techtree.Government`) and the submitter's chosen one (`techtree.MemberGovernment`,
   only replaced by a newer paste; the ruler's name is dropped). A member's current government
