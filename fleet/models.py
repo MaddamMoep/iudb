@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
@@ -5,6 +7,7 @@ from django.utils import timezone
 
 GEO_SURVEY = "Geosondierung"
 OUTBOUND = "Hinflug"
+SCANNING = "Sondiert"
 
 
 class FleetSnapshot(models.Model):
@@ -41,6 +44,7 @@ class ShipStock(models.Model):
     status = models.CharField("Status", max_length=100, blank=True)
     count = models.PositiveIntegerField("Anzahl")
     crew = models.PositiveIntegerField("Besatzung", null=True, blank=True)
+    can_scan = models.BooleanField("Kann sondieren", null=True, blank=True)
 
     class Meta:
         verbose_name = "Schiff"
@@ -56,8 +60,8 @@ class FlightQuerySet(models.QuerySet):
         return self.filter(arrival_at__gt=timezone.now())
 
     def surveys(self):
-        """Geo surveys on their way to the target."""
-        return self.filter(mission=GEO_SURVEY, direction=OUTBOUND)
+        """Geo surveys on their way to the target or scanning there."""
+        return self.filter(mission=GEO_SURVEY, direction__in=[OUTBOUND, SCANNING])
 
 
 class Flight(models.Model):
@@ -74,6 +78,8 @@ class Flight(models.Model):
     ships = models.JSONField("Schiffe", default=list, blank=True)
     crew = models.PositiveIntegerField("Besatzung", null=True, blank=True)
     fuel = models.CharField("Treibstoffrest", max_length=100, blank=True)
+    scan_seconds = models.PositiveIntegerField("Sondierdauer (s)", null=True, blank=True)
+    recall = models.CharField("Rückruf", max_length=200, blank=True)
     observed_at = models.DateTimeField("Stand")
     paste = models.ForeignKey("ingest.Paste", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 
@@ -90,6 +96,17 @@ class Flight(models.Model):
     @property
     def target(self):
         return f"{self.galaxy}:{self.system}:{self.position}"
+
+    @property
+    def result_at(self):
+        """When a geo survey's result is there: the end of the scan (after the arrival when outbound)."""
+        if self.mission != GEO_SURVEY:
+            return None
+        if self.direction == SCANNING:
+            return self.arrival_at
+        if self.direction == OUTBOUND and self.scan_seconds:
+            return self.arrival_at + timedelta(seconds=self.scan_seconds)
+        return None
 
     @property
     def ships_text(self):

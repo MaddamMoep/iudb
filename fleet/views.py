@@ -13,14 +13,21 @@ def member_ships(request):
     )
     members = sorted({s.user for s in snapshots}, key=lambda u: u.username.lower())
     totals: dict[str, dict[int, int]] = {}
-    items = {}
+    items, scanners = {}, set()
     for snapshot in snapshots:
         for ship in snapshot.ships.all():
             row = totals.setdefault(ship.name, {})
             row[snapshot.user_id] = row.get(snapshot.user_id, 0) + ship.count
             items[ship.name] = items.get(ship.name) or ship.item
+            if ship.can_scan:
+                scanners.add(ship.name)
     rows = [
-        {"name": name, "item": items.get(name), "counts": [totals[name].get(m.pk) for m in members]}
+        {
+            "name": name,
+            "item": items.get(name),
+            "can_scan": name in scanners,
+            "counts": [totals[name].get(m.pk) for m in members],
+        }
         for name in sorted(totals, key=str.lower)
     ]
     flights = Flight.objects.active().filter(user__is_active=True).select_related("user")

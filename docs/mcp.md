@@ -67,7 +67,7 @@ one named "MCP" can be revoked on its own) and sends it as `Authorization: Beare
 | `alliance_treasury` | treasury balance and tax settings from the latest treasury page, deposits and payouts per member, recent bookings; filter by member | `economy.TreasurySnapshot`, `TreasuryTransaction` |
 | `member_buildings` | buildings of the active members: count on all planets or only "owned", and per planet where the userscript sent the planet's buildings; filter by building and member | `techtree.OwnedTech`, `techtree.PlanetBuilding` |
 | `member_constructions` | build queues of the members' planets: slots, free slots, buildings in construction and waiting, when the queue ends | `techtree.MemberPlanet`, `techtree.views.queue_state` |
-| `member_ships` | ships per member and planet from the fleet overview with totals, active flights, open shipyard orders and shipyard slots; filter by member and ship | `fleet` |
+| `member_ships` | ships per member and planet from the fleet overview with totals (`can_scan` marks ships that can fly geo surveys), active flights (with `survey_result_at` and `recall`), open shipyard orders and shipyard slots; filter by member and ship | `fleet` |
 | `tech_plan` | the steps to a research, building or ship, with FP and costs using the member's government factor; what the member already owns is left out | `techtree.graph.plan_for` |
 
 `economy`, `member_ships`, `member_constructions`, `transfer_ranking` and `alliance_treasury` follow the pages: guests only see them if the setting "Gäste sehen

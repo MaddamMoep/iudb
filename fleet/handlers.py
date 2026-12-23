@@ -57,6 +57,7 @@ def _store_planet(user, coords, name, ships, observed_at, paste) -> bool:
             status=(ship.get("status") or "")[:100],
             count=ship["count"],
             crew=ship.get("crew"),
+            can_scan=ship.get("can_scan"),
         )
     return True
 
@@ -101,6 +102,8 @@ def _store_flights(user, data, origins: set[str], observed_at, paste) -> int | N
             ships=ships,
             crew=mission.get("crew"),
             fuel=(mission.get("fuel") or "")[:100],
+            scan_seconds=mission.get("scan_seconds"),
+            recall=(mission.get("recall") or "")[:200],
             observed_at=observed_at,
             paste=paste,
         )

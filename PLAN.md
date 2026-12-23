@@ -404,7 +404,7 @@ Open:
 
 ### New fields from the game update of 2026-12-22
 
-- **Status:** idea
+- **Status:** done (2026-12-23)
 - **Source:** comparison of the userscript captures before and after the update, 2026-12-22
 - **Area:** `ingest/parsers/api_json.py`, `api_player.py`, `scans`, `universe`, `fleet`
 
@@ -443,8 +443,20 @@ responses only gained fields that iudb ignores so far:
   since 2026-12-23 a report where it is set adds a warning with its value
   (`api_fleet_reports` version 3), so the format of a failed mission becomes known.
 - `/fleet`: `carrierCapabilities` per ship (`compatibleShips`, `pools`, `singleUse`,
-  `geologicalScan`). Hints that ships may survey planets later.
-- `/fleet/flights`: `recallCommunication` (whether a recall is allowed, and why not).
+  `geologicalScan`). Done 2026-12-23: `geologicalScan` is stored per ship stock
+  (`ShipStock.can_scan`, `api_fleet` version 2) and marked 🔭 on "Schiffe der Mitglieder" and in
+  `member_ships`. In 30 production captures only the scout could scan; `compatibleShips` and
+  `pools` were always empty (left out until they carry something).
+- `/fleet/flights`: `recallCommunication` (whether a recall is allowed, and why not). Done
+  2026-12-23 (`api_flights` version 2): stored as `Flight.recall` with the game client's text for
+  the reason ("Auf dem Startplaneten fehlt die große Kommunikationsanlage.", also "Startplanet
+  steht nicht mehr zur Verfügung" and "Anlage nicht betriebsfähig"); the tech tree agrees: the
+  large communication facility "ermöglicht Kommunikation mit eignen Flotten". Only outbound
+  flights carry it. `scanDurationSeconds` (900 for every survey so far) is stored as
+  `Flight.scan_seconds`; an outbound survey shows when its result comes (arrival + duration).
+  The flight statuses `scanning`, `unloading` and `recalled` were shown in English before and
+  ended at the arrival; they are "Sondiert", "Entlädt" and "Zurückgerufen" now and end with
+  the scan, the unloading or the return. A scanning scout still counts as a survey on its way.
 - `/buildings`: `voraussetzungen.gebaeude_alternativen` (a required building another one can
   stand in for, e.g. "grosses Stahlwerk" for "kleines Stahlwerk"; four buildings so far). Done
   2026-12-23: stored as `Requirement.alternatives`, shown as "oder" on the tech item page; the

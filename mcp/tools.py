@@ -773,7 +773,10 @@ def member_ships(ctx: Context, args: dict) -> dict:
                     "coords": snapshot.coords,
                     "planet_name": snapshot.planet_name or None,
                     "seen_at": _date(snapshot.observed_at),
-                    "ships": [{"name": s.name, "count": s.count, "status": s.status or None} for s in ships],
+                    "ships": [
+                        {"name": s.name, "count": s.count, "status": s.status or None, "can_scan": s.can_scan}
+                        for s in ships
+                    ],
                 }
             )
     flights = Flight.objects.active().filter(user__is_active=True, **member).select_related("user")
@@ -795,6 +798,8 @@ def member_ships(ctx: Context, args: dict) -> dict:
                 "from": f.origin,
                 "to": f.target,
                 "arrival_at": _date(f.arrival_at),
+                "survey_result_at": _date(f.result_at),
+                "recall": f.recall or None,
                 "ships": f.ships_text,
             }
             for f in flights

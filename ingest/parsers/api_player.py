@@ -43,7 +43,27 @@ MISSIONS = {
     "transfer": "Schiffsübergabe",
     "colonize": "Kolonisierung",
 }
-DIRECTIONS = {"outbound": "Hinflug", "returning": "Rückflug"}
+DIRECTIONS = {
+    "outbound": "Hinflug",
+    "returning": "Rückflug",
+    "scanning": "Sondiert",
+    "unloading": "Entlädt",
+    "recalled": "Zurückgerufen",
+}
+# the end of each status (the flight is over or changes status then); returning flights fly back
+STATUS_END = {
+    "returning": "returnArrivesAt",
+    "recalled": "returnArrivesAt",
+    "scanning": "scanEndsAt",
+    "unloading": "unloadingEndsAt",
+}
+BACK = ("returning", "recalled")
+# why a flight cannot be recalled, as the game client words it (2026-12-23)
+RECALL_REASONS = {
+    "recall_origin_unavailable": "Der Startplanet steht nicht mehr zur Verfügung.",
+    "recall_communication_required": "Auf dem Startplaneten fehlt die große Kommunikationsanlage.",
+    "recall_communication_inactive": "Die große Kommunikationsanlage auf dem Startplaneten ist nicht betriebsfähig.",
+}
 SHIP_STATUS = {"stationed": "Auf dem Planeten"}
 OWNERSHIP = {"own": "Eigener Planet"}
 # report "mission" -> the text report's "Mission" line, by the member's perspective
@@ -224,7 +244,7 @@ class ApiFleetParser(Parser):
 
     key = "api_fleet"
     label = "Flotte (JSON aus der Spiel-API, inoffiziell)"
-    version = 1
+    version = 2
 
     def recognize(self, text: str) -> float:
         data = load(text)
@@ -263,6 +283,9 @@ class ApiFleetParser(Parser):
             )
             status = SHIP_STATUS.get(ship.get("status"), str(ship.get("status") or ""))
             stock = planet["ships"].setdefault((game_id, status), _ship(game_id, status=status, crew=0, count=0))
+            carrier = entry.get("carrierCapabilities")
+            if isinstance(carrier, dict) and isinstance(carrier.get("geologicalScan"), bool):
+                stock["can_scan"] = carrier["geologicalScan"]  # e.g. the scout; since 2026-12-22
             stock["crew"] += crew
             stock["count"] += 1
             if status == SHIP_STATUS["stationed"]:
@@ -288,7 +311,7 @@ class ApiFlightsParser(Parser):
 
     key = "api_flights"
     label = "Flugaufträge (JSON aus der Spiel-API, inoffiziell)"
-    version = 1
+    version = 2
 
     def recognize(self, text: str) -> float:
         data = load(text)
@@ -309,9 +332,8 @@ class ApiFlightsParser(Parser):
                 result.warnings.append(f"Flugauftrag {flight.get('flightId')} ohne lesbare Koordinaten.")
                 continue
             status = flight.get("status")
-            # returning: the ships fly back to the origin
-            arrival = _moment(flight.get("returnArrivesAt") if status == "returning" else flight.get("arrivesAt"))
-            if status == "returning":
+            arrival = _moment(flight.get(STATUS_END.get(status, "arrivesAt")))
+            if status in BACK:  # the ships fly back to the origin
                 origin, target = target, origin
             ships: dict[str, dict] = {}
             crew = 0
@@ -338,6 +360,8 @@ class ApiFlightsParser(Parser):
                     "ships": list(ships.values()),
                     "crew": crew or None,
                     "fuel": fuel_text,
+                    "scan_seconds": _int(flight.get("scanDurationSeconds")),
+                    "recall": _recall(flight.get("recallCommunication")),
                 }
             )
             if arrival is None:
@@ -353,6 +377,16 @@ class ApiFlightsParser(Parser):
         }
         result.records.append(ParsedRecord(kind="fleet_overview", label=f"Flugaufträge ({len(missions)})", data=record))
         return result
+
+
+def _recall(value) -> str:
+    """Whether the flight can be recalled: "möglich", the game's reason why not, or "" if unknown."""
+    if not isinstance(value, dict) or not isinstance(value.get("allowed"), bool):
+        return ""
+    if value["allowed"]:
+        return "möglich"
+    reason = str(value.get("reason") or "")
+    return "nicht möglich: " + RECALL_REASONS.get(reason, reason or "ohne Grund")
 
 
 # --------------------------------------------------------------------------- fleet reports

@@ -13,7 +13,7 @@
   <tbody>
   {% for row in rows %}
     <tr>
-      <td>{% if row.item %}<a href="{{ row.item.get_absolute_url }}">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}</td>
+      <td>{% if row.item %}<a href="{{ row.item.get_absolute_url }}">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}{% if row.can_scan %} <span title="kann Geosondierungen fliegen">🔭</span>{% endif %}</td>
       {% for count in row.counts %}<td class="num">{{ count|default_if_none:"" }}</td>{% endfor %}
     </tr>
   {% endfor %}
@@ -45,7 +45,7 @@
 <h3>Aktive Flugaufträge</h3>
 {% if flights %}
 <table class="compact striped">
-  <thead><tr><th>Mitglied</th><th>Auftrag</th><th>Start</th><th>Ziel</th><th>Schiffe</th><th>Ankunft</th></tr></thead>
+  <thead><tr><th>Mitglied</th><th>Auftrag</th><th>Start</th><th>Ziel</th><th>Schiffe</th><th>Ankunft / Ende</th><th>Rückruf</th></tr></thead>
   <tbody>
   {% for f in flights %}
     <tr>
@@ -54,11 +54,13 @@
       <td>{{ f.origin }}</td>
       <td><a href="{% url 'system_detail' f.galaxy f.system %}">{{ f.target }}</a></td>
       <td>{{ f.ships_text }}</td>
-      <td>{{ f.arrival_at|date:"d.m. H:i" }}</td>
+      <td>{{ f.arrival_at|date:"d.m. H:i" }}{% if f.result_at and f.result_at != f.arrival_at %} <small class="muted">Ergebnis {{ f.result_at|date:"H:i" }}</small>{% endif %}</td>
+      <td>{% if f.recall == "möglich" %}möglich{% elif f.recall %}<span class="muted" title="{{ f.recall|cut:'nicht möglich: ' }}">nicht möglich</span>{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
+<p class="muted"><small>Ankunft / Ende: beim Sondieren und Entladen das Ende davon, beim Rückflug die Rückkehr. Rückruf laut Spiel; der Grund steht im Tooltip.</small></p>
 {% else %}
 <p class="muted">Keine laufenden Flugaufträge bekannt.</p>
 {% endif %}
