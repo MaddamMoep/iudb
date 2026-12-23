@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head">
   <h2>Bestellung #{{ order.pk }}</h2>
-  <nav><a href="{% url 'order_list' %}">zurück zur Liste</a></nav>
+  <nav>{% if order.is_open %}<a href="{% url 'transport_calculator' %}?bestellung={{ order.pk }}">Transporter berechnen</a> · {% endif %}<a href="{% url 'order_list' %}">zurück zur Liste</a></nav>
 </div>
 <p>
   <strong>{{ order.requester }}</strong> an <a href="{% url 'system_detail' order.galaxy order.system %}">{{ order.coords }}</a>

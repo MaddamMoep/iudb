@@ -44,7 +44,7 @@ Moved out of 0.4.0 on 2026-12-22, open until someone can test or the data exists
 
 - Import JSON from the game API: finish the remaining responses
 - Economy and logistics: incoming deliveries (needs a real copy)
-- Calculators (transporters for an amount, ship class effectiveness)
+- Calculators (transporters for an amount done; ship class effectiveness waits for warships)
 - Alliance treasury in the transfer ranking (done)
 - Ship values in the transfer ranking (done)
 - Claim planets for a geo survey
@@ -680,12 +680,32 @@ Open:
 
 ### Calculators
 
-- **Status:** idea
+- **Status:** in progress (transport calculator done 2026-12-23; ship class effectiveness blocked
+  until warships with combat values are known)
 - **Source:** iwdb `m_frachtkapa`, `m_effektiv`
-- **Area:** `techtree` or new app
+- **Area:** `logistics` (`calculator.py`, page "Transportrechner")
 
 Number of transporters for an amount of resources, and ship class effectiveness. Needs the
 ship values (capacity, classes) from the tech tree pages.
+
+Done (2026-12-23): page "Transportrechner" (`/bestellungen/rechner/`, tab next to Bestellungen
+and Angebote; link "Transporter berechnen" on an open order, which fills in its open amounts).
+Cargo classes as the game describes them (Systrans and Lurch): Klasse 1 Eisen, Stahl, VV4A,
+Chemie; Klasse 2 Eis, Wasser, Energie; population on its own. The capacity per class comes from
+`ship_tables["Ladekapazität"]` of the ship item (shipyard JSON or opened ship page); the classes
+do not share space. Shown: per ship type the ships needed per class and for everything, and a mix
+with the fewest ships (every assignment of classes to types is tried; a type used for several
+classes loads them at once, e.g. three KIS-01 instead of two KIS-01 and two Lurch). Credits are
+not loaded.
+
+Open:
+
+- Whether a hold really cannot take another class's goods, and whether credits can be
+  transported; check in the game with a mixed transport.
+- Effectiveness of ship classes: the shipyard JSON has `effektivitaet` and `kampfdaten`, but only
+  for the civil ships so far.
+- Maybe: fuel (`verbrauch_chemische_elemente`) and flight time for a distance, once the formula is
+  known; the members' own ships from the fleet page next to the count needed.
 
 ### Sitter orders without logins
 

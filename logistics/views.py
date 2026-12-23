@@ -17,6 +17,7 @@ from ingest.parsers.util import parse_coords
 from techtree.models import Resource, TechItem
 
 from .booking import BookingError, book_claim, book_delivery, form_messages
+from .calculator import CARGO_CLASSES, LOADABLE, plan, transporters
 from .forms import ClaimForm, DeliveryForm, OfferFilterForm, OfferForm, OrderFilterForm, OrderForm
 from .handlers import book_on_order, is_own, line_key, open_orders_for, unassigned
 from .models import (
@@ -900,3 +901,50 @@ def ship_values(request):
         )
     context = {"rows": rows, "columns": columns, "modes": ShipValue.Mode.choices}
     return render(request, "logistics/ship_values.html", context)
+
+
+def transport_calculator(request):
+    """ "Transportrechner": how many transporters an amount needs, typed in or taken from an order."""
+    resources = {r.key: r for r in Resource.objects.filter(key__in=LOADABLE)}
+    for key in LOADABLE:
+        if key not in resources:  # name and order of a resource no paste has brought yet
+            _, name, order = next(v for v in Resource.ALIASES.values() if v[0] == key)
+            resources[key] = Resource(key=key, name=name, order=order)
+    order = None
+    entered: dict[str, str] = {}
+    if request.GET.get("bestellung", "").isdigit():
+        order = Order.objects.filter(pk=request.GET["bestellung"]).prefetch_related(_lines_prefetch()).first()
+        if order is not None:
+            for line in order.lines.all():
+                if line.resource_id and line.resource.key in resources and line.remaining:
+                    entered[line.resource.key] = _format_amount(line.remaining)
+    for key in LOADABLE:
+        if key in request.GET:
+            entered[key] = request.GET[key]
+    amounts: dict[str, int] = {}
+    errors = []
+    for key, raw in entered.items():
+        try:
+            amount = _parse_amount(raw)
+        except ValueError:
+            errors.append(f"{resources[key]}: „{raw}“ ist keine ganze Zahl ab 0.")
+            continue
+        if amount:
+            amounts[key] = amount
+    ships = transporters()
+    cargo, needs, mix = plan({} if errors else amounts, ships)
+    fields = [(name, [(resources[key], entered.get(key, "")) for key in keys]) for name, keys in CARGO_CLASSES.items()]
+    context = {
+        "fields": fields,
+        "order": order,
+        "errors": errors,
+        "cargo": cargo,
+        "needs": [
+            (need, [(need.capacity.get(name), name in cargo, need.per_class.get(name)) for name in CARGO_CLASSES])
+            for need in needs
+        ],
+        "mix": mix,
+        "classes": list(CARGO_CLASSES),
+        "ships": ships,
+    }
+    return render(request, "logistics/transport_calculator.html", context)

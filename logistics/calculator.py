@@ -1,0 +1,108 @@
+"""Transport calculator: how many transporters an amount of resources needs.
+
+The game has cargo classes: class 1 holds Eisen, Stahl, VV4A and Chemie, class 2 Eis, Wasser and
+Energie (ship descriptions of Systrans and Lurch, 2026-12); population travels in a space of its
+own. A ship has one capacity per class (``ship_tables["Ladekapazität"]`` of the tech item, from
+the shipyard JSON or an opened ship page), and the classes do not share space.
+"""
+
+from dataclasses import dataclass, field
+from itertools import product
+from math import ceil
+
+from techtree.models import TechItem
+
+# cargo class -> label in the ship's table, resource keys it holds
+CARGO_CLASSES = {
+    "Klasse 1": ("eisen", "stahl", "vv4a", "chemie"),
+    "Klasse 2": ("eis", "wasser", "energie"),
+    "Bevölkerung": ("bevoelkerung",),
+}
+CARGO_TABLE = "Ladekapazität"
+# resource keys the calculator asks for, in the order of the form
+LOADABLE = tuple(key for keys in CARGO_CLASSES.values() for key in keys)
+
+
+def cargo_class(resource_key: str) -> str | None:
+    for name, keys in CARGO_CLASSES.items():
+        if resource_key in keys:
+            return name
+    return None
+
+
+def capacities(item: TechItem) -> dict[str, int]:
+    """Cargo class -> capacity of one ship; classes the ship cannot load are left out."""
+    rows = (item.attributes or {}).get("ship_tables", {}).get(CARGO_TABLE, [])
+    result = {}
+    for row in rows:
+        if len(row) == 2 and row[0] in CARGO_CLASSES and isinstance(row[1], int) and row[1] > 0:
+            result[row[0]] = row[1]
+    return result
+
+
+@dataclass
+class ShipNeed:
+    """What one ship type needs to carry the amounts."""
+
+    ship: TechItem
+    capacity: dict[str, int]
+    per_class: dict[str, int | None] = field(default_factory=dict)  # None: cannot load this class
+
+    @property
+    def total(self) -> int | None:
+        """Ships of this type for everything, or None if a class with cargo does not fit."""
+        if any(count is None for count in self.per_class.values()):
+            return None
+        return max(self.per_class.values(), default=0)
+
+    @property
+    def missing(self) -> list[str]:
+        return [name for name, count in self.per_class.items() if count is None]
+
+
+def transporters() -> list[TechItem]:
+    """Ship types of the tech tree with a known cargo capacity."""
+    ships = TechItem.objects.filter(kind=TechItem.Kind.SHIP).order_by("name")
+    return [ship for ship in ships if capacities(ship)]
+
+
+def plan(amounts: dict[str, int], ships: list[TechItem]) -> tuple[dict[str, int], list[ShipNeed], list[tuple]]:
+    """Cargo per class, the need per ship type, and a mix of types with the fewest ships.
+
+    The mix gives each class with cargo one ship type so that the ships add up to the fewest
+    (then the fewest types). A type chosen for several classes loads them at once, so it needs the
+    larger of its counts, not their sum. There are few ship types and three classes, so every
+    choice is tried. Rows: (ship or None, count, [(class, cargo)]); the classes no known
+    transporter loads share a row without ship."""
+    cargo: dict[str, int] = {}
+    for key, amount in amounts.items():
+        name = cargo_class(key)
+        if name and amount > 0:
+            cargo[name] = cargo.get(name, 0) + amount
+    needs = []
+    for ship in ships:
+        capacity = capacities(ship)
+        per_class = {
+            name: (ceil(amount / capacity[name]) if name in capacity else None) for name, amount in cargo.items()
+        }
+        needs.append(ShipNeed(ship, capacity, per_class))
+    needs.sort(key=lambda need: (need.total is None, need.total or 0, need.ship.name.lower()))
+    classes = [name for name in CARGO_CLASSES if name in cargo]
+    options = [[need for need in needs if need.per_class.get(name) is not None] or [None] for name in classes]
+    best_key, best_rows = None, []
+    for choice in product(*options):
+        rows: dict[int | None, list] = {}  # ship id -> [ship, count, loads]
+        for name, need in zip(classes, choice, strict=True):
+            if need is None:
+                rows.setdefault(None, [None, None, []])[2].append((name, cargo[name]))
+                continue
+            row = rows.setdefault(need.ship.pk, [need.ship, 0, []])
+            row[1] = max(row[1], need.per_class[name])
+            row[2].append((name, cargo[name]))
+        ships_used = [row for key, row in rows.items() if key is not None]
+        # fewest ships, then fewest types, then the names for a stable result
+        key = (sum(row[1] for row in ships_used), len(ships_used), [row[0].name.lower() for row in ships_used])
+        if best_key is None or key < best_key:
+            best_key, best_rows = key, ships_used + ([rows[None]] if None in rows else [])
+    mix = [tuple(row) for row in best_rows] if classes else []
+    return cargo, needs, mix

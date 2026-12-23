@@ -50,6 +50,8 @@ The user interface is in German, like the game. Code, comments and documentation
   done when everything has arrived, or when the requester closes it early or cancels it. Open
   orders can be edited (target, priority, quantities; not below what was already delivered).
   An order can repeat every few days with the same lines (daily job `repeat_orders`).
+  The transport calculator tells how many transporters an amount (or the rest of an open order)
+  needs, from the cargo capacity of the ships in the tech tree.
 - **Offers:** members offer resources or ships they have to spare. Others claim part of it for
   one of their planets; the provider marks claims as sent, or a pasted transport report does. An offer is given away when
   everything is claimed, or when the provider closes or withdraws it.
@@ -57,7 +59,8 @@ The user interface is in German, like the game. Code, comments and documentation
   that was active while copying (sidebar "Planetenstatus"): overview per member and colony
   with totals and nearly full storage marked, sortable by resource, research points and age.
   Pasted transport reports give transfer rankings (who sent and received what, and the balance
-  of both; points weighted per resource in the settings), mark
+  of both; points weighted per resource in the settings, ships with their build costs or values
+  admins set, alliance treasury bookings as credits), mark
   matching offer claims as sent and are booked automatically on a matching open order.
   The pasted alliance treasury page shows the balance, the alliance tax, deposits and
   withdrawals per member and each member's tax statement.
