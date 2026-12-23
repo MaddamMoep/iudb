@@ -21,7 +21,7 @@ from django.utils import timezone
 
 from accounts.models import Absence, AuditEvent
 from core.models import SiteSettings
-from economy.models import NEARLY_FULL, PlanetStatus
+from economy.models import CREDIT_DETAILS, NEARLY_FULL, PLAYER_WIDE, PlanetStatus, player_amounts
 from fleet.models import FleetSnapshot, Flight, ShipOrder, Yard
 from ingest.parsers.util import format_coords, parse_coords
 from ingest.services import submit
@@ -603,6 +603,8 @@ def economy(ctx: Context, args: dict) -> dict:
                 "per_hour": values.get("per_hour"),
                 "storage": None if values.get("unlimited") else storage,
                 "nearly_full": full,
+                # credits from the game API: tax, welfare, the rate of all planets
+                **{key: values[key] for key in CREDIT_DETAILS if values.get(key) is not None},
             }
             total = totals.setdefault(name, {"amount": 0, "per_hour": 0})
             total["amount"] += amount or 0
@@ -621,7 +623,16 @@ def economy(ctx: Context, args: dict) -> dict:
                 "resources": resources,
             }
         )
-    return {"planets": planets, "totals": totals, "note": "Summen über alle gezeigten Planeten."}
+    # the credit balance belongs to the member: once per member, not once per planet
+    for key in PLAYER_WIDE:
+        names = {s.resources[key].get("name") for s in statuses if key in s.resources}
+        for name in names & set(totals):
+            totals[name]["amount"] = sum(player_amounts(statuses, key))
+    return {
+        "planets": planets,
+        "totals": totals,
+        "note": "Summen über alle gezeigten Planeten; der Credits-Kontostand gilt je Mitglied und zählt einmal.",
+    }
 
 
 @tool(

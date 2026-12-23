@@ -276,6 +276,17 @@ def test_economy(token, member_data):
     assert call(token, "economy", {"member": "niemand"})["planets"] == []
 
 
+def test_economy_counts_the_credit_balance_once(token, member):
+    submit(fixture_text("api_planet_2026-12-21.json"), member)  # balance 11.691, +3,42/h
+    submit(fixture_text("api_planet_2026-12-22.json"), member)  # newer: balance 10.809, -2,50/h
+    found = call(token, "economy", {"resource": "credits"})
+    assert len(found["planets"]) == 2
+    assert found["totals"]["Credits"]["amount"] == 10809
+    assert round(found["totals"]["Credits"]["per_hour"], 2) == 0.92
+    colony = next(p for p in found["planets"] if p["coords"] == "3:41:8")["resources"]["Credits"]
+    assert (colony["welfare_per_hour"], colony["player_per_hour"]) == (2.5, 17.22)
+
+
 def test_member_ships(token, member_data):
     found = call(token, "member_ships")
     assert found["totals"] == {"Lurch (Systemtransporter Klasse 2)": 2, "Systrans (Systemtransporter Klasse 1)": 1}
@@ -301,8 +312,5 @@ def test_economy_follows_the_guest_setting(guest):
     site = SiteSettings.load()
     site.guests_see_economy = True
     site.save()
-    assert TOOLS["economy"].run(ctx, {}) == {
-        "planets": [],
-        "totals": {},
-        "note": "Summen über alle gezeigten Planeten.",
-    }
+    found = TOOLS["economy"].run(ctx, {})
+    assert (found["planets"], found["totals"]) == ([], {})

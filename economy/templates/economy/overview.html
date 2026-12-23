@@ -9,7 +9,7 @@
     <a href="{% url 'treasury' %}">Allianzkasse</a>
   </nav>
 </div>
-<p class="muted"><small>Bestand und Produktion pro Stunde aus der Seitenleiste „Planetenstatus“: Jede eingefügte Spielseite aktualisiert den Planeten, der beim Kopieren aktiv war. Mitglieder mit mehreren Planeten stehen als Summenzeile da; ▸ klappt die Planeten auf. Rot markiert: Lager zu mindestens 90&nbsp;% voll. „Stand“ ist grün bis 2 Tage, gelb bis 4 Tage, danach rot. Ein Klick auf eine Spalte sortiert nach ihr (Rohstoffe nach Produktion pro Stunde), ein zweiter Klick dreht die Reihenfolge um.</small></p>
+<p class="muted"><small>Bestand und Produktion pro Stunde aus der Seitenleiste „Planetenstatus“: Jede eingefügte Spielseite aktualisiert den Planeten, der beim Kopieren aktiv war. Mitglieder mit mehreren Planeten stehen als Summenzeile da; ▸ klappt die Planeten auf. Rot markiert: Lager zu mindestens 90&nbsp;% voll. Credits: Der Kontostand gilt für alle Planeten eines Mitglieds und zählt in den Summen einmal; pro Stunde steht der Wert des Planeten (Steuern abzüglich Sozialkosten, Details im Tooltip). „Stand“ ist grün bis 2 Tage, gelb bis 4 Tage, danach rot. Ein Klick auf eine Spalte sortiert nach ihr (Rohstoffe nach Produktion pro Stunde), ein zweiter Klick dreht die Reihenfolge um.</small></p>
 {% if not members %}
 <p class="muted">Noch keine Daten. Füge eine beliebige Spielseite ein, dann erscheint hier dein aktiver Planet.</p>
 {% else %}
@@ -38,7 +38,7 @@
       <td>{% if row.first %}<strong>{{ member.user }}</strong> {% endif %}<a href="{% url 'system_detail' row.status.galaxy row.status.system %}">{{ row.status.coords }}</a> <small>{{ row.status.planet_name }}</small></td>
       <td class="{{ row.status.seen_at|age_class:"2,4" }}"><small>{{ row.status.seen_at|date:"d.m. H:i" }}</small></td>
       {% for cell in row.cells %}
-      <td class="num{% if cell.full %} storage-full{% endif %}"{% if cell.storage or cell.unlimited %} title="Lager: {% if cell.unlimited %}unbegrenzt{% else %}{{ cell.storage|de_number }}{% endif %}{% if cell.bunker is not None %}, Bunker: {{ cell.bunker|de_number }}{% endif %}"{% endif %}>
+      <td class="num{% if cell.full %} storage-full{% endif %}"{% if cell.storage or cell.unlimited %} title="Lager: {% if cell.unlimited %}unbegrenzt{% else %}{{ cell.storage|de_number }}{% endif %}{% if cell.bunker is not None %}, Bunker: {{ cell.bunker|de_number }}{% endif %}"{% elif cell.tax_percent is not None %} title="Steuern {{ cell.tax_percent|de_amount:2 }} %: +{{ cell.gross_per_hour|de_number:2 }}/h · Sozialkosten −{{ cell.welfare_per_hour|de_number:2 }}/h{% if cell.player_per_hour is not None %} · alle Planeten {{ cell.player_per_hour|de_number:2 }}/h{% endif %}"{% endif %}>
         {% if cell %}{{ cell.amount|de_number }}<br><small class="muted">{% if cell.per_hour > 0 %}+{% endif %}{{ cell.per_hour|de_number:1 }}/h</small>{% endif %}
       </td>
       {% endfor %}

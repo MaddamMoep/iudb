@@ -386,9 +386,12 @@ responses only gained fields that iudb ignores so far:
   `has_moon`, `rawProductionPreview`, `satisfactionProductionPreview`. Done 2026-12-22:
   densities, life conditions, gravity and moon are stored with the planet status
   (`PlanetStatus.geology`, parser version 3) and shown on the planet page; the start values
-  equal the geo scan. Still open: `creditEconomy` and
-  `creditOverview` (tax income, welfare cost and net credits per hour for each planet), useful
-  for the economy overview.
+  equal the geo scan. Done 2026-12-23: `creditEconomy` (tax rate, tax income, welfare
+  cost, net per planet) is stored with the credits; the rate per hour is now the planet's net
+  like on the text pages, the player's rate is kept as `player_per_hour`. The balance belongs
+  to the player and counted once per planet in the economy overview and the MCP tool `economy`;
+  it counts once per member now. The sidebar parser read "+5,643/h" as 5643 (fixed).
+  `creditOverview` (all planets at once) is not used: it names planets only by id and name.
 - `/galaxy/system`: `geology_scan_findings` now hold `properties` (iron, chemical and ice
   density, gravity, moon, natural spring, `features` such as "Asteroidengürtel"), plus
   `habitability` and `scanDurationSeconds`. Checked 2026-12-23: nothing to do. `api_json.py`

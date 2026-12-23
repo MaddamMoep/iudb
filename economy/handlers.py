@@ -9,7 +9,7 @@ from ingest.handlers import Outcome, handles
 from ingest.parsers.util import parse_coords
 from techtree.models import Resource
 
-from .models import PlanetStatus, TreasurySnapshot, TreasuryTransaction
+from .models import CREDIT_DETAILS, PlanetStatus, TreasurySnapshot, TreasuryTransaction
 
 
 def _resources(data: dict) -> dict:
@@ -22,6 +22,8 @@ def _resources(data: dict) -> dict:
 
     for name, values in data.get("resources", {}).items():
         entry(name).update({"amount": values.get("amount"), "per_hour": values.get("per_hour")})
+        # credits of the game API: tax, welfare and the player's rate over all planets
+        entry(name).update({k: values[k] for k in CREDIT_DETAILS if values.get(k) is not None})
     for field in ("storage", "bunker"):
         for name, value in data.get(field, {}).items():
             for part in name.split("/"):  # "Eis/Wasser" is shared storage

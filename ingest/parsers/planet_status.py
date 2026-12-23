@@ -100,8 +100,17 @@ def _find_percent(text: str) -> tuple[int, str] | None:
     return None
 
 
+GERMAN_NUMBER_RE = re.compile(r"[+-]?\d[\d.]*,\d+")
+
+
 def _number(text: str) -> float | None:
-    return parse_float(text.replace("−", "-").replace("–", "-"))
+    """A rate or FP value of the sidebar. The page writes German numbers, so a comma is always
+    the decimal sign: "+5,643/h" is 5.643, not 5643 as ``parse_float`` reads three digits."""
+    text = text.replace("−", "-").replace("–", "-")
+    match = GERMAN_NUMBER_RE.search(text)
+    if match:
+        return float(match.group().replace(".", "").replace(",", "."))
+    return parse_float(text)
 
 
 def _index(lines: list[str], label: str, start: int = 0) -> int | None:
@@ -260,7 +269,7 @@ def status_record(text: str) -> ParsedRecord | None:
 class PlanetStatusParser(Parser):
     key = "planet_status"
     label = "Planetenstatus"
-    version = 4
+    version = 5  # 5: "+5,643/h" with three decimals read as 5.643
 
     def recognize(self, text: str) -> float:
         # Only for pages without a parser of their own; every other parser scores higher.

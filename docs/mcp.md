@@ -61,7 +61,7 @@ one named "MCP" can be revoked on its own) and sends it as `Authorization: Beare
 | `absences` | current and upcoming absences of members | `accounts.Absence` |
 | `orders` | orders with what is still missing (open by default; mine; one by id) | `logistics` |
 | `offers` | offers of spare resources or ships with what is still available and who claimed what (open by default; mine; by item; one by id) | `logistics` |
-| `economy` | stock, production per hour and storage per member and planet from the latest pasted sidebar, FP per hour, nearly full storage, totals; filter by member, resource, nearly full | `economy.PlanetStatus` |
+| `economy` | stock, production per hour and storage per member and planet from the latest pasted sidebar, FP per hour, nearly full storage, totals (the credit balance once per member), credits with tax and welfare from the game API; filter by member, resource, nearly full | `economy.PlanetStatus` |
 | `member_ships` | ships per member and planet from the fleet overview with totals, active flights, open shipyard orders and shipyard slots; filter by member and ship | `fleet` |
 | `tech_plan` | the steps to a research, building or ship, with FP and costs using the member's government factor; what the member already owns is left out | `techtree.graph.plan_for` |
 

@@ -5,7 +5,7 @@ from django.shortcuts import render
 
 from accounts.permissions import economy_required
 
-from .models import NEARLY_FULL, PlanetStatus, TreasurySnapshot, TreasuryTransaction
+from .models import NEARLY_FULL, PLAYER_WIDE, PlanetStatus, TreasurySnapshot, TreasuryTransaction, player_amounts
 
 # Transactions shown on the treasury page.
 TRANSACTION_LIMIT = 200
@@ -35,6 +35,8 @@ def _sum(statuses, columns):
     totals = []
     for key, _ in columns:
         amounts = [s.resources.get(key, {}).get("amount") for s in statuses]
+        if key in PLAYER_WIDE:
+            amounts = player_amounts(statuses, key)
         rates = [s.resources.get(key, {}).get("per_hour") for s in statuses]
         totals.append(
             {

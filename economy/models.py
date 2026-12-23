@@ -11,11 +11,31 @@ from django.db import models
 NEARLY_FULL = 0.9
 
 
+# Resources whose amount belongs to the player, not the planet (the same on every planet): it
+# counts once per member, from the newest snapshot. Their rate per hour is the planet's own.
+PLAYER_WIDE = {"credits"}
+# what the game API adds to the credits of a planet
+CREDIT_DETAILS = ("tax_percent", "gross_per_hour", "welfare_per_hour", "player_per_hour")
+
+
+def player_amounts(statuses, key: str) -> list:
+    """The amount of ``key`` once per member, from their newest snapshot among ``statuses``."""
+    newest = {}
+    for status in statuses:
+        amount = status.resources.get(key, {}).get("amount")
+        if amount is not None and (status.user_id not in newest or status.seen_at > newest[status.user_id][0]):
+            newest[status.user_id] = (status.seen_at, amount)
+    return [amount for _, amount in newest.values()]
+
+
 class PlanetStatus(models.Model):
     """Snapshot of one planet's status block at the time of a paste.
 
     ``resources`` maps a resource key (see ``techtree.Resource``) to
-    ``{"name", "amount", "per_hour", "storage", "unlimited", "bunker"}``. ``geology`` holds what
+    ``{"name", "amount", "per_hour", "storage", "unlimited", "bunker"}``. The credits' amount is
+    the player's balance (the same on every planet), their ``per_hour`` the planet's own net;
+    from the game API they also carry ``tax_percent``, ``gross_per_hour``, ``welfare_per_hour``
+    and ``player_per_hour`` (all planets). ``geology`` holds what
     the game API tells about the planet itself, keyed like the ``GeoScan`` fields:
     ``{"iron_density": {"initial", "current"}, …, "gravity", "has_moon"}``; empty for text pages.
     """

@@ -103,7 +103,7 @@ class ApiPlanetParser(Parser):
 
     key = "api_planet"
     label = "Planetenstatus (JSON aus der Spiel-API, inoffiziell)"
-    version = 3
+    version = 4  # 3: geology; 4: credits per hour of the planet, with tax and welfare
 
     def recognize(self, text: str) -> float:
         data = load(text)
@@ -127,6 +127,8 @@ class ApiPlanetParser(Parser):
             entry = {"amount": _int(planet[key]), "per_hour": _rate(rates.get(key))}
             if key == "ice" and _number(planet.get("ice_density_current")) is not None:
                 entry["percent"] = round(float(_number(planet["ice_density_current"])), 2)
+            if key == "credits":
+                entry.update(self._credits(planet, rates.get(key)))
             resources[RESOURCE_NAMES[key]] = entry
         employment = data.get("populationEmployment") if isinstance(data.get("populationEmployment"), dict) else {}
         record = {
@@ -151,6 +153,27 @@ class ApiPlanetParser(Parser):
         label = "Planetenstatus {}:{}:{}".format(*coords)
         result.records.append(ParsedRecord(kind="planet_status", label=label, data=record))
         return result
+
+    @staticmethod
+    def _credits(planet: dict, player_rate) -> dict:
+        """Credits of this planet per hour, like the sidebar of the text pages.
+
+        The balance and ``hourlyRates.credits`` belong to the player (all planets). The planet's
+        own tax income, welfare cost and net come from ``creditEconomy`` (since 2026-12-22) or
+        ``taxSettings`` (before)."""
+        economy = planet.get("creditEconomy")
+        if not isinstance(economy, dict):
+            economy = planet.get("taxSettings") if isinstance(planet.get("taxSettings"), dict) else {}
+        values = {"player_per_hour": _rate(player_rate)}
+        if _number(economy.get("netCreditsPerHour")) is not None:
+            values["per_hour"] = _rate(economy["netCreditsPerHour"])
+        for name, key in (("gross_per_hour", "grossTaxIncomePerHour"), ("welfare_per_hour", "welfareCostPerHour")):
+            if _number(economy.get(key)) is not None:
+                values[name] = _rate(economy[key])
+        tax = economy.get("taxPercent", economy.get("percent", planet.get("tax_percent")))
+        if _number(tax) is not None:
+            values["tax_percent"] = _rate(tax)
+        return values
 
     @staticmethod
     def _geology(planet: dict) -> dict:
