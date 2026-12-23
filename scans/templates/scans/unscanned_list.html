@@ -5,7 +5,8 @@
   <h2>Noch nicht gescannt</h2>
   <nav><a href="{% url 'scan_list' %}">Sondierungen</a> <a href="{% url 'scan_highscore' %}">Highscore</a></nav>
 </div>
-<p class="muted"><small>Planeten aus den Systemansichten, die sich sondieren lassen, aber noch keinen Geoscan haben.</small></p>
+<p class="muted"><small>Planeten aus den Systemansichten, die sich sondieren lassen, aber noch keinen Geoscan haben.
+  Mit „übernehmen“ sagst du den anderen, dass du einen Planeten sondierst; „System“ übernimmt alle freien Planeten eines Systems in dieser Liste. Eine Übernahme gilt {{ claim_days }} Tage, lässt sich verlängern und endet, sobald ein Geoscan des Planeten eingefügt wird. Laufende Sondierungen aus der Flottenübersicht stehen beim Besitzer.</small></p>
 <details class="filter-panel"{% if filter_active %} open{% endif %}>
   <summary>Filter{% if filter_active %} (aktiv){% endif %}</summary>
 <form id="unscanned-filter" method="get" class="filters"

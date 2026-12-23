@@ -275,17 +275,26 @@ def get_planet(ctx: Context, args: dict) -> dict:
     }
 
 
+def _scan_claim(planet) -> dict | None:
+    claims = getattr(planet, "active_claims", None)
+    if not claims:
+        return None
+    return {"member": claims[0].user.username, "until": _date(claims[0].expires_at)}
+
+
 @tool(
     "unscanned_planets",
     "Ungescannte Planeten",
     "Bekannte Planeten, die man geoscannen kann, aber noch keinen Geoscan haben. Mit near nach Nähe zu einer "
-    "Position sortiert (gleiche Galaxie, Systemabstand).",
+    "Position sortiert (gleiche Galaxie, Systemabstand). claimed_by nennt, wer den Planeten für eine Sondierung "
+    "übernommen hat (claim=free: nur nicht übernommene, claim=mine: nur eigene).",
     {
         "galaxy": {"type": "integer", "description": "Galaxie"},
         "system_from": {"type": "integer", "description": "System von"},
         "system_to": {"type": "integer", "description": "System bis"},
         "planet_type": {"type": "string", "description": "Planetentyp"},
         "occupancy": SCAN_FILTERS["occupancy"],
+        "claim": {"type": "string", "enum": ["free", "mine"], "description": "Übernahme für eine Sondierung"},
         "near": {"type": "string", "description": "Koordinaten, z. B. 3:42:3; nur diese Galaxie, nach Abstand"},
         "limit": SCAN_FILTERS["limit"],
     },
@@ -293,7 +302,7 @@ def get_planet(ctx: Context, args: dict) -> dict:
 def unscanned(ctx: Context, args: dict) -> dict:
     data = {k: str(v) for k, v in args.items() if k in UnscannedFilterForm.base_fields}
     planets = unscanned_planets()
-    form = UnscannedFilterForm(data, types=set(planets.values_list("planet_type", flat=True).distinct()))
+    form = UnscannedFilterForm(data, types=set(planets.values_list("planet_type", flat=True).distinct()), user=ctx.user)
     if not form.is_valid():
         raise _form_error(form)
     planets = form.filter(planets)
@@ -312,6 +321,7 @@ def unscanned(ctx: Context, args: dict) -> dict:
             "planet_type": p.planet_type,
             "owner": _owner(getattr(p, "occupation", None)),
             "reserved": _reservation(p),
+            "claimed_by": _scan_claim(p),
         }
         for p in shown
     ]

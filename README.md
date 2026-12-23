@@ -32,7 +32,8 @@ The user interface is in German, like the game. Code, comments and documentation
   colonize (game default 0.5 g to 2 g, taken from the pasted
   Genetik page or set in the profile), a highscore of who submitted how many geo
   scans and system views, and a list of known planets that still need a geo scan (filters on
-  galaxy, system range, planet type and occupancy).
+  galaxy, system range, planet type and occupancy); members claim planets there for a survey,
+  one by one or a whole system, so two do not survey the same planet.
 - **Tech tree:** paste research and building pages. They build up the tech tree with costs,
   requirements and unlocks, as a list and as a graph. The **path planner** shows the way to a
   goal in the right order, with the total research points and resources, and the research

@@ -78,6 +78,13 @@ class SiteSettings(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(365)],
         help_text="Danach verfällt eine Reservierung, wenn sie nicht verlängert wird.",
     )
+    scan_claim_days = models.PositiveSmallIntegerField(
+        "Übernahme für Sondierung gilt (Tage)",
+        default=3,
+        validators=[MinValueValidator(1), MaxValueValidator(60)],
+        help_text="So lange gilt ein Planet auf „Noch nicht gescannt“ als übernommen, wenn die Übernahme nicht "
+        "verlängert wird. Ein Geoscan des Planeten beendet sie sofort.",
+    )
     transfer_weights = models.TextField(
         "Wertigkeit der Ressourcen für Transfers",
         default=DEFAULT_TRANSFER_WEIGHTS,

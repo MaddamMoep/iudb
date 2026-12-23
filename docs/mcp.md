@@ -55,7 +55,7 @@ one named "MCP" can be revoked on its own) and sends it as `Authorization: Beare
 |---|---|---|
 | `search_scans` | planets with a geo scan, filtered like the scan list (galaxy, system range, type, rating, densities, gravity, specials, moon, age, occupancy, "fits me"), with owner and reservation | `scans.filters.ScanFilterForm`, `scans.queries.scanned_planets` |
 | `get_planet` | one planet with all geo scans, owner, reservation and owner changes | `scans`, `universe` |
-| `unscanned_planets` | known, scannable planets without a geo scan, optionally by distance to a position | `scans.filters.UnscannedFilterForm`, `scans.queries.unscanned_planets` |
+| `unscanned_planets` | known, scannable planets without a geo scan, optionally by distance to a position; who claimed each for a survey (`claim`: `free` or `mine`) | `scans.filters.UnscannedFilterForm`, `scans.queries.unscanned_planets` |
 | `find_player` | player by (part of the) name: alliance, diplomacy, points, rank, planets | `universe` |
 | `get_alliance` | alliance by tag: diplomacy, points, members | `universe` |
 | `absences` | current and upcoming absences of members | `accounts.Absence` |

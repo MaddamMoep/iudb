@@ -9,7 +9,7 @@ from core.models import SiteSettings
 from core.templatetags.iudb import de_amount
 from universe.models import Reservation
 
-from .models import Planet
+from .models import Planet, ScanClaim
 from .rating import ICE_PREFIX, score_expression
 
 SORTS = {
@@ -247,9 +247,15 @@ class UnscannedFilterForm(forms.Form):
     occupancy = forms.ChoiceField(
         label="Besiedlung", required=False, choices=ScanFilterForm.base_fields["occupancy"].choices
     )
+    claim = forms.ChoiceField(
+        label="Übernahme",
+        required=False,
+        choices=[("", "alle"), ("free", "nur freie"), ("mine", "nur meine")],
+    )
 
-    def __init__(self, *args, types=(), **kwargs):
+    def __init__(self, *args, types=(), user=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.user = user
         self.fields["planet_type"].choices = [("", "alle")] + [(t, t) for t in sorted(types)]
 
     def filter(self, queryset):
@@ -264,4 +270,10 @@ class UnscannedFilterForm(forms.Form):
             if data["planet_type"]:
                 queryset = queryset.filter(planet_type=data["planet_type"])
             queryset = ScanFilterForm._filter_occupancy(queryset, data["occupancy"])
+            if data["claim"]:
+                claimed = ScanClaim.objects.active()
+                if data["claim"] == "free":
+                    queryset = queryset.exclude(pk__in=claimed.values("planet"))
+                elif self.user is not None:
+                    queryset = queryset.filter(pk__in=claimed.filter(user=self.user).values("planet"))
         return queryset.order_by("galaxy", "system", "position")

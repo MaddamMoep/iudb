@@ -47,7 +47,7 @@ Moved out of 0.4.0 on 2026-12-22, open until someone can test or the data exists
 - Calculators (transporters for an amount done; ship class effectiveness waits for warships)
 - Alliance treasury in the transfer ranking (done)
 - Ship values in the transfer ranking (done)
-- Claim planets for a geo survey
+- Claim planets for a geo survey (done)
 
 ### 0.6.0: Rating and range
 
@@ -519,38 +519,6 @@ treasury, ship transfers (see below and Done). Open:
     Check first whether the game's report tells a lasting hand-over from a loan for a mission,
     or uses a report type of its own; decide with the first real copy.
 
-### Claim planets for a geo survey
-
-- **Status:** open
-- **Source:** fork github.com/Frighty91/iudb (page "Offene Scans", 2026-12-19 to 2026-12-21);
-  maintainer, 2026-12-23
-- **Area:** `scans` (page "Noch nicht gescannt", `unscanned_list`)
-
-The page "Noch nicht gescannt" lists the planets without a geo scan, but nothing stops two
-members from surveying the same planet. Idea: a member claims planets there for a survey
-("Scan übernehmen"), so others see they are taken:
-
-- A button per planet claims or releases it; one button claims all free planets of a system
-  shown in the list.
-- A claim expires after a number of days set in the site settings and can be renewed. It ends
-  as soon as a geo scan of the planet arrives.
-- Columns "übernommen von" and "bis", filters "nur freie" and "nur meine"; the list stays on its
-  page and filters after a click (htmx).
-- Claims are logged with `AuditEvent.log`.
-
-This is not the existing planet reservation ("bitte nicht besiedeln", `universe`), which is
-about colonising; a model of its own in `scans`. The page already shows surveys on their way
-from the fleet overview; a claim adds the plan before the probe flies.
-
-To decide before building:
-
-- A limit of claims per member: the fork has one, set in the settings. iudb did not take over
-  per-member limits for orders, offers and reservations (third fork review); maybe no limit, or
-  only a high one.
-- Whether only free planets can be claimed (the fork) or occupied ones too, since a geo survey of
-  an occupied planet is still useful.
-- Whether an active survey flight counts as a claim on its own.
-
 ### Raids and raid statistics
 
 - **Status:** blocked (needs raid or combat reports from the game)
@@ -747,6 +715,53 @@ Guests see no absences, since they show when members are open to attack. Past ab
 the database but are not shown. Open: show absences with orders and reservations, if wanted.
 
 ## Done
+
+### Claim planets for a geo survey
+
+- **Status:** done (2026-12-23)
+- **Source:** fork github.com/Frighty91/iudb (page "Offene Scans", 2026-12-19 to 2026-12-21);
+  maintainer, 2026-12-23
+- **Area:** `scans` (page "Noch nicht gescannt", `unscanned_list`)
+
+The page "Noch nicht gescannt" lists the planets without a geo scan, but nothing stops two
+members from surveying the same planet. Idea: a member claims planets there for a survey
+("Scan übernehmen"), so others see they are taken:
+
+- A button per planet claims or releases it; one button claims all free planets of a system
+  shown in the list.
+- A claim expires after a number of days set in the site settings and can be renewed. It ends
+  as soon as a geo scan of the planet arrives.
+- Columns "übernommen von" and "bis", filters "nur freie" and "nur meine"; the list stays on its
+  page and filters after a click (htmx).
+- Claims are logged with `AuditEvent.log`.
+
+This is not the existing planet reservation ("bitte nicht besiedeln", `universe`), which is
+about colonising; a model of its own in `scans`. The page already shows surveys on their way
+from the fleet overview; a claim adds the plan before the probe flies.
+
+To decide before building:
+
+- A limit of claims per member: the fork has one, set in the settings. iudb did not take over
+  per-member limits for orders, offers and reservations (third fork review); maybe no limit, or
+  only a high one.
+- Whether only free planets can be claimed (the fork) or occupied ones too, since a geo survey of
+  an occupied planet is still useful.
+- Whether an active survey flight counts as a claim on its own.
+
+Decided by the maintainer (2026-12-23): no limit per member; any planet can be claimed, also an
+occupied one; a survey flight on its way does not count as a claim, it is only shown.
+
+Done (2026-12-23): `scans.ScanClaim` (planet, member, until, released), `scans/claims.py`. On
+"Noch nicht gescannt" the columns "Übernommen von" and "bis" and the buttons "übernehmen",
+"verlängern", "freigeben" (own claims, or any as admin, HP or HC) and "System (n)" on the first
+row of a system, which claims its free planets that the list shows with its filters. New filter
+"Übernahme" (alle / nur freie / nur meine). After a click htmx redraws the table with the same
+filters and page and a message above it; without JavaScript the forms redirect back. A claim lasts
+`scan_claim_days` (site setting "Übernahme für Sondierung gilt (Tage)", default 3) and ends as soon
+as a geo scan of the planet arrives that was reported after the claim was made, so a reparsed
+older scan does not end it. Guests see claims but cannot claim. Logged with `AuditEvent`
+(`scan_claim.created`, `.extended`, `.released`). The MCP tool `unscanned_planets` names who
+claimed a planet and takes `claim=free|mine`.
 
 ### Alliance treasury in the transfer ranking
 

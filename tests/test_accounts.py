@@ -92,6 +92,7 @@ SETTINGS_POST = {
     "scan_fresh_days": 2,
     "scan_old_days": 10,
     "reservation_days": 14,
+    "scan_claim_days": 3,
     "transfer_weights": "Stahl = 2\nEnergie = 0,5",
 }
 

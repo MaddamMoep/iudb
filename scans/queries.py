@@ -6,7 +6,7 @@ from core.models import SiteSettings
 from universe.models import Reservation
 
 from .filters import ScanFilterForm
-from .models import Planet
+from .models import Planet, ScanClaim
 from .rating import rate, score_info
 
 # Body types that offer "Geosondierung" in the system view (as of 2026-12-15). Types seen in any
@@ -42,12 +42,16 @@ def scanned_planets():
 
 
 def unscanned_planets(types=None):
-    """Known planets of a type that can be geo-scanned, without any geo scan yet."""
+    """Known planets of a type that can be geo-scanned, without any geo scan yet.
+
+    Active claims for a survey are on ``planet.active_claims`` (at most one)."""
     types = scannable_types() if types is None else types
     return _with_reservations(
         Planet.objects.filter(latest_geoscan__isnull=True, planet_type__in=types).select_related(
             "occupation__owner__alliance"
         )
+    ).prefetch_related(
+        Prefetch("scan_claims", queryset=ScanClaim.objects.active().select_related("user"), to_attr="active_claims")
     )
 
 

@@ -15,6 +15,7 @@ from core.models import SiteSettings
 from ingest.services import submit
 from logistics.models import Offer, OfferClaim, OfferLine, Order, OrderLine
 from mcp.tools import TOOLS, Context, ToolError
+from scans.models import Planet, ScanClaim
 from techtree.models import Resource, TechItem
 
 from .helpers import fixture_text
@@ -155,11 +156,17 @@ def test_get_planet(token, game_data):
     assert "Koordinaten" in call(token, "get_planet", {"coords": "irgendwo"})
 
 
-def test_unscanned_planets(token, game_data):
+def test_unscanned_planets(token, game_data, member):
     near = call(token, "unscanned_planets", {"near": "3:40:1"})
     assert near["shown"] >= 1 and all(p["coords"].startswith("3:42:") for p in near["planets"])
     assert "Abstand" in near["note"]
     assert call(token, "unscanned_planets", {"galaxy": 1})["total"] == 0
+    planet = Planet.objects.get(galaxy=3, system=42, position=near["planets"][0]["coords"].split(":")[2])
+    ScanClaim.objects.create(planet=planet, user=member, expires_at=timezone.now() + timedelta(days=1))
+    mine = call(token, "unscanned_planets", {"claim": "mine"})
+    assert [p["coords"] for p in mine["planets"]] == [planet.coords]
+    assert mine["planets"][0]["claimed_by"]["member"] == member.username
+    assert planet.coords not in [p["coords"] for p in call(token, "unscanned_planets", {"claim": "free"})["planets"]]
 
 
 def test_players_and_alliances(token, game_data):

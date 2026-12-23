@@ -17,6 +17,7 @@ class SiteSettingsForm(forms.ModelForm):
             "scan_fresh_days",
             "scan_old_days",
             "reservation_days",
+            "scan_claim_days",
             "transfer_weights",
             "guests_see_economy",
             "allow_bookmarklet",

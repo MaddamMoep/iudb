@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import FilterPreset, GeoScan, Planet
+from .models import FilterPreset, GeoScan, Planet, ScanClaim
 
 
 @admin.register(Planet)
@@ -20,3 +20,9 @@ class GeoScanAdmin(admin.ModelAdmin):
 class FilterPresetAdmin(admin.ModelAdmin):
     list_display = ["name", "user", "is_default", "query"]
     list_filter = ["is_default"]
+
+
+@admin.register(ScanClaim)
+class ScanClaimAdmin(admin.ModelAdmin):
+    list_display = ["planet", "user", "created_at", "expires_at", "released_at"]
+    raw_id_fields = ["planet"]
