@@ -47,6 +47,7 @@ Moved out of 0.4.0 on 2026-12-22, open until someone can test or the data exists
 - Calculators (transporters for an amount, ship class effectiveness)
 - Alliance treasury in the transfer ranking (done)
 - Ship values in the transfer ranking (done)
+- Claim planets for a geo survey
 
 ### 0.6.0: Rating and range
 
@@ -515,6 +516,38 @@ treasury, ship transfers (see below and Done). Open:
     Check first whether the game's report tells a lasting hand-over from a loan for a mission,
     or uses a report type of its own; decide with the first real copy.
 
+### Claim planets for a geo survey
+
+- **Status:** open
+- **Source:** fork github.com/Frighty91/iudb (page "Offene Scans", 2026-12-19 to 2026-12-21);
+  maintainer, 2026-12-23
+- **Area:** `scans` (page "Noch nicht gescannt", `unscanned_list`)
+
+The page "Noch nicht gescannt" lists the planets without a geo scan, but nothing stops two
+members from surveying the same planet. Idea: a member claims planets there for a survey
+("Scan übernehmen"), so others see they are taken:
+
+- A button per planet claims or releases it; one button claims all free planets of a system
+  shown in the list.
+- A claim expires after a number of days set in the site settings and can be renewed. It ends
+  as soon as a geo scan of the planet arrives.
+- Columns "übernommen von" and "bis", filters "nur freie" and "nur meine"; the list stays on its
+  page and filters after a click (htmx).
+- Claims are logged with `AuditEvent.log`.
+
+This is not the existing planet reservation ("bitte nicht besiedeln", `universe`), which is
+about colonising; a model of its own in `scans`. The page already shows surveys on their way
+from the fleet overview; a claim adds the plan before the probe flies.
+
+To decide before building:
+
+- A limit of claims per member: the fork has one, set in the settings. iudb did not take over
+  per-member limits for orders, offers and reservations (third fork review); maybe no limit, or
+  only a high one.
+- Whether only free planets can be claimed (the fork) or occupied ones too, since a geo survey of
+  an occupied planet is still useful.
+- Whether an active survey flight counts as a claim on its own.
+
 ### Raids and raid statistics
 
 - **Status:** blocked (needs raid or combat reports from the game)
@@ -869,7 +902,8 @@ showed that `ship_info` needed the back link (fixed, parser version 3). New open
 "Alliance treasury in the transfer ranking" and "Ship values in the transfer ranking". Not taken
 over for now: the start planner (a simulated restart with game formulas worked out by the fork;
 costly to keep right while the game is in alpha) and the open-scans paging fix (iudb has no such
-page).
+page). On 2026-12-23 the fork's page "Offene Scans" became the open topic "Claim planets for a
+geo survey".
 
 ### Hosting guide and first release
 
