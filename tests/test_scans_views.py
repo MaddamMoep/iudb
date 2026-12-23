@@ -90,7 +90,7 @@ def test_scan_list_column_filter_row(member_client, scans):
 def test_scan_list_marks_nebula_systems(member_client, scans):
     SolarSystem.objects.create(galaxy=2, system=99, feature="Gelber Nebel")
     body = member_client.get(reverse("scan_list")).content.decode()
-    assert 'class="badge nebula-yellow" title="Gelber Nebel"' in body
+    assert 'class="badge nebula-yellow" title="Gelber Nebel. Entstehung: radioaktiv.' in body
     assert body.count("nebula-yellow") == Planet.objects.filter(galaxy=2, system=99).count()
 
 
@@ -124,16 +124,30 @@ def real_scans(member):
 def test_score_breakdown_real_reports(real_scans):
     site = SiteSettings.load()
     gold = score_info(Planet.objects.get(system=42, position=5).latest_geoscan, site)
-    # 75 + 127 + 101 / 2 + 39 / 4 + Gold 30
-    assert gold.value == pytest.approx(292.25)
+    # 75 + 127 + 101 / 2 + 39 / 4 + Gold 30 - 0.67 g * 20
+    assert gold.value == pytest.approx(278.85)
     assert ("Gold", 30.0) in gold.parts
     spring = score_info(Planet.objects.get(system=42, position=10).latest_geoscan, site)
-    # 64.4 + 72.8 + 45.5 / 2 + 110 / 4 + Natürliche Quelle 5 + Wenig Rohstoffe -25
-    assert spring.value == pytest.approx(167.45)
+    # 64.4 + 72.8 + 45.5 / 2 + 110 / 4 + Natürliche Quelle 5 - 0.36 g * 20; "Wenig Rohstoffe" counts 0
+    assert spring.value == pytest.approx(185.25)
+    assert "Wenig Rohstoffe" not in [label for label, _ in spring.parts]
     plain = score_info(Planet.objects.get(system=43, position=2).latest_geoscan, site)
-    assert plain.value == pytest.approx(180.25)
+    # 180.25 - 1.68 g * 20
+    assert plain.value == pytest.approx(146.65)
     labels = [label for label, _ in plain.parts]
-    assert labels == ["Eisendichte", "Chemiedichte", "Eisdichte / 2", "Lebensbedingungen / 4"]
+    assert labels == ["Eisendichte", "Chemiedichte", "Eisdichte / 2", "Lebensbedingungen / 4", "Gravitation 2,68 g"]
+
+
+def test_gravity_penalty_is_capped_and_configurable(real_scans):
+    site = SiteSettings.load()
+    scan = Planet.objects.get(system=43, position=2).latest_geoscan
+    site.rating_gravity_max_points = 30
+    assert score_info(scan, site).parts[-1] == ("Gravitation 2,68 g", -30.0)
+    site.rating_gravity_points = 0
+    assert score_info(scan, site).value == pytest.approx(180.25)
+    scan.gravity = 0.5  # light planets get nothing extra
+    site.rating_gravity_points = 20
+    assert score_info(scan, site).value == pytest.approx(180.25)
 
 
 def test_score_expression_matches_python(scans, real_scans):
@@ -150,6 +164,7 @@ def test_moon_and_special_points_are_configurable(scans, real_scans):
     site = SiteSettings.load()
     site.rating_moon_points = 0
     site.rating_special_points = "gold = 100"
+    site.rating_gravity_points = 0
     site.save()
     gold = score_info(Planet.objects.get(system=42, position=5).latest_geoscan, site)
     assert gold.value == pytest.approx(362.25)
@@ -160,7 +175,7 @@ def test_moon_and_special_points_are_configurable(scans, real_scans):
 
 def test_scan_list_sort_and_filter_by_score(member_client, real_scans):
     body = member_client.get(reverse("scan_list"), {"sort": "score"}).content.decode()
-    assert body.index("3:42:5") < body.index("3:43:2") < body.index("3:42:10")
+    assert body.index("3:42:5") < body.index("3:42:10") < body.index("3:43:2")
     body = member_client.get(reverse("scan_list"), {"min_score": 200}).content.decode()
     assert "3:42:5" in body and "3:43:2" not in body
     assert "So wird bewertet" in body
@@ -191,11 +206,11 @@ def test_rating_stats_command(real_scans, scans):
     call_command("rating_stats", stdout=out)
     text = out.getvalue()
     assert "6 mit Punkten, 1 Eisquellen, 0 ohne Messwerte" in text
-    # 167.45, 180.25, 210.5, 258.5, 262.5, 292.25
-    assert "Minimum 167 · Median 234 · Mittelwert 229 · Maximum 292" in text
+    # 146.65, 185.25, 210.5, 258.5, 262.5, 278.85
+    assert "Minimum 147 · Median 234 · Mittelwert 224 · Maximum 279" in text
     assert "sehr gut      3  (50%)" in text
-    assert "mittel        3  (50%)" in text
-    assert "schwach       0  (0%)" in text
+    assert "mittel        2  (33%)" in text
+    assert "schwach       1  (17%)" in text
     out = StringIO()
     call_command("rating_stats", "--galaxy", "3", "--step", "50", stdout=out)
     text = out.getvalue()
@@ -329,3 +344,34 @@ def test_profile_gravity_range(member_client, member):
     member.refresh_from_db()
     assert (member.gravity_min, member.gravity_max) == (None, None)
     assert member.gravity_range == (0.5, 2.0)
+
+
+def test_planet_detail_shows_nebula(member_client, real_scans):
+    SolarSystem.objects.create(galaxy=3, system=42, feature="Roter Nebel")
+    body = member_client.get(reverse("planet_detail", args=[3, 42, 5])).content.decode()
+    assert '<span class="badge nebula-red">Roter Nebel</span>' in body
+    assert "Scannerwarnzeit +100 %" in body and "Zählt nicht in die Punkte." in body
+    body = member_client.get(reverse("planet_detail", args=[3, 43, 2])).content.decode()
+    assert "Scannerwarnzeit" not in body
+
+
+def test_migration_takes_game_special_points_only_if_unchanged():
+    from importlib import import_module
+
+    from django.apps import apps
+
+    from core.models import DEFAULT_SPECIAL_POINTS, OLD_SPECIAL_POINTS
+
+    migration = import_module("core.migrations.0012_rating_from_game")
+    assert migration.NEW == DEFAULT_SPECIAL_POINTS and migration.OLD == OLD_SPECIAL_POINTS
+    site = SiteSettings.load()
+    site.rating_special_points = OLD_SPECIAL_POINTS.replace("\n", "\r\n")  # as a browser form saves it
+    site.save()
+    migration.take_game_values(apps, None)
+    site.refresh_from_db()
+    assert site.rating_special_points == DEFAULT_SPECIAL_POINTS
+    site.rating_special_points = "Gold = 50"
+    site.save()
+    migration.take_game_values(apps, None)
+    site.refresh_from_db()
+    assert site.rating_special_points == "Gold = 50"

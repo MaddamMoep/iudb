@@ -229,8 +229,10 @@ def planet_detail(request, galaxy, system, position):
         .order_by("-queue_seen_at")
         .first()
     )
+    solar = SolarSystem.objects.filter(galaxy=galaxy, system=system).first()
     context = {
         "planet": planet,
+        "nebula": solar.nebula if solar else None,
         "own": own,
         # what a member builds is economy data, like the page "Bauschleifen"
         "queue": queue_state(own, timezone.now())

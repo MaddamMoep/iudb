@@ -1,4 +1,4 @@
-{% extends "core/base.html" %}{% load iudb %}
+{% extends "core/base.html" %}{% load iudb universe %}
 {% block title %}{{ planet.coords }} · {% endblock %}
 {% block content %}
 {% with latest=scans.0 %}
@@ -41,6 +41,7 @@
   <div class="fact"><small>Gravitation</small><strong>{% if scan.gravity is not None %}{{ scan.gravity|de_number:2 }} g{% else %}–{% endif %}</strong></div>
   <div class="fact"><small>Mond</small><strong>{% if scan.has_moon is True %}ja{% elif scan.has_moon is False %}nein{% else %}–{% endif %}</strong></div>
   <div class="fact wide"><small>Besonderheiten</small><strong>{{ scan.specials|specials_text|default:"keine" }}</strong></div>
+  {% if nebula %}<div class="fact wide"><small>Nebel</small><strong><span class="badge nebula-{{ nebula.1 }}">{{ nebula.0 }}</span></strong>{% with effects=nebula.1|nebula_effects %}{% if effects %}<span class="note">{{ effects }} Zählt nicht in die Punkte.</span>{% endif %}{% endwith %}</div>{% endif %}
   <div class="fact"><small>Letzter Scan</small><strong class="{{ scan.reported_at|age_class }}">{{ scan.reported_at|date:"d.m.Y" }}</strong></div>
 </div>
 {% if latest_points.parts %}<p class="muted"><small>Punkte des aktuellen Scans: {% for label, value in latest_points.parts %}{{ label }} {{ value|de_number:1 }}{% if not forloop.last %} + {% endif %}{% endfor %}. Die Balken reichen bis 200 %, der Strich markiert 100 %.</small></p>{% endif %}

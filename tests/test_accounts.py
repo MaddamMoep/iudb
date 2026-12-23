@@ -89,6 +89,8 @@ SETTINGS_POST = {
     "rating_medium_points": 200,
     "rating_moon_points": 20,
     "rating_special_points": "Gold = 40\n# Kommentar\nWenig Rohstoffe = -10",
+    "rating_gravity_points": 20,
+    "rating_gravity_max_points": 90,
     "scan_fresh_days": 2,
     "scan_old_days": 10,
     "reservation_days": 14,

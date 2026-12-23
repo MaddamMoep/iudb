@@ -524,7 +524,7 @@ def test_nebula_system_page(member, member_client):
     system = SolarSystem.objects.get(galaxy=2, system=114)
     assert system.feature == "Grüner Nebel" and system.nebula == ("Grüner Nebel", "green")
     body = member_client.get(reverse("system_detail", args=[2, 114])).content.decode()
-    assert '<span class="badge nebula-green" title="Grüner Nebel">Gesteinsplanet</span>' in body
+    assert '<span class="badge nebula-green" title="Grüner Nebel. Entstehung: Eisdichte 0 bis +50 %' in body
     assert "nebula-green" not in body.split("Nichts")[0].rsplit("<tr", 1)[-1]  # nothing is no planet
 
 

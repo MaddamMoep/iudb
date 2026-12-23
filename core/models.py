@@ -3,7 +3,22 @@ import re
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
-DEFAULT_SPECIAL_POINTS = "Gold = 30\nNatürliche Quelle = 5\nWenig Rohstoffe = -25"
+# Effects as the game describes them (/game-help/geology, 2026-12-23). Effects on the densities and
+# life conditions at generation are in the scanned values already, so they count nothing here.
+DEFAULT_SPECIAL_POINTS = (
+    "Asteroidengürtel = 40\n"  # up to 25 asteroid mines with 160 iron per hour each
+    "Gold = 30\n"  # a gold mine, tax income x1.5
+    "Ureinwohner = 10\n"  # +200 inhabitants and housing, water, storage
+    "Natürliche Quelle = 5\n"  # 5-50 water per hour, may run dry
+    "Alte Ruinen = 0\n"  # for the planned artefact system
+    "Wenig Rohstoffe = 0\n"  # densities x0.7 at generation: in the scan already
+    "Toxisch = -30\n"  # building costs and time x1.2, tax x0.5
+    "Radioaktiv = -30\n"  # like toxic
+    "Planetarer Ring = -50\n"  # research factor 0.5
+    "Instabiler Kern = -50"  # research factor 0.5
+)
+# the default before 2026-12-23, replaced by migration core 0012 if an installation kept it
+OLD_SPECIAL_POINTS = "Gold = 30\nNatürliche Quelle = 5\nWenig Rohstoffe = -25"
 DEFAULT_TRANSFER_WEIGHTS = "Eisen = 1\nStahl = 2\nVV4A = 5\nChemie = 3\nEis = 2\nWasser = 2\nCredits = 1"
 # The name ends with a non-space character, so it cannot compete with "\s*" for spaces (no ReDoS).
 POINTS_LINE_RE = re.compile(r"^(.*\S)\s*[=:]\s*([+-]?\d+)$")
@@ -63,6 +78,14 @@ class SiteSettings(models.Model):
         blank=True,
         help_text="Eine Besonderheit pro Zeile: „Name = Punkte“, negative Werte erlaubt. "
         "Der Name wird im Text der Besonderheiten gesucht (Groß-/Kleinschreibung egal).",
+    )
+    rating_gravity_points = models.PositiveSmallIntegerField(
+        "Abzug je g Gravitation über 1 g",
+        default=20,
+        help_text="Im Spiel kostet jedes g über 1 g 20 % Bevölkerungswachstum. 0 = Gravitation zählt nicht.",
+    )
+    rating_gravity_max_points = models.PositiveSmallIntegerField(
+        "Höchster Abzug für Gravitation", default=90, help_text="Im Spiel höchstens 90 % weniger Wachstum."
     )
     scan_fresh_days = models.PositiveSmallIntegerField(
         "Scan gilt als frisch bis (Tage)", default=3, validators=[MinValueValidator(1)]
@@ -142,6 +165,10 @@ class SiteSettings(models.Model):
             return parse_points(self.rating_special_points)
         except ValueError:
             return []
+
+    def counted_special_points(self) -> list[tuple[str, int]]:
+        """The special properties that change the score (points other than 0)."""
+        return [(name, points) for name, points in self.special_points() if points]
 
     def transfer_weight_list(self) -> list[tuple[str, float]]:
         """Configured factor per resource name for the transfer ranking; invalid settings count as none."""

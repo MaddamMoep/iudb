@@ -14,6 +14,8 @@ class SiteSettingsForm(forms.ModelForm):
             "rating_medium_points",
             "rating_moon_points",
             "rating_special_points",
+            "rating_gravity_points",
+            "rating_gravity_max_points",
             "scan_fresh_days",
             "scan_old_days",
             "reservation_days",

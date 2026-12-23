@@ -20,3 +20,11 @@ def rank_change(change):
     if change > 0:
         return format_html('<small class="rank-up" title="{} Plätze aufgestiegen">▲{}</small>', change, change)
     return format_html('<small class="rank-down" title="{} Plätze abgestiegen">▼{}</small>', -change, -change)
+
+
+@register.filter
+def nebula_effects(color):
+    """What a nebula of this colour does ("" if unknown), for tooltips."""
+    from universe.models import NEBULA_EFFECTS
+
+    return NEBULA_EFFECTS.get(color, "")

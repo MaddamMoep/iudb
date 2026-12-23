@@ -18,6 +18,15 @@ NEBULA_COLORS = {
     "orange": "orange",
 }
 
+# What a nebula does, as the system view describes it ("Auswirkungen des Nebels", 2026-12-23). The
+# effects at planet generation are in the geo scans already; the combat effects are planned.
+NEBULA_EFFECTS = {
+    "blue": "Entstehung: Bewohnbarkeit +100 %. Kampf (vorgesehen): Scannerwarnzeit −75 %, Schilde aus.",
+    "green": "Entstehung: Eisdichte 0 bis +50 %, toxisch. Kampf (vorgesehen): Scannerwarnzeit −50 %, Schilde aus.",
+    "yellow": "Entstehung: radioaktiv. Kampf (vorgesehen): Scannerwarnzeit −50 %, Schilde aus.",
+    "red": "Kampf (vorgesehen): Scannerwarnzeit +100 %, Schilde aus.",
+}
+
 
 def nebula_of(feature: str) -> tuple[str, str] | None:
     """The nebula among a system's features: ("Grüner Nebel", "green"), or None.

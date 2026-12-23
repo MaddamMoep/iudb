@@ -5,9 +5,11 @@
 
       iron density + chemical density + ice density / 2 + life conditions / 4
       + points for a moon + points per special property
+      - points per g of gravity above 1 g (up to a maximum)
 
-  Moon and special points are site settings, because their value in the game is still
-  unclear. The iwdb divisor for cost/duration modifiers is left out: game reports have none.
+  Moon, special and gravity points are site settings; their defaults follow the effects the
+  game describes (``/game-help/geology``, see docs/rating.md). The iwdb divisor for cost/duration
+  modifiers is left out: game reports have none.
 - **Tier** (``rate``): "sehr gut", "mittel" or "schwach" by score thresholds (site settings).
   An ice planet without life conditions is marked "Eisquelle" instead, whatever its score.
 
@@ -20,7 +22,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from django.db.models import Case, F, FloatField, Q, Value, When
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, Least
 
 from core.models import SiteSettings
 
@@ -73,7 +75,17 @@ def score_parts(scan, settings_obj: SiteSettings | None = None) -> list[tuple[st
     for name, points in settings_obj.special_points():
         if points and name.casefold() in specials:
             parts.append((name, float(points)))
+    penalty = gravity_penalty(scan.gravity, settings_obj)
+    if penalty:
+        parts.append((f"Gravitation {scan.gravity:.2f} g".replace(".", ","), -penalty))
     return parts
+
+
+def gravity_penalty(gravity: float | None, settings_obj: SiteSettings) -> float:
+    """Points off for gravity above 1 g: the game takes 20 % population growth per g above 1 g."""
+    if gravity is None or gravity <= 1 or not settings_obj.rating_gravity_points:
+        return 0.0
+    return min((gravity - 1) * settings_obj.rating_gravity_points, float(settings_obj.rating_gravity_max_points))
 
 
 @dataclass
@@ -109,6 +121,18 @@ def score_expression(settings_obj: SiteSettings, prefix: str = "") -> Case:
         terms.append(
             Case(
                 When(**{prefix + "specials__icontains": name}, then=Value(float(points))),
+                default=zero,
+                output_field=FloatField(),
+            )
+        )
+    if settings_obj.rating_gravity_points:
+        excess = (F(prefix + "gravity") - Value(1.0)) * Value(float(settings_obj.rating_gravity_points))
+        terms.append(
+            Case(
+                When(
+                    **{prefix + "gravity__gt": 1},
+                    then=-Least(excess, Value(float(settings_obj.rating_gravity_max_points))),
+                ),
                 default=zero,
                 output_field=FloatField(),
             )

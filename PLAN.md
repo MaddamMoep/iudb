@@ -79,7 +79,7 @@ These depend on features the game does not have yet; they get a version once it 
 
 ### Review the geo scan rating
 
-- **Status:** in progress (first version implemented; weights still need checking in the game)
+- **Status:** in progress (game values adopted 2026-12-23; tier thresholds still to check)
 - **Source:** maintainer, 2026-12-09
 - **Area:** `scans` (`scans/rating.py`, `scans/filters.py`, `SiteSettings`)
 
@@ -99,16 +99,22 @@ Done (2026-12-09), described in [docs/rating.md](docs/rating.md):
 - Explanation box "So wird bewertet" on the scan list.
 - `manage.py rating_stats` shows the score distribution to choose the thresholds.
 
+Done (2026-12-23), from the game's geology help (`/game-help/geology`), see docs/rating.md:
+
+- Special points follow the effects the game describes: Asteroidengürtel +40, Gold +30,
+  Ureinwohner +10, Natürliche Quelle +5, Toxisch and Radioaktiv −30, Planetarer Ring and
+  Instabiler Kern −50; Alte Ruinen and Wenig Rohstoffe 0 (the latter is in the densities already).
+  Migration `core` 0012 takes them over where the old defaults were unchanged.
+- Gravity counts: −20 points per g above 1 g, at most −90 (game: 20 % less population growth per
+  g, at most 90 %). Both values are settings.
+- Nebulae give no points (their generation effects are in the scanned values), but the scan list
+  and the planet page show them with their effects.
+- The weights stay (iron and chemicals full, ice density half, life conditions a quarter): the
+  game names no values to compare them with. The natural ice amount (`ice_amount`) is gone from
+  the game (2026-12); older scans keep the value on the planet page.
+
 Still open:
 
-- Are the weights right for IceUniverse (iron and chemicals full, ice density half, life
-  conditions a quarter)? They come from Icewars.
-- Point values for special properties are guesses: Gold +30 and Natürliche Quelle +5 are taken
-  from the iwdb (Gold, mystische Quelle), Wenig Rohstoffe −25 is our own guess. Which specials
-  exist in the game, and what do they do?
-- Gravity does not count yet. Does high gravity cost something (e.g. higher costs)? The natural
-  ice amount (`ice_amount`) is gone from the game (2026-12); the scan table no longer shows it,
-  older scans keep the value on the planet page.
 - Are 250 / 150 points the right tier thresholds? Check with `rating_stats` once there are
   enough real scans (the test data ranges from 167 to 292).
 - Does one score fit all uses, or are separate ratings needed (settlement vs. resources)?
