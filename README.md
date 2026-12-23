@@ -52,7 +52,7 @@ The user interface is in German, like the game. Code, comments and documentation
   orders can be edited (target, priority, quantities; not below what was already delivered).
   An order can repeat every few days with the same lines (daily job `repeat_orders`).
   The transport calculator tells how many transporters an amount (or the rest of an open order)
-  needs, from the cargo capacity of the ships in the tech tree.
+  needs, from the cargo capacity of the ships in the tech tree and the space each resource takes.
 - **Offers:** members offer resources or ships they have to spare. Others claim part of it for
   one of their planets; the provider marks claims as sent, or a pasted transport report does. An offer is given away when
   everything is claimed, or when the provider closes or withdraws it.

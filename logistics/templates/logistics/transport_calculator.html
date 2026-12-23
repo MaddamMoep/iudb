@@ -5,13 +5,13 @@
   <h2>Transportrechner</h2>
   {% include "logistics/_subnav.html" with active="calculator" %}
 </div>
-<p class="muted"><small>Wie viele Transporter braucht eine Lieferung? Klasse 1 fasst Eisen, Stahl, VV4A und Chemie, Klasse 2 Eis, Wasser und Energie; Bevölkerung hat einen eigenen Laderaum. Die Klassen teilen sich keinen Platz: Ein Schiff mit Laderaum für beide Klassen braucht für jede genug.
-  Die Ladekapazität kommt aus dem Techtree (Werft-Seite eines Schiffs oder Werft-JSON einfügen); Schiffe ohne bekannte Kapazität fehlen hier. Credits werden nicht geladen.</small></p>
+<p class="muted"><small>Wie viele Transporter braucht eine Lieferung? Klasse 1 fasst Eisen, Stahl, VV4A und Chemie, Klasse 2 Eis, Wasser und Energie; Bevölkerung hat einen eigenen Laderaum. Innerhalb einer Klasse teilen sich die Rohstoffe den Laderaum, brauchen aber unterschiedlich viel Platz: Eisen, Eis und Energie 1 je Einheit, Stahl und Wasser 2, Chemie 3, VV4A 4. Die Klassen teilen sich keinen Platz: Ein Schiff mit Laderaum für beide Klassen braucht für jede genug.
+  Die Ladekapazität kommt aus dem Techtree (Werft-Seite eines Schiffs oder Werft-JSON einfügen); Schiffe ohne bekannte Kapazität fehlen hier. Credits lassen sich nicht transportieren.</small></p>
 {% if order %}<p>Offene Mengen aus <a href="{{ order.get_absolute_url }}">Bestellung #{{ order.pk }}</a> ({{ order.requester }} an {{ order.coords }}){% if not order.is_open %} <small class="muted">(nicht mehr offen)</small>{% endif %}.</p>{% endif %}
 <form method="get" class="filters">
   {% if order %}<input type="hidden" name="bestellung" value="{{ order.pk }}">{% endif %}
-  {% for class_name, inputs in fields %}{% for resource, value in inputs %}
-  <label>{{ resource }}{% if class_name != resource.name %} <small>({{ class_name }})</small>{% endif %}<input type="text" inputmode="numeric" name="{{ resource.key }}" value="{{ value }}" placeholder="0"></label>
+  {% for class_name, inputs in fields %}{% for resource, value, space in inputs %}
+  <label>{{ resource }}{% if class_name != resource.name %} <small>({{ class_name }}, Platz {{ space }})</small>{% endif %}<input type="text" inputmode="numeric" name="{{ resource.key }}" value="{{ value }}" placeholder="0"></label>
   {% endfor %}{% endfor %}
   <button type="submit">Berechnen</button>
 </form>
@@ -26,7 +26,7 @@
   <p class="muted"><small>Die Kombination mit den wenigsten Schiffen. Ein Typ mit Laderaum für mehrere Klassen lädt sie gleichzeitig.</small></p>
   <ul>
   {% for ship, count, loads in mix %}
-    <li>{% if ship %}<strong>{{ count|de_number }} × <a href="{{ ship.get_absolute_url }}">{{ ship }}</a></strong> für {% else %}<span class="muted">Kein bekannter Transporter lädt</span> {% endif %}{% for class_name, amount in loads %}{{ class_name }} ({{ amount|de_number }}){% if not forloop.last %} und {% endif %}{% endfor %}</li>
+    <li>{% if ship %}<strong>{{ count|de_number }} × <a href="{{ ship.get_absolute_url }}">{{ ship }}</a></strong> für {% else %}<span class="muted">Kein bekannter Transporter lädt</span> {% endif %}{% for class_name, amount in loads %}{{ class_name }} ({{ amount|de_number }} Laderaum){% if not forloop.last %} und {% endif %}{% endfor %}</li>
   {% endfor %}
   </ul>
 </section>

@@ -17,7 +17,7 @@ from ingest.parsers.util import parse_coords
 from techtree.models import Resource, TechItem
 
 from .booking import BookingError, book_claim, book_delivery, form_messages
-from .calculator import CARGO_CLASSES, LOADABLE, plan, transporters
+from .calculator import CARGO_CLASSES, LOADABLE, SPACE, plan, transporters
 from .forms import ClaimForm, DeliveryForm, OfferFilterForm, OfferForm, OrderFilterForm, OrderForm
 from .handlers import book_on_order, is_own, line_key, open_orders_for, unassigned
 from .models import (
@@ -946,7 +946,10 @@ def transport_calculator(request):
             amounts[key] = amount
     ships = transporters()
     cargo, needs, mix = plan({} if errors else amounts, ships)
-    fields = [(name, [(resources[key], entered.get(key, "")) for key in keys]) for name, keys in CARGO_CLASSES.items()]
+    fields = [
+        (name, [(resources[key], entered.get(key, ""), SPACE[key]) for key in keys])
+        for name, keys in CARGO_CLASSES.items()
+    ]
     context = {
         "fields": fields,
         "order": order,

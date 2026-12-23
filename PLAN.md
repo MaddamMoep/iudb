@@ -671,13 +671,17 @@ Chemie; Klasse 2 Eis, Wasser, Energie; population on its own. The capacity per c
 `ship_tables["Ladekapazität"]` of the ship item (shipyard JSON or opened ship page); the classes
 do not share space. Shown: per ship type the ships needed per class and for everything, and a mix
 with the fewest ships (every assignment of classes to types is tried; a type used for several
-classes loads them at once, e.g. three KIS-01 instead of two KIS-01 and two Lurch). Credits are
-not loaded.
+classes loads them at once, e.g. three KIS-01 instead of two KIS-01 and two Lurch).
+
+Checked in the game's fleet dispatch (2026-12-23, maintainer and a test without sending): credits
+cannot be transported. The two classes have separate holds; within a class the resources share
+the hold but take different space per unit: Eisen 1, Stahl 2, Chemie 3, VV4A 4 (class 1); Eis 1,
+Energie 1, Wasser 2 (class 2). The calculator counts the space (`SPACE` in `calculator.py`); one
+Systrans takes 5,000 Eisen or 2,500 Stahl, as the game shows. Population is assumed to take 1
+(the dispatch showed no population field).
 
 Open:
 
-- Whether a hold really cannot take another class's goods, and whether credits can be
-  transported; check in the game with a mixed transport.
 - Effectiveness of ship classes: the shipyard JSON has `effektivitaet` and `kampfdaten`, but only
   for the civil ships so far.
 - Maybe: fuel (`verbrauch_chemische_elemente`) and flight time for a distance, once the formula is
