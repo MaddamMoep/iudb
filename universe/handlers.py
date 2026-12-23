@@ -1,9 +1,11 @@
 """Stores galaxy maps, solar systems, rankings and diplomacy.
 
-The game text carries no timestamp, so the time of pasting counts as the time of observation.
-Every handler compares it with what is stored, so re-processing an older paste (``reparse``)
-never overwrites newer data.
+The game text carries no timestamp, so the time of pasting counts as the time of observation;
+only the ranking from the game API names when it was computed. Every handler compares it with
+what is stored, so re-processing an older paste (``reparse``) never overwrites newer data.
 """
+
+from datetime import datetime
 
 from django.urls import reverse
 
@@ -246,10 +248,19 @@ def _remove_marker_duplicate(name: str) -> None:
     Player.objects.filter(name__iexact=name + "Du", planets__isnull=True).delete()
 
 
+def _ranked_at(data: dict, paste):
+    """When the game computed the ranking (game API, since 2026-12-22), else the paste time."""
+    if data.get("ranked_at"):
+        ranked_at = datetime.fromisoformat(data["ranked_at"])
+        if ranked_at <= paste.submitted_at:
+            return ranked_at
+    return paste.submitted_at
+
+
 @handles("player_ranking")
 def save_player_ranking(record, paste):
     data = record.data
-    when = paste.submitted_at
+    when = _ranked_at(data, paste)
     category = data["category"]
     points_field = {"total": "points", "building": "points_building", "research": "points_research"}.get(category)
     created = updated = 0
@@ -264,12 +275,13 @@ def save_player_ranking(record, paste):
             player=player,
             category=category,
             recorded_at=when,
-            defaults={"points": entry["points"], "rank": entry["rank"]},
+            defaults={"points": entry["points"], "rank": entry["rank"], "rank_change": entry.get("rank_change")},
         )
         if category == "total" and not _newer(player.ranking_updated_at, when):
             alliance = Alliance.by_tag(entry["tag"]) if entry["tag"] else None
             player.set_alliance(alliance, entry["alliance_rank"], when)
             player.rank = entry["rank"]
+            player.rank_change = entry.get("rank_change")
             player.ranking_updated_at = when
         if points_field and not _newer(player.ranking_updated_at, when):
             setattr(player, points_field, entry["points"])
@@ -282,7 +294,7 @@ def save_player_ranking(record, paste):
 @handles("alliance_ranking")
 def save_alliance_ranking(record, paste):
     data = record.data
-    when = paste.submitted_at
+    when = _ranked_at(data, paste)
     if data["category"] != "total":
         return Outcome("skipped", "Nur die Gesamtwertung der Allianzen wird übernommen.", reverse("alliance_list"))
     count = 0
@@ -294,6 +306,7 @@ def save_alliance_ranking(record, paste):
         alliance.points = entry["points"]
         alliance.avg_points = entry["avg_points"]
         alliance.rank = entry["rank"]
+        alliance.rank_change = entry.get("rank_change")
         alliance.ranking_updated_at = when
         alliance.save()
         count += 1

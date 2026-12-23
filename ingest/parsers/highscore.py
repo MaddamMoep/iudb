@@ -18,6 +18,11 @@ The page writes the column headers in capitals by CSS. A Ctrl+A copy keeps their
 ("Rang	Spieler"); ``innerText``, which the bookmarklet sends, has the capitals ("RANG	SPIELER",
 2026-12-22). Headers are matched without regard to case and stored in the usual spelling.
 
+Since the game update of 2026-12-22 the rank cell also shows the change since the previous
+ranking, glued to the rank: "🥇–" (unchanged), "🥉↑ +1" (one place up), "4↓ −1" (one place
+down, with a real minus sign). The ranking is computed twice a day ("Aktualisierung täglich
+um 06:00 und 18:00 Uhr"). Older copies without the change give ``rank_change`` None.
+
 The game marks the submitter's own row with a "Du" badge that is copied glued to the name
 ("22	SpielerMDu	[TAG]	1.695"). If exactly one name ends in "Du", the badge is removed and
 the row is marked with ``is_self``. With several such names it is unclear which one is the
@@ -32,6 +37,9 @@ from .base import ParsedRecord, Parser, ParseResult, register
 from .util import parse_int
 
 MEDALS = {"🥇": 1, "🥈": 2, "🥉": 3}
+RANK_CELL_RE = re.compile(r"^(?P<rank>🥇|🥈|🥉|\d+)\s*(?P<change>.*)$")
+CHANGE_RE = re.compile(r"^(?P<arrow>[↑↓])\s*(?P<sign>[+\-−])?\s*(?P<places>\d+)$")
+UNCHANGED = {"–", "—", "-"}
 PLAYER_ALLIANCE_RE = re.compile(r"^\[(?P<tag>[^\]]{1,20})\](?P<rank>[A-Za-z]{0,4})$")
 ALLIANCE_RE = re.compile(r"^\[(?P<tag>[^\]]{1,20})\]\s*(?P<name>.*)$")
 COUNT_RE = re.compile(r"^(\d+)\s+(Spieler|Allianzen)$")
@@ -56,16 +64,32 @@ def _header_cell(cell: str) -> str:
     return cell.title() if cell.isupper() else cell
 
 
-def _rank(cell: str) -> int | None:
-    cell = cell.strip()
-    return MEDALS.get(cell) or parse_int(cell)
+def _rank(cell: str) -> tuple[int | None, int | None, bool]:
+    """(rank, change since the previous ranking, understood) of a rank cell such as "4↓ −1".
+
+    The change is None when the cell shows none (copies before 2026-12-22) or an unknown mark;
+    ``understood`` is False only for an unknown mark."""
+    match = RANK_CELL_RE.match(cell.strip())
+    if not match:
+        return parse_int(cell), None, False
+    rank = MEDALS.get(match.group("rank")) or int(match.group("rank"))
+    change = match.group("change").strip()
+    if not change:
+        return rank, None, True
+    if change in UNCHANGED:
+        return rank, 0, True
+    step = CHANGE_RE.match(change)
+    if not step:
+        return rank, None, False
+    places = int(step.group("places"))
+    return rank, places if step.group("arrow") == "↑" else -places, True
 
 
 @register
 class HighscoreParser(Parser):
     key = "highscore"
     label = "Rangliste"
-    version = 3
+    version = 4  # 4: change since the previous ranking in the rank cell (2026-12-22)
 
     def recognize(self, text: str) -> float:
         if "Rangliste" in text and HEADER_RE.search(text):
@@ -123,9 +147,13 @@ def _player_record(header, rows, category, expected) -> ParsedRecord | None:
             tag, rank = match.group("tag"), (match.group("rank") or "").lower()
         elif cells[2] not in {"–", "—", "-", ""}:
             warnings.append(f"Allianzangabe „{cells[2]}“ bei {cells[1]} nicht verstanden.")
+        place, change, understood = _rank(cells[0])
+        if not understood:
+            warnings.append(f"Rang „{cells[0]}“ bei {cells[1]} nicht ganz verstanden.")
         players.append(
             {
-                "rank": _rank(cells[0]),
+                "rank": place,
+                "rank_change": change,
                 "name": cells[1],
                 "tag": tag,
                 "alliance_rank": rank if rank in {"hp", "hc"} else "",
@@ -168,9 +196,13 @@ def _alliance_record(header, rows, category, expected) -> ParsedRecord | None:
             warnings.append(f"Allianz „{cells[1]}“ nicht verstanden.")
             continue
         values = dict(zip(header, cells, strict=False))
+        place, change, understood = _rank(cells[0])
+        if not understood:
+            warnings.append(f"Rang „{cells[0]}“ bei [{match.group('tag')}] nicht ganz verstanden.")
         alliances.append(
             {
-                "rank": _rank(cells[0]),
+                "rank": place,
+                "rank_change": change,
                 "tag": match.group("tag"),
                 "name": match.group("name").strip(),
                 "members": parse_int(values.get("Mitglieder", "")),

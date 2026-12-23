@@ -740,6 +740,23 @@ def _points(value) -> int | None:
     return None if number is None else round(number)
 
 
+def _change(value) -> int | None:
+    """Places gained since the previous ranking (negative: lost); None for a new entry."""
+    number = _number(value)
+    return number if isinstance(number, int) else None
+
+
+def _snapshot_time(value) -> str:
+    """ISO time of the ranking ("2026-12-22T17:00:00.012Z"), to the second; "" if missing."""
+    if not isinstance(value, str) or not value:
+        return ""
+    try:
+        moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    return moment.replace(microsecond=0).isoformat() if moment.tzinfo else ""
+
+
 def _player_record(category_key: str, entries: list[dict]) -> ParsedRecord | None:
     category, points_key, column = RANKING_CATEGORIES[category_key]
     players = []
@@ -752,6 +769,7 @@ def _player_record(category_key: str, entries: list[dict]) -> ParsedRecord | Non
         role = str(alliance.get("role") or "").lower()
         player = {
             "rank": _number(entry.get("rank")),
+            "rank_change": _change(entry.get("rankChange")),
             "name": name,
             "tag": str(alliance.get("tag") or ""),
             "alliance_rank": role if role in {"hp", "hc"} else "",
@@ -781,6 +799,7 @@ def _alliance_record(entries: list[dict]) -> ParsedRecord | None:
         alliances.append(
             {
                 "rank": _number(entry.get("rank")),
+                "rank_change": _change(entry.get("rankChange")),
                 "tag": tag,
                 "name": str(entry.get("name") or ""),
                 "members": _number(entry.get("memberCount")),
@@ -801,7 +820,7 @@ def _alliance_record(entries: list[dict]) -> ParsedRecord | None:
 class ApiRankingParser(Parser):
     key = "api_ranking"
     label = "Rangliste (JSON aus der Spiel-API, inoffiziell)"
-    version = 1
+    version = 2  # 2: rank change and the time the ranking was computed (2026-12-22)
 
     def recognize(self, text: str) -> float:
         data = load(text)
@@ -829,6 +848,11 @@ class ApiRankingParser(Parser):
         record = _alliance_record(_dicts(alliances.get("total")))
         if record:
             result.records.append(record)
+        # since 2026-12-22 the game computes the ranking twice a day; "snapshotAt" is that time
+        ranked_at = _snapshot_time(data.get("snapshotAt"))
+        if ranked_at:
+            for record in result.records:
+                record.data["ranked_at"] = ranked_at
         if not result.records:
             result.warnings.append("Keine Rangliste im JSON gefunden.")
         return result

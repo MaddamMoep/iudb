@@ -1,0 +1,103 @@
+
+● iudb 13
+⚙
+◈ KOMMANDOZENTRALE
+🚪 Logout
+♙
+Mein Profil
+SpielerM · Profil bearbeiten
+KOMMANDO
+AKTIVER PLANET
+[3:42:3] Homeworld
+Kolonie
+2 eigene Planeten
+◈
+Heimatwelt
+Homeworld
+▦
+Gebäude
+Planeten ausbauen
+▥
+Wirtschaft
+Produktion & Verbrauch
+⌬
+Forschung
+Technologien entwickeln
+♛
+Herrscherinfo
+Staatsform & Genetik
+△
+Werft
+Schiffe konstruieren
+✦
+Flotte
+Einheiten verwalten
+UNIVERSUM
+◎
+Galaxie
+Universum erkunden
+🏆
+Rangliste
+
+Aktualisierung täglich um 06:00 und 18:00 Uhr
+
+154 Spieler
+Spieler
+Allianzen
+Gesamt
+Gebäude
+Forschung
+Dein Rang: 24 / 154
+Gesamtpunkte: 5.328
+RANG	SPIELER	ALLIANZ	GESAMTPUNKTE
+🥇–	Spieler001	[TAG]HP	9.758
+🥈–	Cryon	[IU]HP	8.795
+🥉↑ +1	Spieler003	[AllyA]HC	7.640
+4↓ −1	Spieler004	[AllyA]HC	7.564
+5–	Spieler005	[AllyA]HC	7.391
+6↑ +3	Spieler006	[AllyB]HP	7.039
+7↓ −1	Spieler007	[AllyA]HC	6.619
+8↓ −1	Spieler008	[AllyC]HC	6.618
+9↓ −1	Spieler009	[AllyD]HP	6.573
+10↑ +2	Spieler010	[TAG]	6.436
+11↓ −1	Spieler011	[AllyA]HC	6.301
+12↑ +1	Spieler012	[AllyA]HC	6.202
+13↓ −2	Spieler013	–	6.198
+14↑ +6	Spieler014	[TAG]	6.189
+15↑ +6	Spieler015	[TAG]HC	6.167
+16↓ −2	Spieler016	[AllyA]HP	5.973
+17↓ −1	Spieler017	[TAG]	5.950
+18↑ +5	Spieler018	[AllyC]HP	5.846
+19–	Spieler019	[AllyA]HC	5.775
+20↓ −5	Spieler020	[TAG]HC	5.733
+21↓ −3	Spieler021	[AllyD]HC	5.519
+22↓ −5	Spieler022	[AllyA]HC	5.510
+23↓ −1	Spieler023	[AllyA]HC	5.401
+24–	SpielerMDu	[TAG]HC	5.328
+25–	Spieler025	[TAG]HC	5.167
+26–	Spieler026	[AllyA]HC	5.145
+27–	Spieler027	[AllyA]HC	5.000
+28↑ +6	Spieler028	–	4.895
+29↑ +6	Spieler029	[TAG]	4.860
+30↓ −2	Spieler030	[AllyA]HC	4.811
+31↓ −2	Spieler031	[AllyE]HP	4.713
+32↑ +1	Spieler032	[AllyC]HC	4.700
+33↓ −2	Spieler033	[AllyA]HC	4.695
+34↓ −4	Spieler034	–	4.664
+35↓ −3	Spieler035	[TAG]HC	4.614
+36–	Spieler036	[AllyA]HC	4.449
+37–	Spieler037	[AllyA]HC	4.289
+38↑ +7	Spieler038	[AllyA]HC	4.184
+39↓ −1	Spieler039	[AllyA]HC	4.158
+40↑ +4	Spieler040	[AllyF]HC	4.142
+41–	Spieler041	[AllyA]HC	4.128
+42↓ −2	Spieler042	[AllyA]HC	4.102
+43↓ −4	Spieler043	[TAG]HC	4.100
+44↑ +10	Spieler044	[AllyC]HC	4.096
+45↑ +8	Spieler045	[AllyA]HC	4.063
+46↓ −4	Spieler046	–	4.054
+47↓ −4	Spieler047	[AllyG]HP	4.046
+48↓ −1	Spieler048	[AllyH]HC	3.964
+49↑ +1	Spieler049	[AllyA]HC	3.964
+50↓ −2	Spieler050	[AllyA]HC	3.942
+51↑ +1	Spieler051	[AllyI]HC	3.910

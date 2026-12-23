@@ -7,7 +7,7 @@
 </div>
 <div class="facts">
   <div class="fact"><small>Diplomatie</small>{% if dip %}<span class="badge dip-badge dip-{{ dip }}">{{ dip|dip_label }}</span>{% else %}neutral{% endif %}{% if ally.status_since %} <small class="muted">seit {{ ally.status_since|date:"d.m.Y" }}</small>{% endif %}</div>
-  <div class="fact"><small>Rang</small>{{ ally.rank|default:"–" }}</div>
+  <div class="fact"><small>Rang</small>{{ ally.rank|default:"–" }} {{ ally.rank_change|rank_change }}</div>
   <div class="fact"><small>Mitglieder</small>{{ ally.member_count|default:"–" }}</div>
   <div class="fact"><small>Punkte</small>{{ ally.points|de_number }}</div>
 </div>

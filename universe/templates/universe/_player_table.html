@@ -16,7 +16,7 @@
   <tbody>
   {% for player, dip, is_member in rows %}
     <tr class="dip-row dip-{{ dip|default:'neutral' }}">
-      <td class="num">{{ player.rank|default:"" }}</td>
+      <td class="num">{{ player.rank|default:"" }} {{ player.rank_change|rank_change }}</td>
       <td><a href="{{ player.get_absolute_url }}">{{ player.name }}</a>{% if is_member %} <span title="hat einen iudb-Zugang">👤</span>{% endif %}</td>
       <td>{% include "universe/_alliance.html" with a=player.alliance %}{% if player.alliance_rank %} <span class="badge rank-{{ player.alliance_rank }}">{{ player.alliance_rank|upper }}</span>{% endif %}</td>
       <td class="num">{{ player.points|de_number }}</td>

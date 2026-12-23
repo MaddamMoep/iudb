@@ -12,7 +12,7 @@
   <tbody>
   {% for a, dip in rows %}
     <tr class="dip-row dip-{{ dip|default:'neutral' }}">
-      <td class="num">{{ a.rank|default:"" }}</td>
+      <td class="num">{{ a.rank|default:"" }} {{ a.rank_change|rank_change }}</td>
       <td>{% include "universe/_alliance.html" with a=a dip=dip %}</td>
       <td>{{ a.name }}</td>
       <td>{% if dip %}<span class="badge dip-badge dip-{{ dip }}">{{ dip|dip_label }}</span>{% endif %}{% if a.status_note %} <small class="muted">{{ a.status_note }}</small>{% endif %}</td>

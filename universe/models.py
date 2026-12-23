@@ -49,6 +49,9 @@ class Alliance(models.Model):
     points = models.PositiveIntegerField("Punkte", null=True, blank=True)
     avg_points = models.PositiveIntegerField("Ø Punkte", null=True, blank=True)
     rank = models.PositiveIntegerField("Rang", null=True, blank=True)
+    rank_change = models.SmallIntegerField(
+        "Platzveränderung", null=True, blank=True, help_text="Plätze seit der vorigen Rangliste, positiv = aufgestiegen"
+    )
     ranking_updated_at = models.DateTimeField(null=True, blank=True)
     first_seen = models.DateTimeField(auto_now_add=True)
 
@@ -91,6 +94,9 @@ class Player(models.Model):
     points_building = models.PositiveIntegerField("Gebäudepunkte", null=True, blank=True)
     points_research = models.PositiveIntegerField("Forschungspunkte", null=True, blank=True)
     rank = models.PositiveIntegerField("Rang", null=True, blank=True)
+    rank_change = models.SmallIntegerField(
+        "Platzveränderung", null=True, blank=True, help_text="Plätze seit der vorigen Rangliste, positiv = aufgestiegen"
+    )
     ranking_updated_at = models.DateTimeField(null=True, blank=True)
     last_seen_at = models.DateTimeField("Zuletzt in der Galaxie gesehen", null=True, blank=True)
     first_seen = models.DateTimeField(auto_now_add=True)
@@ -129,6 +135,7 @@ class PlayerScore(models.Model):
     recorded_at = models.DateTimeField()
     points = models.PositiveIntegerField(null=True)
     rank = models.PositiveIntegerField(null=True)
+    rank_change = models.SmallIntegerField(null=True)  # places gained since the previous ranking
 
     class Meta:
         ordering = ["-recorded_at"]

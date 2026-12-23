@@ -397,8 +397,11 @@ responses only gained fields that iudb ignores so far:
   older scans give exactly the values of the text reports. Only `scanDurationSeconds` is not
   stored.
 - `/ranking/overview`: `rankChange` per player and alliance, `snapshotAt`,
-  `previousSnapshotAt`, `nextSnapshotAt`. Rank changes for the ranking statistics without
-  computing them from two snapshots.
+  `previousSnapshotAt`, `nextSnapshotAt`. Done 2026-12-23: the change is stored for players,
+  alliances and the score history and shown as ▲/▼ next to the rank; the ranking time
+  (`snapshotAt`) replaces the paste time. The text page shows the change too ("4↓ −1" in
+  the rank cell), which the text parser read wrongly as rank before; fixed in `highscore`
+  version 4.
 - `/messages/fleet-reports`: `outboundCargoReceipt` (delivered, discarded, remaining per
   resource, recipient) and `failureReason`. Could feed the transfer statistics and "Record
   failed scans".

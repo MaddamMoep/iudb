@@ -146,12 +146,20 @@ def test_ranking_json_parse():
     assert [r.data["category"] for r in players] == ["total", "building", "research"]
     total = players[0].data["players"]
     assert len(total) == 118
-    assert total[0] == {"rank": 1, "name": "Spieler001", "tag": "ALD", "alliance_rank": "hp", "points": 4644}
+    assert total[0] == {
+        "rank": 1,
+        "rank_change": None,  # responses before 2026-12-22 have no "rankChange"
+        "name": "Spieler001",
+        "tag": "ALD",
+        "alliance_rank": "hp",
+        "points": 4644,
+    }
     assert [p["name"] for p in total if p.get("is_self")] == ["Spieler021"]
     alliances = [r for r in result.records if r.kind == "alliance_ranking"]
     assert len(alliances) == 1
     assert alliances[0].data["alliances"][0] == {
         "rank": 1,
+        "rank_change": None,
         "tag": "ALA",
         "name": "Allianz A",
         "members": 45,

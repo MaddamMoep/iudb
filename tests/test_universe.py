@@ -221,7 +221,14 @@ def test_highscore_parsers():
     data = result.records[0].data
     assert data["category"] == "total" and data["complete"] and len(data["players"]) == 118
     first, second = data["players"][:2]
-    assert first == {"rank": 1, "name": "Spieler001", "tag": "ALC", "alliance_rank": "hp", "points": 4456}
+    assert first == {
+        "rank": 1,
+        "rank_change": None,
+        "name": "Spieler001",
+        "tag": "ALC",
+        "alliance_rank": "hp",
+        "points": 4456,
+    }
     assert second["name"] == "SpielerA" and second["tag"] == "TAG"
     lone = next(p for p in data["players"] if p["name"] == "Spieler005")
     assert lone["tag"] == "" and lone["points"] == 2096
@@ -241,7 +248,14 @@ def test_highscore_from_bookmarklet_inner_text():
     data = result.records[0].data
     assert data["category"] == "total" and data["column"] == "Gesamtpunkte"
     assert data["complete"] and len(data["players"]) == 148
-    assert data["players"][1] == {"rank": 2, "name": "Cryon", "tag": "IU", "alliance_rank": "hp", "points": 8431}
+    assert data["players"][1] == {
+        "rank": 2,
+        "rank_change": None,  # copies before 2026-12-22 show no change
+        "name": "Cryon",
+        "tag": "IU",
+        "alliance_rank": "hp",
+        "points": 8431,
+    }
     own = next(p for p in data["players"] if p.get("is_self"))
     assert (own["rank"], own["name"], own["tag"], own["alliance_rank"]) == (24, "SpielerM", "TAG", "hc")
     assert not result.warnings and not result.records[0].warnings
@@ -261,6 +275,7 @@ def test_highscore_ambiguous_self_marker_keeps_names():
     assert len(alliances) == 15
     assert alliances[1] == {
         "rank": 2,
+        "rank_change": None,
         "tag": "TAG",
         "name": "Testallianz",
         "members": 14,
