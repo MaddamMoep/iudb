@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 from accounts.models import AuditEvent
 from accounts.permissions import admin_required, economy_required, submit_required
 from core.models import SiteSettings
-from economy.models import TreasuryTransaction
+from economy.models import TreasuryTransaction, payee_name
 from ingest.parsers.util import parse_coords
 from techtree.models import Resource, TechItem
 
@@ -578,11 +578,12 @@ def _treasury_flows(since):
     bookings = TreasuryTransaction.objects.exclude(member_name="").exclude(amount=0)
     if since is not None:
         bookings = bookings.filter(booked_at__gte=since)
-    rows = list(
-        bookings.values("member_name")
-        .annotate(paid=Sum("amount", filter=Q(amount__gt=0)), got=Sum("amount", filter=Q(amount__lt=0)))
-        .order_by()
-    )
+    # A payout "SpielerB → SpielerA" belongs to SpielerA: SpielerB only confirmed it.
+    sums: dict[str, dict] = {}
+    for member_name, amount in bookings.values_list("member_name", "amount"):
+        row = sums.setdefault(payee_name(member_name), {"member_name": payee_name(member_name), "paid": 0, "got": 0})
+        row["paid" if amount > 0 else "got"] += amount
+    rows = [row for row in sums.values() if row["member_name"]]
     if not rows:
         return []
     credits = Resource.for_name("Credits")

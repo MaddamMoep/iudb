@@ -174,7 +174,7 @@ class ApiTreasuryParser(Parser):
 
     key = "api_treasury"
     label = "Allianzkasse (JSON aus der Spiel-API, inoffiziell)"
-    version = 1
+    version = 2  # 2: payouts as "actor → recipient", like the page
 
     @staticmethod
     def _part(data: dict | None) -> str | None:
@@ -234,10 +234,12 @@ class ApiTreasuryParser(Parser):
         transactions = []
         for entry in _dicts(entries):
             kind = _label(entry.get("transaction_type"), TRANSACTION_KINDS, "Buchungsart", warnings)
+            actor, recipient = str(entry.get("actor") or ""), str(entry.get("recipient") or "")
             transactions.append(
                 {
                     "kind": kind,
-                    "member": str(entry.get("actor") or ""),
+                    # like the page: a payout shows "who paid out → who got it" ("SpielerB → SpielerA")
+                    "member": f"{actor} → {recipient}" if recipient else actor,
                     "at": _minute(entry.get("created_at")),
                     "amount": _money(entry.get("amount")),
                     "balance": _money(entry.get("balance_after")),

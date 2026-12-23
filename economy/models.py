@@ -187,8 +187,20 @@ class TreasurySnapshot(models.Model):
         }
 
 
+def payee_name(member_name: str) -> str:
+    """The member a treasury booking belongs to.
+
+    A payout shows who paid it out and who got it: "SpielerB → SpielerA" belongs to SpielerA. Deposits and
+    the alliance tax show only the member."""
+    return member_name.rsplit("→", 1)[-1].strip()
+
+
 class TreasuryTransaction(models.Model):
-    """One entry of the treasury's transaction history. Stored once, however often it is pasted."""
+    """One entry of the treasury's transaction history. Stored once, however often it is pasted.
+
+    ``member_name`` is kept as the game shows it (with "A → B" for payouts, which also keeps the
+    key stable); ``member`` is the member the booking belongs to (``payee_name``).
+    """
 
     key = models.CharField(max_length=40, unique=True, editable=False)
     kind = models.CharField("Art", max_length=50)

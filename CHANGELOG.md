@@ -16,6 +16,10 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 - **Solar systems:** a copy that starts below the heading "Sonnensystem 2-86" (at "Zentralstern"
   or only at "System 2-86") was not recognised. It is now read from the "System" line; without
   the central object in the copy, the stored one stays (parser version 5).
+- **Transfer rankings:** a payout of the alliance treasury ("SpielerB → SpielerA") counted for
+  a name "SpielerB → SpielerA" instead of the member who got the credits. It now belongs to the
+  receiver (SpielerA); the one who paid it out only confirmed it. The treasury list still shows
+  both names. Payouts from the game API are named the same way (`api_treasury` version 2).
 - **Ships:** a copy of only the opened ship panel in the shipyard (without "Zurück zur
   Schiffsübersicht") was not recognised. It is now read like the whole page (parser version 3).
 
