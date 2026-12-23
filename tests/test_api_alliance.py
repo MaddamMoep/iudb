@@ -1,5 +1,6 @@
 """Game API responses about the alliance and the ruler (2026-12-22)."""
 
+import json
 from decimal import Decimal
 
 import pytest
@@ -159,6 +160,18 @@ def test_treasury_unknown_kind_is_kept_with_a_warning():
     (record,) = ApiTreasuryParser().parse(text).records
     assert record.data["transactions"][2]["kind"] == "withdrawal"
     assert record.warnings == ["Unbekannte Buchungsart „withdrawal“; der Wert wird so übernommen."]
+
+
+def test_treasury_payout_names_actor_and_recipient_like_the_page():
+    data = json.loads(fixture_text(HISTORY))
+    data["transactions"][0].update(
+        transaction_type="withdrawal", amount="-2.000000", actor="SpielerB", recipient="SpielerA"
+    )
+    (record,) = ApiTreasuryParser().parse(json.dumps(data)).records
+    assert record.data["transactions"][0]["member"] == "SpielerB → SpielerA"
+    original = json.loads(fixture_text(HISTORY))["transactions"][1]
+    assert original["recipient"] is None  # deposits name only the member
+    assert record.data["transactions"][1]["member"] == original["actor"]
 
 
 def test_treasury_entry_from_text_and_json_is_stored_once(member):

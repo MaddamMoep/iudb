@@ -9,7 +9,7 @@ from ingest.handlers import Outcome, handles
 from ingest.parsers.util import parse_coords
 from techtree.models import Resource
 
-from .models import CREDIT_DETAILS, PlanetStatus, TreasurySnapshot, TreasuryTransaction
+from .models import CREDIT_DETAILS, PlanetStatus, TreasurySnapshot, TreasuryTransaction, payee_name
 
 
 def _resources(data: dict) -> dict:
@@ -211,7 +211,7 @@ def save_alliance_treasury(record, paste):
     for entry in reversed(data.get("transactions", [])):
         if entry.get("at") is None or entry.get("amount") is None:
             continue
-        member = users.get(entry["member"].lower())
+        member = users.get(payee_name(entry["member"]).lower())  # a payout "A → B" belongs to B
         transaction, made = TreasuryTransaction.objects.get_or_create(
             key=_transaction_key(entry),
             defaults={
@@ -225,7 +225,7 @@ def save_alliance_treasury(record, paste):
             },
         )
         new += made
-        if not made and member is not None and transaction.member_id is None:
+        if not made and member is not None and transaction.member_id != member.pk:
             transaction.member = member
             transaction.save(update_fields=["member"])
 

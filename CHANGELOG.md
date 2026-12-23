@@ -10,6 +10,10 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ### Fixed
 
+- **Transfer rankings:** a payout of the alliance treasury ("SpielerB → SpielerA") counted for
+  a name "SpielerB → SpielerA" instead of the member who got the credits. It now belongs to the
+  receiver (SpielerA); the one who paid it out only confirmed it. The treasury list still shows
+  both names. Payouts from the game API are named the same way (`api_treasury` version 2).
 - **Ships:** a copy of only the opened ship panel in the shipyard (without "Zurück zur
   Schiffsübersicht") was not recognised. It is now read like the whole page (parser version 3).
 

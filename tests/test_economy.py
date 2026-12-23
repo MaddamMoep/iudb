@@ -930,6 +930,32 @@ def _booking(kind, member, amount, days_ago=1):
     )
 
 
+def test_payout_belongs_to_its_receiver_in_the_rankings(member_client):
+    """A payout "SpielerB → SpielerA": SpielerB only confirmed it, SpielerA got the credits."""
+    site = SiteSettings.load()
+    site.transfer_weights = "Credits = 0.5"
+    site.save()
+    _booking("Auszahlung", "SpielerB → SpielerA", -2)
+    _booking("Auszahlung", "SpielerB → SpielerB", -600)
+    context = member_client.get(reverse("transfer_list")).context
+    receivers = {row[0]: row[2] for row in context["receivers"]}
+    assert receivers == {"SpielerA": 1, "SpielerB": 300}
+    names = {row[0] for key in ("senders", "receivers", "balances") for row in context[key]}
+    assert not any("→" in name for name in names)
+
+
+def test_payouts_from_the_treasury_page_link_the_receiver(make_user):
+    """Real copy (anonymized): four payouts, three to the one who paid them out, one to SpielerA."""
+    payer, receiver = make_user("SpielerB"), make_user("SpielerA")
+    submit(fixture_text("alliance_treasury_payouts_2026-12-18.txt"), payer)
+    payouts = TreasuryTransaction.objects.filter(kind="Auszahlung")
+    assert (
+        sorted(payouts.values_list("member_name", flat=True)) == ["SpielerB → SpielerA"] + ["SpielerB → SpielerB"] * 3
+    )
+    assert payouts.get(member_name="SpielerB → SpielerA").member == receiver
+    assert set(payouts.exclude(member_name="SpielerB → SpielerA").values_list("member", flat=True)) == {payer.pk}
+
+
 def test_treasury_bookings_count_as_credits_in_the_rankings(member_client):
     site = SiteSettings.load()
     site.transfer_weights = "Credits = 0.5"
