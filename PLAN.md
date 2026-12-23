@@ -391,8 +391,11 @@ responses only gained fields that iudb ignores so far:
   for the economy overview.
 - `/galaxy/system`: `geology_scan_findings` now hold `properties` (iron, chemical and ice
   density, gravity, moon, natural spring, `features` such as "Asteroidengürtel"), plus
-  `habitability` and `scanDurationSeconds`. Check that `api_json.py` reads the new structure
-  as fully as the text report.
+  `habitability` and `scanDurationSeconds`. Checked 2026-12-23: nothing to do. `api_json.py`
+  already read this structure; the earlier capture only had no scanned position. System 2-105
+  after the update (four scans, one from after the update, two with "Planetarer Ring") and 50
+  older scans give exactly the values of the text reports. Only `scanDurationSeconds` is not
+  stored.
 - `/ranking/overview`: `rankChange` per player and alliance, `snapshotAt`,
   `previousSnapshotAt`, `nextSnapshotAt`. Rank changes for the ranking statistics without
   computing them from two snapshots.
