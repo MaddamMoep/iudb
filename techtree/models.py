@@ -198,13 +198,15 @@ class Cost(models.Model):
 
 
 class Requirement(models.Model):
-    """``item`` requires ``requires``. ``origin`` is the page that stated it: when that page
-    is pasted again, exactly its statements are replaced."""
+    """``item`` requires ``requires`` (or one of its ``alternatives``). ``origin`` is the page
+    that stated it: when that page is pasted again, exactly its statements are replaced."""
 
     item = models.ForeignKey(TechItem, on_delete=models.CASCADE, related_name="requirements")
     requires = models.ForeignKey(TechItem, on_delete=models.CASCADE, related_name="unlocks")
     min_level = models.PositiveSmallIntegerField(null=True, blank=True)
     origin = models.ForeignKey(TechItem, on_delete=models.CASCADE, related_name="+")
+    # items that fulfil the requirement instead of ``requires`` (game API "gebaeude_alternativen")
+    alternatives = models.ManyToManyField(TechItem, blank=True, related_name="+", verbose_name="oder stattdessen")
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["item", "requires", "origin"], name="requirement_unique")]

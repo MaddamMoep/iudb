@@ -51,7 +51,7 @@
   <section>
     <h4>Benötigt{% if requirements %} <small class="muted">{% if missing_count %}{{ missing_count }} fehlen dir{% else %}alles vorhanden{% endif %}</small>{% endif %}</h4>
     <ul class="chips">
-      {% for r in requirements %}<li><a href="{{ r.requires.get_absolute_url }}" class="chip kind-{{ r.requires.kind }} {% if r.requires_id in owned %}owned{% else %}missing{% endif %}{% if r.requires.is_placeholder %} placeholder{% endif %}">{{ r.requires.name }}{% if r.min_level %} <small>Stufe {{ r.min_level }}</small>{% endif %}</a></li>
+      {% for r in requirements %}<li><a href="{{ r.requires.get_absolute_url }}" class="chip kind-{{ r.requires.kind }} {% if r.requires_id in owned %}owned{% else %}missing{% endif %}{% if r.requires.is_placeholder %} placeholder{% endif %}">{{ r.requires.name }}{% if r.min_level %} <small>Stufe {{ r.min_level }}</small>{% endif %}</a>{% for alt in r.alternative_list %} <small class="muted">oder</small> <a href="{{ alt.get_absolute_url }}" class="chip kind-{{ alt.kind }} {% if alt.pk in owned %}owned{% else %}missing{% endif %}{% if alt.is_placeholder %} placeholder{% endif %}">{{ alt.name }}</a>{% endfor %}</li>
       {% empty %}<li class="muted">nichts bekannt</li>{% endfor %}
     </ul>
     {% if ancestor_count > requirements|length %}<p class="muted"><small>insgesamt {{ ancestor_count }} Voraussetzungen (auch indirekt)</small></p>{% endif %}

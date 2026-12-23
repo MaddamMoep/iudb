@@ -405,10 +405,13 @@ responses only gained fields that iudb ignores so far:
 - `/fleet`: `carrierCapabilities` per ship (`compatibleShips`, `pools`, `singleUse`,
   `geologicalScan`). Hints that ships may survey planets later.
 - `/fleet/flights`: `recallCommunication` (whether a recall is allowed, and why not).
-- `/buildings`: `voraussetzungen.gebaeude_alternativen` (one of several buildings is enough,
-  e.g. small iron mine or small steel works). `api_json.py` ignores the key today, so such a
-  requirement is missing from the tech tree, not wrongly required. To show it, the tech tree
-  and the path planner need "one of" requirements (shipyard alternatives are handled alike).
+- `/buildings`: `voraussetzungen.gebaeude_alternativen` (a required building another one can
+  stand in for, e.g. "grosses Stahlwerk" for "kleines Stahlwerk"; four buildings so far). Done
+  2026-12-23: stored as `Requirement.alternatives`, shown as "oder" on the tech item page; the
+  path planner and "baubar" count a requirement as met when a stand-in is owned
+  (`api_buildings` version 4). The game also lists a stand-in under `ermoeglicht`, which made
+  it a second hard requirement (the small research lab needed both steel works); such unlocks
+  are dropped now.
 
 **Features from the old iwdb.** The topics below come from a comparison with the old iwdb (local archive r281 and the newer
 GitHub version Olias/iwdb, 2012) on 2026-12-11. Marks: *(GitHub)* only in the GitHub version,

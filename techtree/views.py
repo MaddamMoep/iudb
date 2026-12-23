@@ -128,10 +128,20 @@ def tech_list(request):
 
 def tech_detail(request, slug):
     item = get_object_or_404(TechItem, slug=slug)
-    requirements = Requirement.objects.filter(item=item).select_related("requires").order_by("requires__name")
+    requirements = (
+        Requirement.objects.filter(item=item)
+        .select_related("requires")
+        .prefetch_related("alternatives")
+        .order_by("requires__name")
+    )
     unlocks = Requirement.objects.filter(requires=item).select_related("item").order_by("item__name")
     # the same edge may be reported by two pages -> show it once
+    alternatives = {}  # requires_id -> alternatives named by any page
+    for r in requirements:
+        alternatives.setdefault(r.requires_id, {}).update((a.pk, a) for a in r.alternatives.all())
     requirements = list({r.requires_id: r for r in requirements}.values())
+    for r in requirements:
+        r.alternative_list = sorted(alternatives[r.requires_id].values(), key=lambda a: a.name)
     unlocks = list({r.item_id: r for r in unlocks}.values())
     owned = owned_ids(request.user)
     buildable = buildable_ids(owned)
@@ -151,7 +161,9 @@ def tech_detail(request, slug):
             "is_buildable": item.pk in buildable,
             "owned": owned,
             "buildable": buildable,
-            "missing_count": sum(r.requires_id not in owned for r in requirements),
+            "missing_count": sum(
+                r.requires_id not in owned and not any(a.pk in owned for a in r.alternative_list) for r in requirements
+            ),
             "shipyards": shipyard_items(item),
         },
     )

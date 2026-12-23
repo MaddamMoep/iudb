@@ -18,6 +18,21 @@ def _edges():
     return requires
 
 
+def _alternatives() -> dict[tuple[int, int], set[int]]:
+    """(item_id, requires_id) -> items that fulfil that requirement instead, merged across origins."""
+    alternatives: dict[tuple[int, int], set[int]] = defaultdict(set)
+    rows = Requirement.alternatives.through.objects.values_list(
+        "requirement__item_id", "requirement__requires_id", "techitem_id"
+    )
+    for item_id, required_id, alternative_id in rows:
+        alternatives[(item_id, required_id)].add(alternative_id)
+    return alternatives
+
+
+def _fulfilled(item_id: int, required_id: int, owned_ids: set[int], alternatives) -> bool:
+    return required_id in owned_ids or bool(alternatives.get((item_id, required_id), set()) & owned_ids)
+
+
 def buildable_ids(owned_ids: set[int]) -> set[int]:
     """Buildings, ships and defenses whose known requirements are all owned, but which are not owned.
 
@@ -25,27 +40,31 @@ def buildable_ids(owned_ids: set[int]) -> set[int]:
     Research is left out ("baubar" is about building). Items without any known requirement
     and placeholders are left out because their requirements are unknown. ``min_level`` is
     ignored: owned marks carry no level. Not cascading: a buildable item does not count as owned.
+    A requirement counts as owned when one of its alternatives is.
     """
     requires = _edges()
+    alternatives = _alternatives()
     candidates = (
         TechItem.objects.filter(pk__in=list(requires), is_placeholder=False)
         .exclude(kind=TechItem.Kind.RESEARCH)
         .exclude(pk__in=owned_ids)
         .values_list("pk", flat=True)
     )
-    return {pk for pk in candidates if all(r in owned_ids for r in requires[pk] if r != pk)}
+    return {pk for pk in candidates if all(_fulfilled(pk, r, owned_ids, alternatives) for r in requires[pk] if r != pk)}
 
 
 def ancestors(item: TechItem, skip: set[int] | None = None) -> set[int]:
-    """All (also indirect) requirements. ``skip``: items already owned; do not search past them."""
+    """All (also indirect) requirements. ``skip``: items already owned; do not search past them,
+    nor past a requirement one of whose alternatives is owned."""
     requires = _edges()
+    alternatives = _alternatives() if skip else {}
     skip = skip or set()
     seen: set[int] = set()
     queue = deque([item.pk])
     while queue:
         current = queue.popleft()
         for required_id in requires.get(current, {}):
-            if required_id in seen or required_id in skip:
+            if required_id in seen or _fulfilled(current, required_id, skip, alternatives):
                 continue
             seen.add(required_id)
             queue.append(required_id)

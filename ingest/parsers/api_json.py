@@ -463,7 +463,14 @@ def _building_record(entry: dict, building_names: dict[str, str]) -> ParsedRecor
     research_ids = _ids(entry.get("researchRequirements")) or _ids(requires_groups.get("forschungen"))
     building_ids = _ids(entry.get("buildingRequirements")) or _ids(requires_groups.get("gebaeude"))
     requires = [_ref(rid, "research", {}) for rid in research_ids]
-    requires += [_ref(bid, "building", building_names) for bid in building_ids]
+    # "gebaeude_alternativen" (since 2026-12-22): a required building another one can stand in
+    # for, e.g. {"kleines_stahlwerk": ["grosses_stahlwerk"]}
+    alternatives = requires_groups.get("gebaeude_alternativen")
+    alternatives = alternatives if isinstance(alternatives, dict) else {}
+    for bid in building_ids:
+        ref = _ref(bid, "building", building_names)
+        ref["alternatives"] = [_ref(alt, "building", building_names) for alt in _ids(alternatives.get(bid))]
+        requires.append(ref)
 
     data = {
         "kind": "building",
@@ -488,11 +495,34 @@ def _building_record(entry: dict, building_names: dict[str, str]) -> ParsedRecor
     return ParsedRecord(kind="tech_item", label=f"Gebäude {name}", data=data)
 
 
+def _drop_stand_in_unlocks(records: list[ParsedRecord]) -> None:
+    """Drop unlocks that only stand in for a requirement.
+
+    The game lists a building that can replace a required one ("gebaeude_alternativen") under
+    "ermoeglicht" as well, e.g. "grosses Stahlwerk" enables "kleines Forschungslabor". As an
+    unlock it would become a requirement of its own, so the lab would need both steel works.
+    """
+    stand_ins: dict[str, set[str]] = {}  # building -> buildings that only replace a requirement
+    for record in records:
+        requires = record.data["requires"]
+        hard = {r["game_id"] for r in requires}
+        stand_ins[record.data["game_id"]] = {a["game_id"] for r in requires for a in r.get("alternatives", [])} - hard
+    for record in records:
+        own = record.data["game_id"]
+        record.data["enables"] = [
+            e
+            for e in record.data["enables"]
+            if not (e["kind"] == "building" and own in stand_ins.get(e["game_id"], set()))
+        ]
+
+
 @register
 class ApiBuildingsParser(Parser):
     key = "api_buildings"
     label = "Gebäude (JSON aus der Spiel-API, inoffiziell)"
-    version = 3  # 2: owned_count from globalCount; 3: neutral base costs, personal cost factors
+    # 2: owned_count from globalCount; 3: neutral base costs, personal cost factors;
+    # 4: alternatives of required buildings
+    version = 4
 
     def recognize(self, text: str) -> float:
         data = load(text)
@@ -516,6 +546,7 @@ class ApiBuildingsParser(Parser):
             unknown.update(
                 r["game_id"] for r in record.data["requires"] if r["kind"] == "building" and r["game_id"] not in names
             )
+        _drop_stand_in_unlocks(result.records)
         if unknown:
             result.warnings.append(
                 f"{len(unknown)} Gebäude-IDs werden verwendet, stehen aber nicht im Katalog: "

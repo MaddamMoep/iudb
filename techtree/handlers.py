@@ -71,6 +71,7 @@ def _delete_orphan_placeholders(ids: set[int]) -> None:
         if (
             Requirement.objects.filter(item=candidate).exists()
             or Requirement.objects.filter(requires=candidate).exists()
+            or Requirement.objects.filter(alternatives=candidate).exists()
             or OwnedTech.objects.filter(item=candidate).exists()
             or candidate.costs.exists()
         ):
@@ -81,24 +82,44 @@ def _delete_orphan_placeholders(ids: set[int]) -> None:
 def _replace_statements(item: TechItem, data: dict) -> None:
     """Replace this page's statements (requirements and unlocks).
 
-    The building list contains no requirements: then the known ones are kept.
+    The building list contains no requirements: then the known ones are kept. Only the game API
+    names alternatives (an entry with an "alternatives" list); a page without them keeps those
+    known for the same requirement, so text and API do not undo each other.
     """
     dropped: set[int] = set()
+    known_alternatives: dict[int, list[int]] = {}  # requires_id -> alternative ids
     if data.get("requires_known", True):
-        statements = Requirement.objects.filter(origin=item)
-        for item_id, requires_id in statements.values_list("item_id", "requires_id"):
-            dropped.update((item_id, requires_id))
+        statements = Requirement.objects.filter(origin=item).prefetch_related("alternatives")
+        for statement in statements:
+            dropped.update((statement.item_id, statement.requires_id))
+            alternatives = [alternative.pk for alternative in statement.alternatives.all()]
+            dropped.update(alternatives)
+            if statement.item_id == item.pk:
+                known_alternatives[statement.requires_id] = alternatives
         statements.delete()
     for entry in data.get("requires", []):
         required = TechItem.get_or_placeholder(entry["name"], entry.get("kind"), entry.get("game_id", ""))
-        if required.pk != item.pk:
-            Requirement.objects.get_or_create(
-                item=item, requires=required, origin=item, defaults={"min_level": entry.get("level")}
-            )
+        if required.pk == item.pk:
+            continue
+        statement, _ = Requirement.objects.get_or_create(
+            item=item, requires=required, origin=item, defaults={"min_level": entry.get("level")}
+        )
+        if "alternatives" in entry:
+            alternatives = [
+                TechItem.get_or_placeholder(alt["name"], alt.get("kind"), alt.get("game_id", "")).pk
+                for alt in entry["alternatives"]
+            ]
+        else:
+            alternatives = known_alternatives.get(required.pk, [])
+        statement.alternatives.set([pk for pk in alternatives if pk not in (item.pk, required.pk)])
     for entry in data.get("enables", []):
         enabled = TechItem.get_or_placeholder(entry["name"], entry.get("kind"), entry.get("game_id", ""))
-        if enabled.pk != item.pk:
-            Requirement.objects.get_or_create(item=enabled, requires=item, origin=item)
+        if enabled.pk == item.pk:
+            continue
+        # a page lists what this item only stands in for as an unlock too: not a requirement
+        if Requirement.objects.filter(item=enabled, alternatives=item).exists():
+            continue
+        Requirement.objects.get_or_create(item=enabled, requires=item, origin=item)
     _delete_orphan_placeholders(dropped - {item.pk})
 
 
@@ -111,7 +132,8 @@ def _snapshot(item: TechItem) -> dict:
         "costs": {c.resource.name: c.amount for c in item.costs.select_related("resource")},
         "requires": sorted(
             f"{r.requires.name}{f' ({r.min_level})' if r.min_level else ''}"
-            for r in item.requirements.filter(origin=item).select_related("requires")
+            + "".join(f" oder {name}" for name in sorted(a.name for a in r.alternatives.all()))
+            for r in item.requirements.filter(origin=item).select_related("requires").prefetch_related("alternatives")
         ),
         "enables": sorted(r.item.name for r in Requirement.objects.filter(origin=item, requires=item)),
         # scalar values only; the level table would clutter the history
@@ -125,13 +147,20 @@ def _snapshot(item: TechItem) -> dict:
 
 def _merge_placeholder(source: TechItem, target: TechItem) -> None:
     """Move everything that refers to the placeholder ``source`` to ``target`` and delete it."""
+    for statement in Requirement.objects.filter(alternatives=source):
+        statement.alternatives.remove(source)
+        if target.pk not in (statement.item_id, statement.requires_id):
+            statement.alternatives.add(target)
     for statement in Requirement.objects.filter(Q(item=source) | Q(requires=source) | Q(origin=source)):
         ends = {
             name: target if getattr(statement, f"{name}_id") == source.pk else getattr(statement, name)
             for name in ("item", "requires", "origin")
         }
         if ends["item"].pk != ends["requires"].pk:
-            Requirement.objects.get_or_create(**ends, defaults={"min_level": statement.min_level})
+            moved, _ = Requirement.objects.get_or_create(**ends, defaults={"min_level": statement.min_level})
+            moved.alternatives.add(
+                *[a for a in statement.alternatives.all() if a.pk not in (moved.item_id, moved.requires_id)]
+            )
         statement.delete()
     for mark in OwnedTech.objects.filter(item=source):
         OwnedTech.objects.get_or_create(user=mark.user, item=target)
