@@ -21,6 +21,7 @@ id; the handlers look up the German name in the tech tree.
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -438,6 +439,21 @@ def _survey_record(entry: dict) -> tuple[ParsedRecord | None, str]:
     return record, ""
 
 
+def _failure(entry: dict) -> str:
+    """A warning for a report whose ``failureReason`` is set (since 2026-12-22), else "".
+
+    So far it was null in every report; the warning shows the value, so the format of a failed
+    mission becomes known (see "Record failed scans" in PLAN.md)."""
+    report = entry.get("report") if isinstance(entry.get("report"), dict) else {}
+    reason = report.get("failureReason")
+    if reason in (None, "", {}, []):
+        return ""
+    if not isinstance(reason, str):
+        reason = json.dumps(reason, ensure_ascii=False, sort_keys=True)
+    mission = MISSIONS.get(entry.get("mission"), str(entry.get("mission") or "?"))
+    return f"Bericht {entry.get('id')} ({mission}) meldet einen Fehler: {reason}"[:500]
+
+
 @register
 class ApiFleetReportsParser(Parser):
     """A page of fleet reports (``/messages/fleet-reports?page=…``): transports, ship transfers
@@ -445,7 +461,7 @@ class ApiFleetReportsParser(Parser):
 
     key = "api_fleet_reports"
     label = "Flottenberichte (JSON aus der Spiel-API, inoffiziell)"
-    version = 2
+    version = 3  # 3: warning for a report with a "failureReason"
 
     def recognize(self, text: str) -> float:
         data = load(text)
@@ -460,6 +476,9 @@ class ApiFleetReportsParser(Parser):
         result = ParseResult(warnings=[UNOFFICIAL])
         data = load(text) or {}
         for entry in _dicts(data.get("reports")):
+            failure = _failure(entry)
+            if failure:
+                result.warnings.append(failure)
             if entry.get("mission") == "geological_scan":
                 record, warning = _survey_record(entry)
             elif entry.get("mission") in ("transport", "transfer"):

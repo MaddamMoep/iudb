@@ -203,6 +203,23 @@ def test_flights_replace_all_flights(member, ships):
     assert Flight.objects.filter(user=member).count() == 3
 
 
+def test_fleet_report_with_failure_reason_warns():
+    # "failureReason" was null in every real report so far (transfers, colonization)
+    data = json.loads(fixture_text(REPORTS))
+    assert all(e["report"].get("failureReason") is None for e in data["reports"])
+    transfer = next(e for e in data["reports"] if e["id"] == "mission:2516")
+    transfer["report"]["failureReason"] = {"code": "target_not_owned"}
+    colony = next(e for e in data["reports"] if e["mission"] == "colonize")
+    colony["report"]["failureReason"] = "planet_occupied"
+    result = ApiFleetReportsParser().parse(json.dumps(data))
+    assert result.warnings[1:] == [
+        'Bericht mission:2516 (Schiffsübergabe) meldet einen Fehler: {"code": "target_not_owned"}',
+        "Bericht mission:2093 (Kolonisierung) meldet einen Fehler: planet_occupied",
+    ]
+    # the records stay as they were
+    assert len(result.records) == len(ApiFleetReportsParser().parse(fixture_text(REPORTS)).records)
+
+
 def test_fleet_reports():
     result = ApiFleetReportsParser().parse(fixture_text(REPORTS))
     assert result.warnings[1:] == []

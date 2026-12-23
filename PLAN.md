@@ -406,8 +406,13 @@ responses only gained fields that iudb ignores so far:
   the rank cell), which the text parser read wrongly as rank before; fixed in `highscore`
   version 4.
 - `/messages/fleet-reports`: `outboundCargoReceipt` (delivered, discarded, remaining per
-  resource, recipient) and `failureReason`. Could feed the transfer statistics and "Record
-  failed scans".
+  resource, recipient) and `failureReason`. Checked 2026-12-23: not new. Only ship transfer
+  reports carry the receipt, and `api_player.py` has read it as the transfer's cargo since
+  0f2fc69 (e.g. the transfer of 2026-12-22: 153 ice, 153 water, 567 energy, 963 energy
+  discarded). The comparison only showed it because the morning capture had no transfer.
+  `failureReason` was null in all 11 reports that have it (9 transfers, 2 colonizations);
+  since 2026-12-23 a report where it is set adds a warning with its value
+  (`api_fleet_reports` version 3), so the format of a failed mission becomes known.
 - `/fleet`: `carrierCapabilities` per ship (`compatibleShips`, `pools`, `singleUse`,
   `geologicalScan`). Hints that ships may survey planets later.
 - `/fleet/flights`: `recallCommunication` (whether a recall is allowed, and why not).
