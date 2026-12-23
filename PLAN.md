@@ -117,8 +117,10 @@ Done (2026-12-23), from the game's geology help (`/game-help/geology`), see docs
 
 Still open:
 
-- Are 250 / 150 points the right tier thresholds? Check with `rating_stats` once there are
-  enough real scans (the test data ranges from 167 to 292).
+- Done 2026-12-23: tier thresholds 325 / 225 instead of 250 / 150, set in production and as new
+  defaults. `rating_stats` on 368 production scans (median 277, 25 % at 224, 75 % at 320) gave
+  63 % "sehr gut" with the old values; now 22 % / 52 % / 25 %. Check again when the game or
+  the rating changes.
 - Does one score fit all uses, or are separate ratings needed (settlement vs. resources)?
 
 Reference: rating of the old iwdb (`rating()` in `includes/function.php`, identical in the

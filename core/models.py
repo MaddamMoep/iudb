@@ -65,10 +65,10 @@ class SiteSettings(models.Model):
 
     rating_very_good_points = models.PositiveSmallIntegerField(
         "Bewertung „sehr gut“ ab Punkten",
-        default=250,
+        default=325,
         help_text="Verteilung der Punkte prüfen: manage.py rating_stats",
     )
-    rating_medium_points = models.PositiveSmallIntegerField("Bewertung „mittel“ ab Punkten", default=150)
+    rating_medium_points = models.PositiveSmallIntegerField("Bewertung „mittel“ ab Punkten", default=225)
     rating_moon_points = models.SmallIntegerField(
         "Punkte für einen Mond", default=25, help_text="Fließt in die Punktzahl der Geoscans ein."
     )

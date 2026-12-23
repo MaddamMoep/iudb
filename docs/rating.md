@@ -86,8 +86,8 @@ defaults only if they were still the old defaults (`Gold = 30`, `Natürliche Que
 | Tier | Rule |
 |---|---|
 | Eisquelle | planet type starts with "Eis" and the life conditions are empty or 0, whatever the score |
-| sehr gut | score ≥ "Bewertung „sehr gut“ ab Punkten" (default 250) |
-| mittel | score ≥ "Bewertung „mittel“ ab Punkten" (default 150) |
+| sehr gut | score ≥ "Bewertung „sehr gut“ ab Punkten" (default 325) |
+| mittel | score ≥ "Bewertung „mittel“ ab Punkten" (default 225) |
 | schwach | below that |
 | – | no scan, or a scan without measurements |
 
@@ -95,6 +95,10 @@ The "Bewertung" filter uses the same rules ("mittel+" includes "sehr gut"). Life
 still have their own column and filter ("Lebensbed. ab %").
 
 ## Choosing the thresholds
+
+The defaults 325 / 225 come from the production data of 2026-12-23 (368 scans, median 277): they
+make about a quarter "sehr gut", half "mittel" and a quarter "schwach". The first defaults
+(250 / 150) made 63 % "sehr gut" once there were enough real scans.
 
 `rating_stats` shows how the scores of the stored scans are distributed (minimum, median,
 percentiles, a histogram) and how many scans each tier gets with the current thresholds:

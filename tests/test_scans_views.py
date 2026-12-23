@@ -26,10 +26,10 @@ def scans(member):
 
 def test_rating_tiers_follow_score(scans):
     site = SiteSettings.load()
-    assert (site.rating_very_good_points, site.rating_medium_points) == (250, 150)
+    assert (site.rating_very_good_points, site.rating_medium_points) == (325, 225)
     ratings = {p.coords: rate(p.latest_geoscan, site)[0] for p in Planet.objects.all()}
     # scores: 2:99:7 258.5, 2:100:3 262.5, 2:99:1 210.5; 2:101:4 is an ice planet without life
-    assert ratings == {"2:99:7": "very-good", "2:100:3": "very-good", "2:99:1": "medium", "2:101:4": "ice"}
+    assert ratings == {"2:99:7": "medium", "2:100:3": "medium", "2:99:1": "weak", "2:101:4": "ice"}
     site.rating_very_good_points = 260
     site.rating_medium_points = 220
     site.save()
@@ -105,7 +105,7 @@ def test_planet_detail_and_csv(member_client, scans):
     assert response.status_code == 200
     csv = member_client.get(reverse("scan_csv")).content.decode("utf-8-sig")
     assert csv.splitlines()[0].startswith("Koordinaten;Planetentyp")
-    assert "2:99:7;Steinplanet;130;sehr gut;258,5;94;112;40;0,89;nein" in csv
+    assert "2:99:7;Steinplanet;130;mittel;258,5;94;112;40;0,89;nein" in csv
 
 
 def test_filter_by_special_property(member_client, member):
@@ -221,9 +221,9 @@ def test_rating_stats_command(real_scans, scans):
     assert "6 mit Punkten, 1 Eisquellen, 0 ohne Messwerte" in text
     # 110.25, 192.45, 210.5, 258.5, 262.5, 292.25
     assert "Minimum 110 · Median 234 · Mittelwert 221 · Maximum 292" in text
-    assert "sehr gut      3  (50%)" in text
-    assert "mittel        2  (33%)" in text
-    assert "schwach       1  (17%)" in text
+    assert "sehr gut      0  (0%)" in text
+    assert "mittel        3  (50%)" in text
+    assert "schwach       3  (50%)" in text
     out = StringIO()
     call_command("rating_stats", "--galaxy", "3", "--step", "50", stdout=out)
     text = out.getvalue()
