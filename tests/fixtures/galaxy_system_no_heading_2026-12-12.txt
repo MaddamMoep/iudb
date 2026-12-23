@@ -1,0 +1,120 @@
+Zentralstern
+STELLARES SYSTEM
+System 3-86
+10 Himmelskörperpositionen
+
+Planet
+Planetentyp
+Objekttyp
+Name
+Allianztag
+Planetenname
+Punkte
+Aktionen
+1
+
+
+Gesteinsplanet
+—
+Unbesetzt
+—
+—
+—
+Flotte versenden
+Geosondierung
+2
+
+
+Gesteinsplanet
+—
+Unbesetzt
+—
+—
+—
+Flotte versenden
+Geosondierung
+3
+
+
+Eisplanet
+—
+Unbesetzt
+—
+—
+—
+Flotte versenden
+Geosondierung
+4
+
+Raumverzerrung
+—
+Unbesetzt
+—
+—
+—
+Flotte versenden
+5
+
+Nichts
+—
+—
+—
+—
+—
+Flotte versenden
+6
+
+
+Gesteinsplanet
+—
+Unbesetzt
+—
+—
+—
+Flotte versenden
+Geosondierung
+7
+
+Nichts
+—
+—
+—
+—
+—
+Flotte versenden
+8
+
+Gesteinsplanet
+Heimatplanet
+SpielerD
+[TAG]
+(HC)
+Homeworld
+1.389
+Flotte versenden
+9
+
+
+Gesteinsplanet
+—
+Unbesetzt
+—
+—
+—
+Flotte versenden
+Geosondierung
+10
+
+
+Gesteinsplanet
+—
+Unbesetzt
+—
+—
+—
+Flotte versenden
+Geosondierung
+Eigener Planet
+Fremder Planet
+Unbesetzt
+Geosondiert
