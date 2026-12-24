@@ -19,13 +19,15 @@ from core.models import SiteSettings
 from economy.models import PlanetStatus
 from fleet.models import surveys_by_coords
 from ingest.models import Paste
+from techtree.models import MemberPlanet
+from techtree.views import queue_state
 from universe.models import Reservation, SolarSystem
 
 from .claims import ClaimError, claim, claim_all, extend, may_change, release
 from .filters import PresetForm, ScanFilterForm, UnscannedFilterForm, preset_query
 from .models import FilterPreset, GeoScan, Planet, ScanClaim
 from .queries import scanned_planets, unscanned_planets
-from .rating import WEIGHTS, rate, score_info
+from .rating import WEIGHTS, gravity_note, rate, score_info
 
 
 def _filtered(request):
@@ -219,10 +221,26 @@ def planet_detail(request, galaxy, system, position):
         .select_related("user")
         .first()
     )
+    # a member's own planet: its buildings and build queue from the game API
+    own = (
+        MemberPlanet.objects.filter(galaxy=galaxy, system=system, position=position, user__is_active=True)
+        .select_related("user")
+        .prefetch_related("buildings__item", "constructions__item")
+        .order_by("-queue_seen_at")
+        .first()
+    )
+    solar = SolarSystem.objects.filter(galaxy=galaxy, system=system).first()
     context = {
         "planet": planet,
+        "nebula": solar.nebula if solar else None,
+        "own": own,
+        # what a member builds is economy data, like the page "Bauschleifen"
+        "queue": queue_state(own, timezone.now())
+        if own and own.queue_seen_at and request.user.can_see_economy
+        else None,
         "scans": rows,
         "latest_points": rows[0][2] if rows else None,
+        "gravity_note": gravity_note(rows[0][0].gravity) if rows else "",
         "occupation": occupation,
         "reservation": Reservation.objects.active().filter(planet=planet).select_related("user").first(),
         "status": status if status is not None and status.geology else None,
@@ -275,7 +293,11 @@ def scan_csv(request):
                 {True: "ja", False: "nein"}.get(scan.has_moon, ""),
                 scan.specials,
                 timezone.localtime(scan.reported_at).strftime("%d.%m.%Y %H:%M"),
-                scan.submitted_by.username if scan.submitted_by else "",
+                "Heimatplanet-Werte"
+                if scan.homeworld_default
+                else scan.submitted_by.username
+                if scan.submitted_by
+                else "",
             ]
         )
     return response

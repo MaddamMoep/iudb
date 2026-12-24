@@ -85,6 +85,10 @@ class TechItem(models.Model):
         default=False,
         help_text="Nur als Voraussetzung bekannt, eigene Seite noch nicht eingefügt.",
     )
+    can_scan = models.BooleanField(
+        "Kann sondieren", null=True, blank=True, help_text="Schiff kann Geosondierungen fliegen (laut Flotten-API)."
+    )
+    can_scan_seen_at = models.DateTimeField("Sondierfähigkeit gesehen", null=True, blank=True)
     source_paste = models.ForeignKey("ingest.Paste", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     first_seen = models.DateTimeField(auto_now_add=True)
     last_confirmed = models.DateTimeField(null=True, blank=True)
@@ -228,6 +232,85 @@ class TechItemRevision(models.Model):
 
     def __str__(self):
         return f"{self.item} ({self.created_at:%d.%m.%Y})"
+
+
+class MemberPlanet(models.Model):
+    """An own planet of a member as the game API names it, with its build queue and buildings.
+
+    The construction status (all planets at once) gives id, name, coordinates and the queue; the
+    buildings of one planet come from its own response, which names the planet by id only."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="game_planets", verbose_name="Mitglied"
+    )
+    game_id = models.PositiveIntegerField("Planet-ID im Spiel")
+    name = models.CharField("Planet", max_length=100, blank=True)
+    galaxy = models.PositiveSmallIntegerField("Galaxie", null=True, blank=True)
+    system = models.PositiveSmallIntegerField("System", null=True, blank=True)
+    position = models.PositiveSmallIntegerField("Position", null=True, blank=True)
+    slots = models.PositiveSmallIntegerField("Bauplätze", null=True, blank=True)
+    queue_seen_at = models.DateTimeField("Bauschleife vom", null=True, blank=True)
+    queue_ships = models.JSONField("Schiffe in der Bauschleife (roh)", default=list, blank=True)
+    buildings_seen_at = models.DateTimeField("Gebäude vom", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Planet eines Mitglieds"
+        verbose_name_plural = "Planeten der Mitglieder"
+        ordering = ["user__username", "galaxy", "system", "position", "game_id"]
+        constraints = [models.UniqueConstraint(fields=["user", "game_id"], name="memberplanet_unique")]
+
+    def __str__(self):
+        return f"{self.user}: {self.name or self.game_id}"
+
+    @property
+    def coords(self) -> str:
+        if None in (self.galaxy, self.system, self.position):
+            return ""
+        return f"{self.galaxy}:{self.system}:{self.position}"
+
+
+class Construction(models.Model):
+    """A building in construction on a member's planet (construction status)."""
+
+    planet = models.ForeignKey(MemberPlanet, on_delete=models.CASCADE, related_name="constructions")
+    item = models.ForeignKey("TechItem", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    game_id = models.CharField("Gebäude (Spiel-ID)", max_length=100)
+    name = models.CharField("Gebäude", max_length=150)
+    level = models.PositiveSmallIntegerField("Stufe", null=True, blank=True)
+    started_at = models.DateTimeField("Beginn", null=True, blank=True)
+    completes_at = models.DateTimeField("Fertig", null=True, blank=True)
+    cancellable = models.BooleanField("Abbrechbar", default=False)
+    refund = models.JSONField("Erstattung beim Abbruch", default=dict, blank=True)
+
+    class Meta:
+        verbose_name = "Gebäude im Bau"
+        verbose_name_plural = "Gebäude im Bau"
+        ordering = ["completes_at", "pk"]
+
+    def __str__(self):
+        return f"{self.planet}: {self.name}"
+
+
+class PlanetBuilding(models.Model):
+    """How many of a building one planet of a member has (planet buildings)."""
+
+    planet = models.ForeignKey(MemberPlanet, on_delete=models.CASCADE, related_name="buildings")
+    item = models.ForeignKey("TechItem", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    game_id = models.CharField("Gebäude (Spiel-ID)", max_length=100)
+    name = models.CharField("Gebäude", max_length=150)
+    count = models.PositiveIntegerField("Fertig", default=0)
+    active = models.PositiveIntegerField("Aktiv", default=0)
+    in_progress = models.PositiveIntegerField("Im Bau", default=0)
+    level = models.PositiveSmallIntegerField("Höchste Stufe", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Gebäude auf einem Planeten"
+        verbose_name_plural = "Gebäude auf den Planeten"
+        ordering = ["name"]
+        constraints = [models.UniqueConstraint(fields=["planet", "game_id"], name="planetbuilding_unique")]
+
+    def __str__(self):
+        return f"{self.planet}: {self.count} × {self.name}"
 
 
 class OwnedTech(models.Model):

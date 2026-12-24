@@ -11,8 +11,8 @@ class PlanetAdmin(admin.ModelAdmin):
 
 @admin.register(GeoScan)
 class GeoScanAdmin(admin.ModelAdmin):
-    list_display = ["planet", "reported_at", "planet_type", "life_conditions", "submitted_by"]
-    list_filter = ["planet_type", "has_moon"]
+    list_display = ["planet", "reported_at", "planet_type", "life_conditions", "submitted_by", "homeworld_default"]
+    list_filter = ["planet_type", "has_moon", "homeworld_default"]
     raw_id_fields = ["planet", "paste"]
 
 

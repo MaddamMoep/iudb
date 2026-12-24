@@ -20,7 +20,8 @@ The user interface is in German, like the game. Code, comments and documentation
   lockout after failed attempts; audit log of all important actions. Members set their play
   style (Buddler and its Chemie, Eisen and Eis-Wasser variants, Fleeter, Forscher, Händler,
   Monarch, Wandler) in the profile. Overviews of the members'
-  known planets and of their buildings (count on all planets, from the building JSON).
+  known planets and of their buildings (count on all planets, from the building JSON, and per
+  planet with the userscript), and their build queues (what is built where, when slots free up).
 - **Geo scans:** paste geological survey reports. Table with filters (galaxy, system range,
   planet type, life conditions, densities, ice amount, gravity range, moon, rating, score, age;
   most of them in a row under the column headings), planet types marked with the colour of
@@ -52,7 +53,7 @@ The user interface is in German, like the game. Code, comments and documentation
   orders can be edited (target, priority, quantities; not below what was already delivered).
   An order can repeat every few days with the same lines (daily job `repeat_orders`).
   The transport calculator tells how many transporters an amount (or the rest of an open order)
-  needs, from the cargo capacity of the ships in the tech tree.
+  needs, from the cargo capacity of the ships in the tech tree and the space each resource takes.
 - **Offers:** members offer resources or ships they have to spare. Others claim part of it for
   one of their planets; the provider marks claims as sent, or a pasted transport report does. An offer is given away when
   everything is claimed, or when the provider closes or withdraws it.
@@ -67,7 +68,7 @@ The user interface is in German, like the game. Code, comments and documentation
   withdrawals per member and each member's tax statement.
   Guests see this only if the site settings allow it.
 - **Userscript (optional):** forwards the research, buildings, shipyard, ranking and galaxy
-  views, the planet status, the fleet with its flights and the fleet reports (transports, ship
+  views, the planet status, the build queues and buildings per planet, the fleet with its flights and the fleet reports (transports, ship
   transfers, geo surveys) a member opens in the game, without copying (passive; see [docs/parser.md](docs/parser.md)).
 - **AI assistants (optional, off by default):** an MCP server lets members ask iudb from Claude,
   ChatGPT or IDE agents, with their own rights; a second setting lets assistants also paste pages,

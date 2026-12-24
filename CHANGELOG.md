@@ -8,6 +8,17 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ## [Unreleased]
 
+### Updating
+
+- Run `manage.py reparse --parser api_system` and `manage.py reparse --parser galaxy_system` once
+  to correct homeworlds that are already known.
+
+### Added
+
+- **Homeworlds:** when a system view shows a scanned planet as a new player's homeworld, its values
+  change to those of every homeworld (100 %, 1 g, moon). The old scan stays in the list, and a new
+  scan replaces the values.
+
 ### Fixed
 
 - **Transfer rankings:** a payout of the alliance treasury ("SpielerB → SpielerA") counted for

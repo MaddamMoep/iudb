@@ -1,0 +1,32 @@
+{% extends "core/base.html" %}
+{% block title %}Bauschleifen der Mitglieder · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Bauschleifen der Mitglieder</h2>
+  <nav><a href="{% url 'member_list' %}">Mitglieder</a><a href="{% url 'member_buildings' %}">Gebäude der Mitglieder</a>{% if user.can_see_economy %}<a href="{% url 'member_ships' %}">Schiffe der Mitglieder</a>{% endif %}</nav>
+</div>
+<p class="muted"><small>Was die Mitglieder auf ihren Planeten bauen, aus der Spiel-API: Das Userscript schickt die Bauschleifen aller Planeten mit, wenn ein Mitglied im Spiel seine Heimatwelt öffnet. „Frei“ zählt die Bauplätze ohne laufendes oder wartendes Gebäude.</small></p>
+{% if rows %}
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Mitglied</th><th>Planet</th><th class="num">Plätze</th><th class="num">frei</th><th>Im Bau</th><th>Wartet</th><th>Schleife endet</th><th>Stand</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td>{% ifchanged row.planet.user_id %}{{ row.planet.user.username }}{% endifchanged %}</td>
+      <td>{{ row.planet.name|default:row.planet.game_id }}{% if row.planet.coords %} <small class="muted">{{ row.planet.coords }}</small>{% endif %}</td>
+      <td class="num">{{ row.planet.slots|default:"–" }}</td>
+      <td class="num">{% if row.free is None %}–{% elif row.free %}<strong>{{ row.free }}</strong>{% else %}0{% endif %}</td>
+      <td>{% for c in row.running %}<div>{% if c.item %}<a href="{{ c.item.get_absolute_url }}">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}{% if c.level %} <small>Stufe {{ c.level }}</small>{% endif %} <small class="muted">bis {{ c.completes_at|date:"d.m. H:i" }}</small></div>{% empty %}<span class="muted">–</span>{% endfor %}</td>
+      <td>{% for c in row.waiting %}<div>{{ c.name }}{% if c.level %} <small>Stufe {{ c.level }}</small>{% endif %} <small class="muted">ab {{ c.started_at|date:"d.m. H:i" }}</small></div>{% empty %}<span class="muted">–</span>{% endfor %}{% if row.finished %}<div><small class="muted">fertig: {% for c in row.finished %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</small></div>{% endif %}</td>
+      <td>{% if row.queue_ends_at %}{{ row.queue_ends_at|date:"d.m. H:i" }}{% else %}<span class="muted">leer</span>{% endif %}</td>
+      <td><small class="muted">{{ row.planet.queue_seen_at|date:"d.m. H:i" }}</small></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<article class="muted">Noch keine Bauschleifen bekannt. Sie kommen mit dem Userscript, sobald ein Mitglied im Spiel seine Heimatwelt öffnet (Antwort <code>/planet/construction-status</code>).</article>
+{% endif %}
+{% endblock %}

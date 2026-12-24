@@ -17,7 +17,7 @@ from ingest.parsers.util import parse_coords
 from techtree.models import Resource, TechItem
 
 from .booking import BookingError, book_claim, book_delivery, form_messages
-from .calculator import CARGO_CLASSES, LOADABLE, plan, transporters
+from .calculator import CARGO_CLASSES, LOADABLE, SPACE, plan, transporters
 from .forms import ClaimForm, DeliveryForm, OfferFilterForm, OfferForm, OrderFilterForm, OrderForm
 from .handlers import book_on_order, is_own, line_key, open_orders_for, unassigned
 from .models import (
@@ -637,26 +637,39 @@ def _balance_items(flows):
             }
 
 
+def period_start(period: str):
+    """Start of a period of ``TRANSFER_PERIODS`` ("7", "30", "90", "all"); None for all."""
+    return None if period == "all" else timezone.now() - timedelta(days=int(period))
+
+
+def transfer_rankings(since, site) -> dict[str, tuple[list[str], list[tuple]]]:
+    """The three rankings of the transfer page since a time (None: all): "senders",
+    "receivers" and "balances", each as (resource columns, rows) from ``_pivot``."""
+    # Transports between one's own planets stay in the list but do not count in the rankings.
+    items = TransferItem.objects.filter(delivered__gt=0).exclude(transfer__sender_name=F("transfer__receiver_name"))
+    if since is not None:
+        items = items.filter(transfer__sent_at__gte=since)
+    weights = transfer_weights(site)
+    flows = _resource_flows(items) + _ship_flows(since) + _treasury_flows(since)
+    return {
+        "senders": _pivot(_side(flows, "transfer__sender_name"), "name", weights),
+        "receivers": _pivot(_side(flows, "transfer__receiver_name"), "name", weights),
+        "balances": _pivot(_balance_items(flows), "name", weights),
+    }
+
+
 @economy_required
 def transfer_list(request):
     period = request.GET.get("period", "30")
     if period not in dict(TRANSFER_PERIODS):
         period = "30"
-    transfers = Transfer.objects.all()
-    # Transports between one's own planets stay in the list but do not count in the rankings.
-    items = TransferItem.objects.filter(delivered__gt=0).exclude(transfer__sender_name=F("transfer__receiver_name"))
-    since = None
-    if period != "all":
-        since = timezone.now() - timedelta(days=int(period))
-        transfers = transfers.filter(sent_at__gte=since)
-        items = items.filter(transfer__sent_at__gte=since)
-
+    since = period_start(period)
+    transfers = Transfer.objects.all() if since is None else Transfer.objects.filter(sent_at__gte=since)
     site = SiteSettings.load()
-    weights = transfer_weights(site)
-    flows = _resource_flows(items) + _ship_flows(since) + _treasury_flows(since)
-    sender_columns, senders = _pivot(_side(flows, "transfer__sender_name"), "name", weights)
-    receiver_columns, receivers = _pivot(_side(flows, "transfer__receiver_name"), "name", weights)
-    balance_columns, balances = _pivot(_balance_items(flows), "name", weights)
+    rankings = transfer_rankings(since, site)
+    sender_columns, senders = rankings["senders"]
+    receiver_columns, receivers = rankings["receivers"]
+    balance_columns, balances = rankings["balances"]
     recent = list(
         transfers.select_related("sender", "receiver").prefetch_related(
             Prefetch("items", queryset=TransferItem.objects.select_related("resource")),
@@ -934,7 +947,10 @@ def transport_calculator(request):
             amounts[key] = amount
     ships = transporters()
     cargo, needs, mix = plan({} if errors else amounts, ships)
-    fields = [(name, [(resources[key], entered.get(key, "")) for key in keys]) for name, keys in CARGO_CLASSES.items()]
+    fields = [
+        (name, [(resources[key], entered.get(key, ""), SPACE[key]) for key in keys])
+        for name, keys in CARGO_CLASSES.items()
+    ]
     context = {
         "fields": fields,
         "order": order,

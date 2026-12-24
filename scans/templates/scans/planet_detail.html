@@ -1,4 +1,4 @@
-{% extends "core/base.html" %}{% load iudb %}
+{% extends "core/base.html" %}{% load iudb universe %}
 {% block title %}{{ planet.coords }} · {% endblock %}
 {% block content %}
 {% with latest=scans.0 %}
@@ -26,6 +26,7 @@
 </section>
 
 {% if latest %}{% with scan=latest.0 %}
+{% if scan.homeworld_default %}<p class="muted"><small>Werte eines Heimatplaneten: Das Spiel setzt sie, wenn ein neuer Spieler dazukommt (100 %, 1 g, Mond). Der letzte Scan ist älter und gilt nicht mehr.</small></p>{% endif %}
 <div class="meters">
   {% if scan.iron_density is not None %}<div class="meter iron"><div class="head"><span>Eisendichte</span><strong>{{ scan.iron_density|de_number }} %</strong></div>
     <div class="track"><span style="--v: {{ scan.iron_density|floatformat:'0u' }}"></span></div></div>{% endif %}
@@ -38,10 +39,11 @@
 </div>
 <div class="facts">
   {% if scan.ice_amount is not None %}<div class="fact"><small>Eisvorkommen</small><strong>{{ scan.ice_amount|de_number }}</strong></div>{% endif %}{# older reports only #}
-  <div class="fact"><small>Gravitation</small><strong>{% if scan.gravity is not None %}{{ scan.gravity|de_number:2 }} g{% else %}–{% endif %}</strong></div>
+  <div class="fact"><small>Gravitation</small><strong>{% if scan.gravity is not None %}{{ scan.gravity|de_number:2 }} g{% else %}–{% endif %}</strong>{% if gravity_note %}<span class="note">{{ gravity_note }}</span>{% endif %}</div>
   <div class="fact"><small>Mond</small><strong>{% if scan.has_moon is True %}ja{% elif scan.has_moon is False %}nein{% else %}–{% endif %}</strong></div>
-  <div class="fact wide"><small>Besonderheiten</small><strong>{{ scan.specials|specials_text|default:"keine" }}</strong></div>
-  <div class="fact"><small>Letzter Scan</small><strong class="{{ scan.reported_at|age_class }}">{{ scan.reported_at|date:"d.m.Y" }}</strong></div>
+  <div class="fact wide"><small>Besonderheiten</small><strong>{% if scan.homeworld_default %}unbekannt{% else %}{{ scan.specials|specials_text|default:"keine" }}{% endif %}</strong></div>
+  {% if nebula %}<div class="fact wide"><small>Nebel</small><strong><span class="badge nebula-{{ nebula.1 }}">{{ nebula.0 }}</span></strong>{% with effects=nebula.1|nebula_effects %}{% if effects %}<span class="note">{{ effects }} Zählt nicht in die Punkte.</span>{% endif %}{% endwith %}</div>{% endif %}
+  <div class="fact"><small>{% if scan.homeworld_default %}Heimatplanet seit spätestens{% else %}Letzter Scan{% endif %}</small><strong class="{{ scan.reported_at|age_class }}">{{ scan.reported_at|date:"d.m.Y" }}</strong></div>
 </div>
 {% if latest_points.parts %}<p class="muted"><small>Punkte des aktuellen Scans: {% for label, value in latest_points.parts %}{{ label }} {{ value|de_number:1 }}{% if not forloop.last %} + {% endif %}{% endfor %}. Die Balken reichen bis 200 %, der Strich markiert 100 %.</small></p>{% endif %}
 {% endwith %}{% endif %}
@@ -64,6 +66,24 @@
 </div>
 {% endif %}
 
+{% if own %}
+<h4>Gebäude von {{ own.user }}</h4>
+{% if queue %}<p><small>Bauschleife ({{ own.slots|default:"?" }} Plätze, Stand {{ own.queue_seen_at|date:"d.m. H:i" }}):
+  {% for c in queue.running %}{{ c.name }} bis {{ c.completes_at|date:"d.m. H:i" }}{% if not forloop.last %}, {% endif %}{% empty %}nichts im Bau{% endfor %}{% if queue.waiting %}; wartet: {% for c in queue.waiting %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.
+  {% if user.can_see_economy %}<a href="{% url 'member_constructions' %}">Alle Bauschleifen</a>{% endif %}</small></p>{% endif %}
+{% if own.buildings_seen_at %}
+<details>
+  <summary>{{ own.buildings.all|length }} Gebäudearten <small class="muted">Stand {{ own.buildings_seen_at|date:"d.m. H:i" }}</small></summary>
+  <div class="overflow-auto">
+  <table class="compact striped">
+    <thead><tr><th>Gebäude</th><th class="num">fertig</th><th class="num">aktiv</th><th class="num">im Bau</th><th class="num">Stufe</th></tr></thead>
+    <tbody>{% for b in own.buildings.all %}<tr><td>{% if b.item %}<a href="{{ b.item.get_absolute_url }}">{{ b.name }}</a>{% else %}{{ b.name }}{% endif %}</td><td class="num">{{ b.count }}</td><td class="num">{{ b.active }}</td><td class="num">{{ b.in_progress|default:"" }}</td><td class="num">{{ b.level|default:"" }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</details>
+{% endif %}
+{% endif %}
+
 <h4>Geoscans ({{ scans|length }})</h4>
 <div class="overflow-auto">
 <table class="compact striped">
@@ -81,7 +101,7 @@
       <td class="num">{{ scan.gravity|de_number:2 }}</td>
       <td>{% if scan.has_moon is True %}ja{% elif scan.has_moon is False %}nein{% else %}–{% endif %}</td>
       <td><small>{{ scan.specials|specials_text|default:"–" }}</small>{% for k, v in scan.extra.items %}<br><small class="muted">{{ k }}: {{ v }}</small>{% endfor %}</td>
-      <td>{{ scan.submitted_by|default:"?" }}</td>
+      <td>{% if scan.homeworld_default %}<small class="muted">Heimatplanet-Werte</small>{% else %}{{ scan.submitted_by|default:"?" }}{% endif %}</td>
       <td>{% if user.is_alliance_admin or scan.submitted_by_id == user.pk %}<a href="{% url 'paste_detail' scan.paste_id %}" class="muted">Text</a>{% endif %}</td>
     </tr>
   {% endfor %}

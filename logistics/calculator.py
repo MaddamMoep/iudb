@@ -4,6 +4,10 @@ The game has cargo classes: class 1 holds Eisen, Stahl, VV4A and Chemie, class 2
 Energie (ship descriptions of Systrans and Lurch, 2026-12); population travels in a space of its
 own. A ship has one capacity per class (``ship_tables["Ladekapazität"]`` of the tech item, from
 the shipyard JSON or an opened ship page), and the classes do not share space.
+
+Within a class the resources share the hold, but take different space per unit (fleet dispatch,
+2026-12-23: a hold of 5,000 takes 5,000 Eisen, 2,500 Stahl, 1,666 Chemie or 1,250 VV4A; 2,000
+takes 2,000 Eis or Energie and 1,000 Wasser). Credits cannot be transported.
 """
 
 from dataclasses import dataclass, field
@@ -18,6 +22,8 @@ CARGO_CLASSES = {
     "Klasse 2": ("eis", "wasser", "energie"),
     "Bevölkerung": ("bevoelkerung",),
 }
+# space one unit takes in its class's hold; population is assumed to take one
+SPACE = {"eisen": 1, "stahl": 2, "vv4a": 4, "chemie": 3, "eis": 1, "wasser": 2, "energie": 1, "bevoelkerung": 1}
 CARGO_TABLE = "Ladekapazität"
 # resource keys the calculator asks for, in the order of the form
 LOADABLE = tuple(key for keys in CARGO_CLASSES.values() for key in keys)
@@ -67,7 +73,8 @@ def transporters() -> list[TechItem]:
 
 
 def plan(amounts: dict[str, int], ships: list[TechItem]) -> tuple[dict[str, int], list[ShipNeed], list[tuple]]:
-    """Cargo per class, the need per ship type, and a mix of types with the fewest ships.
+    """Cargo space per class (amounts times ``SPACE``), the need per ship type, and a mix of
+    types with the fewest ships.
 
     The mix gives each class with cargo one ship type so that the ships add up to the fewest
     (then the fewest types). A type chosen for several classes loads them at once, so it needs the
@@ -78,7 +85,7 @@ def plan(amounts: dict[str, int], ships: list[TechItem]) -> tuple[dict[str, int]
     for key, amount in amounts.items():
         name = cargo_class(key)
         if name and amount > 0:
-            cargo[name] = cargo.get(name, 0) + amount
+            cargo[name] = cargo.get(name, 0) + amount * SPACE[key]
     needs = []
     for ship in ships:
         capacity = capacities(ship)

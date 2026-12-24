@@ -5,11 +5,14 @@ from django.utils import timezone
 from ingest.handlers import Outcome, handles
 
 from .models import (
+    Construction,
     Cost,
     CostFactor,
     Government,
     MemberGovernment,
+    MemberPlanet,
     OwnedTech,
+    PlanetBuilding,
     Requirement,
     Resource,
     TechItem,
@@ -325,3 +328,87 @@ def save_government(record, paste):
     mark.government, mark.observed_at, mark.paste = chosen, paste.submitted_at, paste
     mark.save()
     return Outcome("updated" if changed else "unchanged", f"Staatsform {chosen.name}", url)
+
+
+# --- build queues and buildings per planet (game API) ------------------------------------------
+
+
+def _building(game_id: str, name: str):
+    return TechItem.find(name, TechItem.Kind.BUILDING, game_id)
+
+
+@handles("construction_status")
+def save_construction_status(record, paste):
+    """Name, coordinates, slots and build queue of each own planet of the member. A planet's
+    queue is replaced only by a newer response, so ``reparse`` of an old one changes nothing."""
+    user = paste.submitted_by
+    if user is None:
+        return Outcome("skipped", "Ohne Mitglied nicht zuzuordnen.")
+    when = paste.submitted_at
+    updated = building = 0
+    for entry in record.data["planets"]:
+        planet, _ = MemberPlanet.objects.get_or_create(user=user, game_id=entry["game_id"])
+        if planet.queue_seen_at and planet.queue_seen_at > when:
+            continue
+        planet.name = entry["name"] or planet.name
+        if entry["coords"]:
+            planet.galaxy, planet.system, planet.position = entry["coords"]
+        if entry["slots"] is not None:
+            planet.slots = entry["slots"]
+        planet.queue_seen_at, planet.queue_ships = when, entry["ships"]
+        planet.save()
+        planet.constructions.all().delete()
+        Construction.objects.bulk_create(
+            Construction(
+                planet=planet,
+                item=_building(b["game_id"], b["name"]),
+                game_id=b["game_id"][:100],
+                name=b["name"],
+                level=b["level"],
+                started_at=b["started_at"],
+                completes_at=b["completes_at"],
+                cancellable=b["cancellable"],
+                refund=b["refund"],
+            )
+            for b in entry["buildings"]
+        )
+        updated += 1
+        building += len(entry["buildings"])
+    if not updated:
+        return Outcome("unchanged", "Neuere Bauschleifen vorhanden.", reverse("member_constructions"))
+    return Outcome("updated", f"{updated} Planeten, {building} Gebäude im Bau", reverse("member_constructions"))
+
+
+@handles("planet_buildings")
+def save_planet_buildings(record, paste):
+    """The buildings of one own planet, replaced only by a newer response. The planet is known by
+    its game id; name and coordinates come with the construction status."""
+    user = paste.submitted_by
+    if user is None:
+        return Outcome("skipped", "Ohne Mitglied nicht zuzuordnen.")
+    data = record.data
+    when = paste.submitted_at
+    planet, _ = MemberPlanet.objects.get_or_create(user=user, game_id=data["planet_game_id"])
+    if planet.buildings_seen_at and planet.buildings_seen_at > when:
+        return Outcome("unchanged", "Neuere Gebäudeliste dieses Planeten vorhanden.", reverse("member_buildings"))
+    planet.buildings_seen_at = when
+    if data["slots"] is not None:
+        planet.slots = data["slots"]
+    planet.save()
+    planet.buildings.all().delete()
+    PlanetBuilding.objects.bulk_create(
+        PlanetBuilding(
+            planet=planet,
+            item=_building(b["game_id"], b["name"]),
+            game_id=b["game_id"][:100],
+            name=b["name"],
+            count=b["count"],
+            active=b["active"],
+            in_progress=b["in_progress"],
+            level=b["level"],
+        )
+        for b in data["buildings"]
+    )
+    where = planet.name or f"Planet {planet.game_id}"
+    total = sum(b["count"] for b in data["buildings"])
+    return Outcome("updated", f"{where}: {total} Gebäude", reverse("member_buildings"))

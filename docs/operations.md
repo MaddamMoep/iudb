@@ -128,7 +128,7 @@ every member pastes API exports daily. All three databases cope with that easily
   | `login_log`: login logs and old failed attempts (django-axes) | older than 90 days | `IUDB_KEEP_LOGIN_LOG_DAYS` |
   | `oauth`: OAuth codes, disconnected or expired assistants, clients registered but never connected | codes after one day, clients after 7 days | – (connections expire after `IUDB_OAUTH_REFRESH_DAYS`, default 60, without use) |
   | `planet_status`: planet status snapshots (one per paste with the status sidebar) | thinned to the day's last one per member and planet after 30 days | `IUDB_PLANET_STATUS_FULL_DAYS` |
-  | `scores`: player score history | thinned to the day's last value after 30 days | `IUDB_SCORE_FULL_DAYS` |
+  | `scores`: player and alliance score history | thinned to the day's last value after 30 days | `IUDB_SCORE_FULL_DAYS` |
   | `sessions`: expired sessions | always | – |
 
   `--dry-run` only counts, `--only audit scores` limits the tasks, `--list` shows them. Other

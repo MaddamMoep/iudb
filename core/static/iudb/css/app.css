@@ -252,6 +252,7 @@ a.chip:hover { border-color: var(--kind, var(--pico-primary)); text-decoration: 
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .5rem; margin-bottom: 1rem; }
 .fact { padding: .45rem .7rem; border-radius: .5rem; background: var(--pico-card-background-color); border: 1px solid var(--pico-muted-border-color); }
 .fact small { display: block; color: var(--pico-muted-color); font-size: .72rem; text-transform: uppercase; letter-spacing: .03em; }
+.fact .note { display: block; color: var(--pico-muted-color); font-size: .78rem; margin-top: .2rem; }
 .fact strong { font-variant-numeric: tabular-nums; }
 .fact.fp { border-color: var(--kind-research); }
 .fact.wide { grid-column: span 2; }

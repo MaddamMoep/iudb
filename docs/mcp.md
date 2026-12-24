@@ -57,15 +57,20 @@ one named "MCP" can be revoked on its own) and sends it as `Authorization: Beare
 | `get_planet` | one planet with all geo scans, owner, reservation and owner changes | `scans`, `universe` |
 | `unscanned_planets` | known, scannable planets without a geo scan, optionally by distance to a position; who claimed each for a survey (`claim`: `free` or `mine`) | `scans.filters.UnscannedFilterForm`, `scans.queries.unscanned_planets` |
 | `find_player` | player by (part of the) name: alliance, diplomacy, points, rank, planets | `universe` |
-| `get_alliance` | alliance by tag: diplomacy, points, members | `universe` |
+| `get_alliance` | alliance by tag: diplomacy, points, members, score history from the pasted rankings | `universe` |
+| `solar_system` | one solar system like its page: center, feature, every position with type, owner, diplomacy, reservation, survey claim, surveys on their way and the latest geo scan | `universe`, `scans`, `fleet.surveys_by_coords` |
 | `absences` | current and upcoming absences of members | `accounts.Absence` |
 | `orders` | orders with what is still missing (open by default; mine; one by id) | `logistics` |
 | `offers` | offers of spare resources or ships with what is still available and who claimed what (open by default; mine; by item; one by id) | `logistics` |
 | `economy` | stock, production per hour and storage per member and planet from the latest pasted sidebar, FP per hour, nearly full storage, totals (the credit balance once per member), credits with tax and welfare from the game API; filter by member, resource, nearly full | `economy.PlanetStatus` |
-| `member_ships` | ships per member and planet from the fleet overview with totals, active flights, open shipyard orders and shipyard slots; filter by member and ship | `fleet` |
+| `transfer_ranking` | the transfer page's rankings (sent, received, balance) for 7, 30, 90 days or all, with points, amounts, handed-over ships and treasury bookings; filter by player | `logistics.views.transfer_rankings` |
+| `alliance_treasury` | treasury balance and tax settings from the latest treasury page, deposits and payouts per member, recent bookings; filter by member | `economy.TreasurySnapshot`, `TreasuryTransaction` |
+| `member_buildings` | buildings of the active members: count on all planets or only "owned", and per planet where the userscript sent the planet's buildings; filter by building and member | `techtree.OwnedTech`, `techtree.PlanetBuilding` |
+| `member_constructions` | build queues of the members' planets: slots, free slots, buildings in construction and waiting, when the queue ends | `techtree.MemberPlanet`, `techtree.views.queue_state` |
+| `member_ships` | ships per member and planet from the fleet overview with totals (`can_scan` marks ships that can fly geo surveys), active flights (with `survey_result_at` and `recall`), open shipyard orders and shipyard slots; filter by member and ship | `fleet` |
 | `tech_plan` | the steps to a research, building or ship, with FP and costs using the member's government factor; what the member already owns is left out | `techtree.graph.plan_for` |
 
-`economy` and `member_ships` follow the pages: guests only see them if the setting "Gäste sehen
+`economy`, `member_ships`, `member_constructions`, `transfer_ranking` and `alliance_treasury` follow the pages: guests only see them if the setting "Gäste sehen
 Wirtschaftsdaten" is on (guests get no tokens today, so this is a safeguard).
 
 ### Write tools

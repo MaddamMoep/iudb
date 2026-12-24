@@ -2,6 +2,7 @@
 
 import json
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
 from django.core.cache import cache
@@ -12,6 +13,7 @@ from django.utils import timezone
 
 from accounts.models import Absence, ApiToken
 from core.models import SiteSettings
+from economy.models import TreasuryTransaction
 from ingest.services import submit
 from logistics.models import Offer, OfferClaim, OfferLine, Order, OrderLine
 from mcp.tools import TOOLS, Context, ToolError
@@ -180,6 +182,21 @@ def test_players_and_alliances(token, game_data):
     alliance = call(token, "get_alliance", {"tag": "[ala]"})
     assert alliance["tag"] == "ALA" and {"Spieler003", "Spieler004"} <= {m["name"] for m in alliance["members"]}
     assert "Keine Allianz" in call(token, "get_alliance", {"tag": "XYZ"})
+    history = alliance["score_history"]
+    assert len(history) == 1 and history[0]["points"] and history[0]["rank"]
+
+
+def test_solar_system(token, game_data, member):
+    planet = Planet.objects.get(galaxy=3, system=42, position=8)
+    ScanClaim.objects.create(planet=planet, user=member, expires_at=timezone.now() + timedelta(days=1))
+    found = call(token, "solar_system", {"galaxy": 3, "system": 42})
+    assert found["system"] == "3:42" and found["url"].startswith("http")
+    by_coords = {p["coords"]: p for p in found["positions"]}
+    assert by_coords["3:42:3"]["owner"]["player"] == "SpielerM"
+    assert by_coords["3:42:1"]["geoscan"]["life_conditions"] is not None
+    assert by_coords["3:42:8"]["claimed_by"]["member"] == member.username
+    assert "keine Daten" in call(token, "solar_system", {"galaxy": 9, "system": 999})
+    assert "positive" in call(token, "solar_system", {"galaxy": 3, "system": 0})
 
 
 def test_orders(token, member, make_user):
@@ -311,9 +328,40 @@ def test_member_ships(token, member_data):
     assert lurch["totals"] == {"Lurch (Systemtransporter Klasse 2)": 2} and lurch["build_orders"] == []
 
 
+def test_transfer_ranking_and_treasury(token, make_user):
+    make_user("SpielerA")
+    receiver = make_user("SpielerB")
+    submit(fixture_text("transport_report_2026-12-09.txt"), receiver)  # 1000 Chemie from SpielerA
+    for key, member, amount in (("a", "SpielerA", 300), ("b", "SpielerB", -100)):
+        TreasuryTransaction.objects.create(
+            key=key, kind="Einzahlung", member_name=member, booked_at=timezone.now(), amount=Decimal(amount)
+        )
+    ranking = call(token, "transfer_ranking", {"period": "all"})
+    top = ranking["senders"][0]
+    assert (top["player"], top["amounts"]["Chemie"], top["treasury_points"]) == ("SpielerA", 1000, 300)
+    assert ranking["receivers"][0]["player"] == "SpielerB"
+    assert {b["player"] for b in ranking["balances"]} == {"SpielerA", "SpielerB"}
+    only_b = call(token, "transfer_ranking", {"period": "all", "member": "spielerb"})
+    assert only_b["senders"] == [] and only_b["receivers"][0]["player"] == "SpielerB"
+    assert "period" in call(token, "transfer_ranking", {"period": "14"})
+
+    treasury = call(token, "alliance_treasury")
+    assert {m["member"]: m["total"] for m in treasury["members"]} == {"SpielerA": 300.0, "SpielerB": -100.0}
+    assert len(treasury["recent_bookings"]) == 2 and treasury["balance"] is None
+    assert call(token, "alliance_treasury", {"member": "spielera"})["members"][0]["deposits"] == 300.0
+
+
+def test_member_buildings(token, member):
+    submit(fixture_text("api_buildings_2026-12-10.json"), member)
+    found = call(token, "member_buildings", {"building": "kleine Eisenmine"})
+    (mine,) = [b for b in found["buildings"] if b["building"] == "kleine Eisenmine"]
+    assert mine["members"][0]["member"] == member.username and mine["members"][0]["count"] == 25
+    assert call(token, "member_buildings", {"member": "niemand"})["buildings"] == []
+
+
 def test_economy_follows_the_guest_setting(guest):
     ctx = Context(user=guest, site=SiteSettings.load(), base_url=str)
-    for name in ("economy", "member_ships"):
+    for name in ("economy", "member_ships", "transfer_ranking", "alliance_treasury"):
         with pytest.raises(ToolError):
             TOOLS[name].run(ctx, {})
     site = SiteSettings.load()

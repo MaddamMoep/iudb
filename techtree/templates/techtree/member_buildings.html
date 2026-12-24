@@ -3,9 +3,9 @@
 {% block content %}
 <div class="page-head">
   <h2>Gebäude der Mitglieder</h2>
-  <nav><a href="{% url 'member_list' %}">Mitglieder</a><a href="{% url 'member_planets' %}">Planeten der Mitglieder</a></nav>
+  <nav><a href="{% url 'member_list' %}">Mitglieder</a><a href="{% url 'member_planets' %}">Planeten der Mitglieder</a>{% if user.can_see_economy %}<a href="{% url 'member_constructions' %}">Bauschleifen</a>{% endif %}</nav>
 </div>
-<p class="muted"><small>Zahl = Anzahl auf allen Planeten zusammen, aus dem eingefügten Gebäude-JSON des Mitglieds. ✓ = vorhanden, Anzahl unbekannt (Textkopie oder von Hand markiert). Welcher Planet welche Gebäude hat, verrät das JSON nicht.</small></p>
+<p class="muted"><small>Zahl = Anzahl auf allen Planeten zusammen, aus dem eingefügten Gebäude-JSON des Mitglieds. ✓ = vorhanden, Anzahl unbekannt (Textkopie oder von Hand markiert). Die Gebäude einzelner Planeten stehen unten, sobald das Userscript die Gebäudeseite eines Planeten mitgeschickt hat.</small></p>
 {% if rows %}
 <div class="overflow-auto">
 <table class="compact striped">
@@ -26,5 +26,21 @@
 </div>
 {% else %}
 <article class="muted">Noch keine Gebäude bekannt. Im Spiel die Gebäudeseite als JSON (<code>/buildings?planetId=…</code>) oder als Text kopieren und <a href="{% url 'paste_new' %}">hier einfügen</a>.</article>
+{% endif %}
+
+{% if planets %}
+<h4>Pro Planet</h4>
+<p class="muted"><small>Aus der Gebäudeliste eines Planeten (Spiel-API, mit dem Userscript beim Öffnen der Gebäudeseite). Fertig, davon aktiv, und im Bau.</small></p>
+{% for planet in planets %}
+<details>
+  <summary>{{ planet.user.username }}: {{ planet.name|default:planet.game_id }}{% if planet.coords %} ({{ planet.coords }}){% endif %} <small class="muted">Stand {{ planet.buildings_seen_at|date:"d.m. H:i" }}</small></summary>
+  <div class="overflow-auto">
+  <table class="compact striped">
+    <thead><tr><th>Gebäude</th><th class="num">fertig</th><th class="num">aktiv</th><th class="num">im Bau</th><th class="num">Stufe</th></tr></thead>
+    <tbody>{% for b in planet.buildings.all %}<tr><td>{% if b.item %}<a href="{{ b.item.get_absolute_url }}">{{ b.name }}</a>{% else %}{{ b.name }}{% endif %}</td><td class="num">{{ b.count }}</td><td class="num">{% if b.active != b.count %}<strong>{{ b.active }}</strong>{% else %}{{ b.active }}{% endif %}</td><td class="num">{{ b.in_progress|default:"" }}</td><td class="num">{{ b.level|default:"" }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</details>
+{% endfor %}
 {% endif %}
 {% endblock %}
