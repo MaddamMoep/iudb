@@ -10,11 +10,21 @@ from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from accounts.permissions import submit_required
+from accounts.permissions import economy_required, submit_required
 
 from .costs import apply_factor, duration_hours, government_factors, government_known, member_government
 from .graph import ancestors, buildable_ids, graph_json, plan_for
-from .models import Cost, CostFactor, Government, MemberGovernment, OwnedTech, Requirement, TechItem, TechItemRevision
+from .models import (
+    Cost,
+    CostFactor,
+    Government,
+    MemberGovernment,
+    MemberPlanet,
+    OwnedTech,
+    Requirement,
+    TechItem,
+    TechItemRevision,
+)
 
 KIND_ORDER = {value: index for index, value in enumerate(TechItem.Kind.values)}
 
@@ -331,7 +341,46 @@ def member_buildings(request):
         items[mark.item_id] = mark.item
     ordered = sorted(items.values(), key=lambda item: (item.category or "~", item.name.lower()))
     rows = [(item, [cells[item.pk].get(member.pk) for member in members]) for item in ordered]
-    return render(request, "techtree/member_buildings.html", {"members": members, "rows": rows})
+    planets = (
+        MemberPlanet.objects.filter(user__is_active=True, buildings_seen_at__isnull=False)
+        .select_related("user")
+        .prefetch_related("buildings__item")
+    )
+    context = {"members": members, "rows": rows, "planets": planets}
+    return render(request, "techtree/member_buildings.html", context)
+
+
+def queue_state(planet: MemberPlanet, now) -> dict:
+    """The build queue of a planet at ``now``: running, waiting and finished entries, free slots
+    and when the next slot frees up."""
+    entries = list(planet.constructions.all())
+    running = [c for c in entries if (c.started_at is None or c.started_at <= now) and (c.completes_at or now) > now]
+    waiting = [c for c in entries if c.started_at is not None and c.started_at > now]
+    finished = [c for c in entries if c.completes_at is not None and c.completes_at <= now]
+    free = None if planet.slots is None else max(planet.slots - len(running) - len(waiting), 0)
+    ends = [c.completes_at for c in running + waiting if c.completes_at]
+    return {
+        "planet": planet,
+        "running": running,
+        "waiting": waiting,
+        "finished": finished,
+        "free": free,
+        "queue_ends_at": max(ends) if ends else None,
+    }
+
+
+@economy_required
+def member_constructions(request):
+    """ "Bauschleifen": what the members build on their planets and when slots free up, from the
+    construction status of the game API (sent by the userscript with the home world overview)."""
+    now = timezone.now()
+    planets = (
+        MemberPlanet.objects.filter(user__is_active=True, queue_seen_at__isnull=False)
+        .select_related("user")
+        .prefetch_related("constructions__item")
+    )
+    rows = [queue_state(planet, now) for planet in planets]
+    return render(request, "techtree/member_constructions.html", {"rows": rows, "now": now})
 
 
 CHANGE_LABELS = {

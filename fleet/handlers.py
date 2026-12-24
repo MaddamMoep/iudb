@@ -101,11 +101,24 @@ def _store_flights(user, data, origins: set[str], observed_at, paste) -> int | N
             ships=ships,
             crew=mission.get("crew"),
             fuel=(mission.get("fuel") or "")[:100],
+            scan_seconds=mission.get("scan_seconds"),
+            recall=(mission.get("recall") or "")[:200],
             observed_at=observed_at,
             paste=paste,
         )
         count += 1
     return count
+
+
+def _store_scan_capability(ships, observed_at) -> None:
+    """Whether a ship type can fly geo surveys, on its tech item; an older page does not undo a newer one."""
+    for ship in ships:
+        _, item = _ship_name(ship)
+        if item is None or (item.can_scan_seen_at and item.can_scan_seen_at > observed_at):
+            continue
+        if item.can_scan != ship["can_scan"] or item.can_scan_seen_at != observed_at:
+            item.can_scan, item.can_scan_seen_at = ship["can_scan"], observed_at
+            item.save(update_fields=["can_scan", "can_scan_seen_at"])
 
 
 @handles("fleet_overview")
@@ -129,6 +142,7 @@ def save_fleet_overview(record, paste):
                 where = [snapshot.galaxy, snapshot.system, snapshot.position]
                 planets.append({"name": snapshot.planet_name, "coords": where, "ships": []})
     stored = [p for p in planets if _store_planet(user, p["coords"], p["name"], p["ships"], observed_at, paste)]
+    _store_scan_capability(data.get("scan_capable") or [], observed_at)
 
     # A record without "missions" (all ships from the game API) leaves the flights alone.
     flights = None
@@ -254,3 +268,13 @@ def save_shipyard_slots(record, paste):
         )
     total = sum(row[3] or 0 for row in rows)
     return Outcome("updated", f"{len(rows)} Werften, {total} Bauplätze", reverse("member_ships"))
+
+
+@handles("planet_movements")
+def save_planet_movements(record, paste):
+    """Not stored yet: the own flights come from ``/fleet/flights``; foreign fleets have not been
+    seen, and the parser warns when one comes."""
+    data = record.data
+    return Outcome(
+        "skipped", f"Flottenbewegungen gezählt ({data['own']} eigene, {data['foreign']} fremde), nicht gespeichert."
+    )

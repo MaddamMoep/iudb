@@ -28,7 +28,7 @@ def test_best_free_planets_by_score_without_reserved(scans, member):
     # scores: 2:100:3 262.5, 2:99:7 258.5, 2:99:1 210.5, ice planet 2:101:4 105
     rows = best_free_planets(member)
     assert [planet.coords for planet, _, _ in rows] == ["2:100:3", "2:99:7", "2:99:1", "2:101:4"]
-    assert rows[0][1] == ("very-good", "sehr gut")
+    assert rows[0][1] == ("medium", "mittel")
     assert rows[0][2].value == pytest.approx(262.5)
     fits = {planet.coords: planet.fits_user for planet, _, _ in rows}
     assert fits == {"2:100:3": True, "2:99:7": True, "2:99:1": True, "2:101:4": False}  # 0,40 g < 0,5 g

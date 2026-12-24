@@ -14,6 +14,7 @@ from ingest.services import process, submit
 from scans.models import Planet
 from universe.models import (
     Alliance,
+    AllianceScore,
     Galaxy,
     Occupation,
     PlanetEvent,
@@ -34,6 +35,8 @@ SYSTEM = "galaxy_system_2026-12-09.txt"
 TYPES = "galaxy_system_types_2026-12-09.txt"
 OWN = "galaxy_system_own_2026-12-10.txt"
 COMPACT = "galaxy_system_compact_2026-12-11.txt"
+NO_HEADING = "galaxy_system_no_heading_2026-12-12.txt"
+NO_HEADING_COMPACT = "galaxy_system_no_heading_compact_2026-12-22.txt"
 GATE = "galaxy_stargate_2026-12-09.txt"
 NEBULA = "galaxy_system_nebula_2026-12-15.txt"
 PLAYERS = "highscore_players_2026-12-09.txt"
@@ -198,6 +201,39 @@ def test_solar_system_parser_compact_cells():
     assert not record.warnings
 
 
+def test_solar_system_copied_without_heading():
+    """Copies that start below "Sonnensystem 3-86": at "Zentralstern" or only at "System 3-41"."""
+    key, result = parse(NO_HEADING)
+    assert key == "galaxy_system"
+    (record,) = result.records
+    data = record.data
+    assert (data["galaxy"], data["system"], data["center"], data["position_count"]) == (3, 86, "STELLARES SYSTEM", 10)
+    assert [(p["position"], p["owner"], p["alliance_rank"], p["points"]) for p in data["planets"] if p["owner"]] == [
+        (8, "SpielerD", "hc", 1389)
+    ]
+    assert not record.warnings
+
+    key, result = parse(NO_HEADING_COMPACT)
+    assert key == "galaxy_system"
+    (record,) = result.records
+    data = record.data
+    assert (data["galaxy"], data["system"], data["center"]) == (3, 41, "")  # no central object in the copy
+    assert len(data["planets"]) == 10 and data["planets"][9]["planet_type"] == "Gasriese"
+    assert [(p["position"], p["owner"], p["alliance_tag"], p["points"]) for p in data["planets"] if p["owner"]] == [
+        (9, "SpielerC", "AllyC", 3007)
+    ]
+    assert not record.warnings
+
+
+def test_solar_system_without_heading_keeps_known_center(member):
+    SolarSystem.objects.create(galaxy=3, system=41, center="STELLARES SYSTEM")
+    submit(fixture_text(NO_HEADING_COMPACT), member)
+    solar = SolarSystem.objects.get(galaxy=3, system=41)
+    assert solar.center == "STELLARES SYSTEM" and solar.scanned_at is not None
+    home = Occupation.objects.get(planet__galaxy=3, planet__system=41, planet__position=9)
+    assert (home.owner.name, home.points) == ("SpielerC", 3007)
+
+
 def test_solar_system_compact_cells_stores_owner(member):
     submit(fixture_text(COMPACT), member)
     occupation = Occupation.objects.get(planet__galaxy=2, planet__system=17, planet__position=7)
@@ -359,6 +395,29 @@ def test_rankings_update_players_and_alliances(member):
     assert Alliance.objects.count() == 15
 
 
+def test_alliance_ranking_keeps_a_score_history(member, member_client):
+    result = submit(fixture_text(ALLIANCES), member)
+    assert AllianceScore.objects.count() == 15
+    own = Alliance.objects.get(tag="TAG")
+    score = own.scores.get()
+    assert (score.points, score.avg_points, score.member_count, score.rank) == (20534, 1467, 14, 2)
+
+    process(result.paste)  # reparse adds nothing
+    assert AllianceScore.objects.count() == 15
+
+    text = fixture_text(ALLIANCES).replace("20.534", "19.000").replace("20534", "19000")
+    older = Paste.objects.create(raw_text=text, submitted_by=member)
+    Paste.objects.filter(pk=older.pk).update(submitted_at=timezone.now() - timedelta(days=3))
+    older.refresh_from_db()
+    process(older)  # an older ranking, re-parsed, fills the history
+    assert own.scores.count() == 2
+    own.refresh_from_db()
+    assert own.points == 20534  # the newer ranking stays current
+
+    page = member_client.get(own.get_absolute_url()).content.decode()
+    assert "Punkteverlauf" in page and "polyline" in page
+
+
 def test_ranking_removes_player_created_from_self_marker(member):
     stale = Player.objects.create(name="SpielerMDu", rank=22)
     submit(fixture_text(PLAYERS), member)
@@ -500,7 +559,7 @@ def test_nebula_system_page(member, member_client):
     system = SolarSystem.objects.get(galaxy=2, system=114)
     assert system.feature == "Grüner Nebel" and system.nebula == ("Grüner Nebel", "green")
     body = member_client.get(reverse("system_detail", args=[2, 114])).content.decode()
-    assert '<span class="badge nebula-green" title="Grüner Nebel">Gesteinsplanet</span>' in body
+    assert '<span class="badge nebula-green" title="Grüner Nebel. Entstehung: Eisdichte 0 bis +50 %' in body
     assert "nebula-green" not in body.split("Nichts")[0].rsplit("<tr", 1)[-1]  # nothing is no planet
 
 

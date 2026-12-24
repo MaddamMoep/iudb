@@ -1,6 +1,18 @@
 from django.contrib import admin
 
-from .models import Cost, CostFactor, Government, MemberGovernment, Requirement, Resource, TechItem, TechItemRevision
+from .models import (
+    Construction,
+    Cost,
+    CostFactor,
+    Government,
+    MemberGovernment,
+    MemberPlanet,
+    PlanetBuilding,
+    Requirement,
+    Resource,
+    TechItem,
+    TechItemRevision,
+)
 
 
 class CostInline(admin.TabularInline):
@@ -54,3 +66,24 @@ class MemberGovernmentAdmin(admin.ModelAdmin):
     list_display = ["user", "government", "observed_at"]
     list_filter = ["government"]
     raw_id_fields = ["paste"]
+
+
+class ConstructionInline(admin.TabularInline):
+    model = Construction
+    extra = 0
+    fields = ("name", "level", "started_at", "completes_at", "cancellable")
+    readonly_fields = fields
+
+
+class PlanetBuildingInline(admin.TabularInline):
+    model = PlanetBuilding
+    extra = 0
+    fields = ("name", "count", "active", "in_progress", "level")
+    readonly_fields = fields
+
+
+@admin.register(MemberPlanet)
+class MemberPlanetAdmin(admin.ModelAdmin):
+    list_display = ("user", "name", "coords", "game_id", "slots", "queue_seen_at", "buildings_seen_at")
+    list_filter = ("user",)
+    inlines = [ConstructionInline, PlanetBuildingInline]

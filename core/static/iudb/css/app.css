@@ -252,6 +252,7 @@ a.chip:hover { border-color: var(--kind, var(--pico-primary)); text-decoration: 
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .5rem; margin-bottom: 1rem; }
 .fact { padding: .45rem .7rem; border-radius: .5rem; background: var(--pico-card-background-color); border: 1px solid var(--pico-muted-border-color); }
 .fact small { display: block; color: var(--pico-muted-color); font-size: .72rem; text-transform: uppercase; letter-spacing: .03em; }
+.fact .note { display: block; color: var(--pico-muted-color); font-size: .78rem; margin-top: .2rem; }
 .fact strong { font-variant-numeric: tabular-nums; }
 .fact.fp { border-color: var(--kind-research); }
 .fact.wide { grid-column: span 2; }
@@ -638,3 +639,9 @@ table.status-geology td:first-child { padding-right: 2rem; }
 table.ship-values input, table.ship-values select { margin: 0; padding: .25rem .4rem; width: auto; min-width: 5.5rem; }
 table.ship-values input[disabled] { opacity: .45; }
 table.ship-values .error { color: #d9655f; }
+
+/* "Noch nicht gescannt": claims for a survey */
+.badge.mine { outline: 1px solid var(--pico-primary); }
+.claim-actions { white-space: nowrap; }
+.claim-actions .inline-form + .inline-form { margin-left: .3rem; }
+.notice-ok { color: var(--res-life); }

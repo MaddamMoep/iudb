@@ -30,8 +30,10 @@ def home(request):
     recent_pastes = list(Paste.objects.select_related("submitted_by").order_by("-submitted_at")[:8])
     context = {
         "planet_count": Planet.objects.count(),
-        "geoscan_count": GeoScan.objects.count(),
-        "geoscans_week": GeoScan.objects.filter(paste__submitted_at__gte=timezone.now() - timedelta(days=7)).count(),
+        "geoscan_count": GeoScan.objects.surveyed().count(),
+        "geoscans_week": GeoScan.objects.surveyed()
+        .filter(paste__submitted_at__gte=timezone.now() - timedelta(days=7))
+        .count(),
         "techitem_count": known,
         "owned_count": owned,
         "owned_percent": min(100, round(100 * owned / known)) if known else 0,
@@ -40,7 +42,7 @@ def home(request):
         "open_orders": Order.objects.filter(status=Order.Status.OPEN).count(),
         "best_free": best_free_planets(request.user),
         "recent_scans": rated_scans(
-            GeoScan.objects.select_related("planet", "submitted_by").order_by("-reported_at")[:6]
+            GeoScan.objects.surveyed().select_related("planet", "submitted_by").order_by("-reported_at")[:6]
         ),
         "recent_pastes": recent_pastes,
         "last_paste": recent_pastes[0] if recent_pastes else None,

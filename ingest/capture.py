@@ -26,6 +26,7 @@ from accounts.models import ApiToken, AuditEvent
 from core.models import SiteSettings
 from core.ratelimit import over_limit
 
+from .parsers.api_player import CAPTURE_KEY
 from .services import submit
 
 # Paths of the game API whose GET responses the script forwards. Only endpoints iudb has a
@@ -52,12 +53,21 @@ CAPTURE_PATHS = (
     "/alliances/tax/personal",
     "/government",
     "/genetics",
+    "/planet/construction-status",
+    "/planet-buildings",
+    "/fleet/planet-movements",
 )
+# Responses that do not name their planet: stored together with the path and query they came
+# from (see ``ingest/parsers/api_player.py``, ``unwrap``). The response itself is kept as text.
+WITH_URL = ("/planet-buildings", "/fleet/planet-movements")
 # Bump when the script changes, so the userscript managers offer the update.
-SCRIPT_VERSION = "1.2.0"
+SCRIPT_VERSION = "1.4.0"
 # The script sends each URL at most once per this many seconds: the game reloads some views in
 # the background (/research about every 30 seconds) with a slightly different body each time.
 SCRIPT_MIN_INTERVAL = 600
+# Paths the game does not reload in the background: a changed body is sent at once, so a
+# finished survey arrives when the member reopens the fleet reports or the system.
+SCRIPT_INSTANT_PATHS = ("/messages/fleet-reports", "/galaxy/system")
 SOURCE = "Userscript"
 
 
@@ -103,6 +113,9 @@ def capture(request):
     if page.path not in CAPTURE_PATHS:
         return _answer(400, "Diese Spielseite nimmt iudb per Userscript nicht an.")
 
+    if page.path in WITH_URL:
+        source_url = page.path + (f"?{page.query}" if page.query else "")
+        text = json.dumps({CAPTURE_KEY: {"url": source_url}, "response": text}, ensure_ascii=False)
     result = submit(text, token.user, source=SOURCE, reprocess=False)
     token.touch_capture()  # also for known texts: the monitoring only asks whether the hook still works
     paste = result.paste
@@ -147,6 +160,7 @@ def userscript(request):
                 "hosts": hosts,
                 "paths": list(CAPTURE_PATHS),
                 "minInterval": SCRIPT_MIN_INTERVAL,
+                "instantPaths": list(SCRIPT_INSTANT_PATHS),
             }
         ),
     }

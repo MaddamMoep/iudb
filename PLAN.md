@@ -47,7 +47,7 @@ Moved out of 0.4.0 on 2026-12-22, open until someone can test or the data exists
 - Calculators (transporters for an amount done; ship class effectiveness waits for warships)
 - Alliance treasury in the transfer ranking (done)
 - Ship values in the transfer ranking (done)
-- Claim planets for a geo survey
+- Claim planets for a geo survey (done)
 
 ### 0.6.0: Rating and range
 
@@ -79,7 +79,7 @@ These depend on features the game does not have yet; they get a version once it 
 
 ### Review the geo scan rating
 
-- **Status:** in progress (first version implemented; weights still need checking in the game)
+- **Status:** in progress (game values adopted 2026-12-23; tier thresholds still to check)
 - **Source:** maintainer, 2026-12-09
 - **Area:** `scans` (`scans/rating.py`, `scans/filters.py`, `SiteSettings`)
 
@@ -99,18 +99,28 @@ Done (2026-12-09), described in [docs/rating.md](docs/rating.md):
 - Explanation box "So wird bewertet" on the scan list.
 - `manage.py rating_stats` shows the score distribution to choose the thresholds.
 
+Done (2026-12-23), from the game's geology help (`/game-help/geology`), see docs/rating.md:
+
+- Special points follow the effects the game describes: Asteroidengürtel +40, Gold +30,
+  Ureinwohner +10, Natürliche Quelle +5, Toxisch and Radioaktiv −30, Planetarer Ring and
+  Instabiler Kern −50; Alte Ruinen and Wenig Rohstoffe 0 (the latter is in the densities already).
+  Migration `core` 0012 takes them over where the old defaults were unchanged.
+- Gravity counts by the genetics it needs ("Genetik" tab): 0.5 g to 2 g is neutral, otherwise
+  −10 points per genetics point (below 0.5 g −20, up to 5 g −70, up to 12 g −120; above 12 g
+  "nicht besiedelbar"). Points per GP are a setting. (The first version, −20 per g above 1 g,
+  was replaced the same day after maintainer feedback.)
+- Nebulae give no points (their generation effects are in the scanned values), but the scan list
+  and the planet page show them with their effects.
+- The weights stay (iron and chemicals full, ice density half, life conditions a quarter): the
+  game names no values to compare them with. The natural ice amount (`ice_amount`) is gone from
+  the game (2026-12); older scans keep the value on the planet page.
+
 Still open:
 
-- Are the weights right for IceUniverse (iron and chemicals full, ice density half, life
-  conditions a quarter)? They come from Icewars.
-- Point values for special properties are guesses: Gold +30 and Natürliche Quelle +5 are taken
-  from the iwdb (Gold, mystische Quelle), Wenig Rohstoffe −25 is our own guess. Which specials
-  exist in the game, and what do they do?
-- Gravity does not count yet. Does high gravity cost something (e.g. higher costs)? The natural
-  ice amount (`ice_amount`) is gone from the game (2026-12); the scan table no longer shows it,
-  older scans keep the value on the planet page.
-- Are 250 / 150 points the right tier thresholds? Check with `rating_stats` once there are
-  enough real scans (the test data ranges from 167 to 292).
+- Done 2026-12-23: tier thresholds 325 / 225 instead of 250 / 150, set in production and as new
+  defaults. `rating_stats` on 368 production scans (median 277, 25 % at 224, 75 % at 320) gave
+  63 % "sehr gut" with the old values; now 22 % / 52 % / 25 %. Check again when the game or
+  the rating changes.
 - Does one score fit all uses, or are separate ratings needed (settlement vs. resources)?
 
 Reference: rating of the old iwdb (`rating()` in `includes/function.php`, identical in the
@@ -327,6 +337,10 @@ Done (2026-12-21):
   handler treats scans of a planet within two seconds as the same report, since text, system
   view and fleet report may differ by a second. Survey reports without findings are skipped
   with a warning listing their fields, to learn the format of a failed survey.
+- Fleet reports and single systems are sent again at once when their body changed (2026-12-23,
+  script 1.4.0, `SCRIPT_INSTANT_PATHS`). A member reported that geo surveys did not arrive: in
+  production they did, but a survey that ended within 10 minutes of the last send waited for
+  the next visit after the limit, which looked like a failure.
 - Planet status (`/planet`), fleet (`/fleet`, `/fleet/flights`) and fleet reports
   (`/messages/fleet-reports`, transports and ship transfers) added (2026-12-21, script 1.1.0;
   parsers in `ingest/parsers/api_player.py`). Private messages have other paths and stay out.
@@ -361,7 +375,8 @@ Open:
 
 ### More from the game API
 
-- **Status:** idea
+- **Status:** in progress (construction status and buildings per planet done 2026-12-23;
+  planet movements wait for a foreign fleet)
 - **Source:** network requests of the real game, 2026-12-22
 - **Area:** `ingest/parsers/api_player.py`, `techtree` or `economy`, `fleet`
 
@@ -377,9 +392,23 @@ Responses the game loads that iudb does not read yet:
 - `/fleet/planet-movements?planetId=…`: fleets moving towards an own planet, also foreign ones,
   with the warning time of the planet's scanners. Could warn the alliance of incoming fleets.
 
+Done 2026-12-23 (responses captured in the game, nothing sent): the userscript (1.3.0) forwards
+all three. `/planet/construction-status` → page "Bauschleifen der Mitglieder" (slots, running and
+waiting buildings, when slots free up), the planet page and the MCP tool `member_constructions`.
+`/planet-buildings` → buildings per planet on "Gebäude der Mitglieder", the planet page and
+`member_buildings`; the response names its planet only in the URL, so the endpoint stores it
+wrapped with the URL. `/fleet/planet-movements` is only counted: the sample had only own flights.
+
+Open:
+
+- Ships in the construction status: the list was empty; stored raw with a warning until a
+  sample shows its format.
+- Foreign fleets in `/fleet/planet-movements`: a warning names their fields when one comes;
+  then decide on a warning for the alliance.
+
 ### New fields from the game update of 2026-12-22
 
-- **Status:** idea
+- **Status:** done (2026-12-23)
 - **Source:** comparison of the userscript captures before and after the update, 2026-12-22
 - **Area:** `ingest/parsers/api_json.py`, `api_player.py`, `scans`, `universe`, `fleet`
 
@@ -423,8 +452,21 @@ responses only gained fields that iudb ignores so far:
   with `failureReason` set still gives a normal transfer record; once its format is known it
   should get `failed` as well.
 - `/fleet`: `carrierCapabilities` per ship (`compatibleShips`, `pools`, `singleUse`,
-  `geologicalScan`). Hints that ships may survey planets later.
-- `/fleet/flights`: `recallCommunication` (whether a recall is allowed, and why not).
+  `geologicalScan`). Done 2026-12-23: `geologicalScan` is stored on the ship type
+  (`TechItem.can_scan`, `api_fleet` version 3; first per ship stock in version 2, which missed
+  ships in flight and ships from text pages) and marked 🔭 on "Schiffe der Mitglieder", on the
+  ship's page and in `member_ships`. In 30 production captures only the scout could scan; `compatibleShips` and
+  `pools` were always empty (left out until they carry something).
+- `/fleet/flights`: `recallCommunication` (whether a recall is allowed, and why not). Done
+  2026-12-23 (`api_flights` version 2): stored as `Flight.recall` with the game client's text for
+  the reason ("Auf dem Startplaneten fehlt die große Kommunikationsanlage.", also "Startplanet
+  steht nicht mehr zur Verfügung" and "Anlage nicht betriebsfähig"); the tech tree agrees: the
+  large communication facility "ermöglicht Kommunikation mit eignen Flotten". Only outbound
+  flights carry it. `scanDurationSeconds` (900 for every survey so far) is stored as
+  `Flight.scan_seconds`; an outbound survey shows when its result comes (arrival + duration).
+  The flight statuses `scanning`, `unloading` and `recalled` were shown in English before and
+  ended at the arrival; they are "Sondiert", "Entlädt" and "Zurückgerufen" now and end with
+  the scan, the unloading or the return. A scanning scout still counts as a survey on its way.
 - `/buildings`: `voraussetzungen.gebaeude_alternativen` (a required building another one can
   stand in for, e.g. "grosses Stahlwerk" for "kleines Stahlwerk"; four buildings so far). Done
   2026-12-23: stored as `Requirement.alternatives`, shown as "oder" on the tech item page; the
@@ -524,38 +566,6 @@ treasury, ship transfers (see below and Done). Open:
     Check first whether the game's report tells a lasting hand-over from a loan for a mission,
     or uses a report type of its own; decide with the first real copy.
 
-### Claim planets for a geo survey
-
-- **Status:** open
-- **Source:** fork github.com/Frighty91/iudb (page "Offene Scans", 2026-12-19 to 2026-12-21);
-  maintainer, 2026-12-23
-- **Area:** `scans` (page "Noch nicht gescannt", `unscanned_list`)
-
-The page "Noch nicht gescannt" lists the planets without a geo scan, but nothing stops two
-members from surveying the same planet. Idea: a member claims planets there for a survey
-("Scan übernehmen"), so others see they are taken:
-
-- A button per planet claims or releases it; one button claims all free planets of a system
-  shown in the list.
-- A claim expires after a number of days set in the site settings and can be renewed. It ends
-  as soon as a geo scan of the planet arrives.
-- Columns "übernommen von" and "bis", filters "nur freie" and "nur meine"; the list stays on its
-  page and filters after a click (htmx).
-- Claims are logged with `AuditEvent.log`.
-
-This is not the existing planet reservation ("bitte nicht besiedeln", `universe`), which is
-about colonising; a model of its own in `scans`. The page already shows surveys on their way
-from the fleet overview; a claim adds the plan before the probe flies.
-
-To decide before building:
-
-- A limit of claims per member: the fork has one, set in the settings. iudb did not take over
-  per-member limits for orders, offers and reservations (third fork review); maybe no limit, or
-  only a high one.
-- Whether only free planets can be claimed (the fork) or occupied ones too, since a geo survey of
-  an occupied planet is still useful.
-- Whether an active survey flight counts as a claim on its own.
-
 ### Raids and raid statistics
 
 - **Status:** blocked (needs raid or combat reports from the game)
@@ -587,6 +597,11 @@ A page per war, from the diplomacy status "Krieg" (stored with its start date) t
   members' planets near the enemy.
 - **With combat reports:** battles, raids and losses per side, per member and per day; loot
   balance; who fought most.
+
+Done 2026-12-23, groundwork: alliance score history (`AllianceScore`, one entry per pasted
+total ranking, kept like the player scores) with a "Punkteverlauf" on the alliance page; older
+rankings fill it with `reparse --parser highscore` and `--parser api_ranking`. No alliance was at
+war in production yet (17 neutral, 3 NAP), so the war page waits for a real war.
 
 Open: whether a war ends in the game or only the status changes (then the end is the first
 paste without "Krieg"); whether several alliances fight together.
@@ -681,8 +696,8 @@ Open:
   the Claude apps and ChatGPT still to try.
 - Tokens have no scopes: one token serves the userscript and MCP. Add scopes if members want a
   read-only token.
-- More tools on demand: solar system view, transfer rankings, alliance treasury, members'
-  buildings.
+- More tools on demand. Done 2026-12-23: `solar_system`, `transfer_ranking`,
+  `alliance_treasury`, `member_buildings`, and `get_alliance` with the score history.
 - Which questions members actually ask; adjust tool descriptions if the assistant picks the
   wrong tool.
 
@@ -703,13 +718,17 @@ Chemie; Klasse 2 Eis, Wasser, Energie; population on its own. The capacity per c
 `ship_tables["Ladekapazität"]` of the ship item (shipyard JSON or opened ship page); the classes
 do not share space. Shown: per ship type the ships needed per class and for everything, and a mix
 with the fewest ships (every assignment of classes to types is tried; a type used for several
-classes loads them at once, e.g. three KIS-01 instead of two KIS-01 and two Lurch). Credits are
-not loaded.
+classes loads them at once, e.g. three KIS-01 instead of two KIS-01 and two Lurch).
+
+Checked in the game's fleet dispatch (2026-12-23, maintainer and a test without sending): credits
+cannot be transported. The two classes have separate holds; within a class the resources share
+the hold but take different space per unit: Eisen 1, Stahl 2, Chemie 3, VV4A 4 (class 1); Eis 1,
+Energie 1, Wasser 2 (class 2). The calculator counts the space (`SPACE` in `calculator.py`); one
+Systrans takes 5,000 Eisen or 2,500 Stahl, as the game shows. Population is assumed to take 1
+(the dispatch showed no population field).
 
 Open:
 
-- Whether a hold really cannot take another class's goods, and whether credits can be
-  transported; check in the game with a mixed transport.
 - Effectiveness of ship classes: the shipyard JSON has `effektivitaet` and `kampfdaten`, but only
   for the civil ships so far.
 - Maybe: fuel (`verbrauch_chemische_elemente`) and flight time for a distance, once the formula is
@@ -752,6 +771,53 @@ Guests see no absences, since they show when members are open to attack. Past ab
 the database but are not shown. Open: show absences with orders and reservations, if wanted.
 
 ## Done
+
+### Claim planets for a geo survey
+
+- **Status:** done (2026-12-23)
+- **Source:** fork github.com/Frighty91/iudb (page "Offene Scans", 2026-12-19 to 2026-12-21);
+  maintainer, 2026-12-23
+- **Area:** `scans` (page "Noch nicht gescannt", `unscanned_list`)
+
+The page "Noch nicht gescannt" lists the planets without a geo scan, but nothing stops two
+members from surveying the same planet. Idea: a member claims planets there for a survey
+("Scan übernehmen"), so others see they are taken:
+
+- A button per planet claims or releases it; one button claims all free planets of a system
+  shown in the list.
+- A claim expires after a number of days set in the site settings and can be renewed. It ends
+  as soon as a geo scan of the planet arrives.
+- Columns "übernommen von" and "bis", filters "nur freie" and "nur meine"; the list stays on its
+  page and filters after a click (htmx).
+- Claims are logged with `AuditEvent.log`.
+
+This is not the existing planet reservation ("bitte nicht besiedeln", `universe`), which is
+about colonising; a model of its own in `scans`. The page already shows surveys on their way
+from the fleet overview; a claim adds the plan before the probe flies.
+
+To decide before building:
+
+- A limit of claims per member: the fork has one, set in the settings. iudb did not take over
+  per-member limits for orders, offers and reservations (third fork review); maybe no limit, or
+  only a high one.
+- Whether only free planets can be claimed (the fork) or occupied ones too, since a geo survey of
+  an occupied planet is still useful.
+- Whether an active survey flight counts as a claim on its own.
+
+Decided by the maintainer (2026-12-23): no limit per member; any planet can be claimed, also an
+occupied one; a survey flight on its way does not count as a claim, it is only shown.
+
+Done (2026-12-23): `scans.ScanClaim` (planet, member, until, released), `scans/claims.py`. On
+"Noch nicht gescannt" the columns "Übernommen von" and "bis" and the buttons "übernehmen",
+"verlängern", "freigeben" (own claims, or any as admin, HP or HC) and "System (n)" on the first
+row of a system, which claims its free planets that the list shows with its filters. New filter
+"Übernahme" (alle / nur freie / nur meine). After a click htmx redraws the table with the same
+filters and page and a message above it; without JavaScript the forms redirect back. A claim lasts
+`scan_claim_days` (site setting "Übernahme für Sondierung gilt (Tage)", default 3) and ends as soon
+as a geo scan of the planet arrives that was reported after the claim was made, so a reparsed
+older scan does not end it. Guests see claims but cannot claim. Logged with `AuditEvent`
+(`scan_claim.created`, `.extended`, `.released`). The MCP tool `unscanned_planets` names who
+claimed a planet and takes `claim=free|mine`.
 
 ### Alliance treasury in the transfer ranking
 
@@ -1322,6 +1388,15 @@ After submitting, the paste page shows the empty form again instead of a separat
 so the next copy can be pasted without a click. A short line per text above the form says what
 was recognised; the result tables follow below the form. The "Auswerten" button is also above
 the text field.
+
+### Correct the values of new homeworlds
+
+- **Status:** done (2026-12-24)
+- **Source:** user feedback, 2026-12-23
+
+The game replaces a planet's values when it becomes a new player's homeworld, so an older geo scan
+is wrong. The system view now puts the known homeworld values on top of it (see docs/rating.md,
+"Homeworlds").
 
 ## Rejected
 

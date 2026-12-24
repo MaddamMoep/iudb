@@ -8,11 +8,25 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ## [Unreleased]
 
+### Updating
+
+- Run `manage.py reparse --parser api_system` and `manage.py reparse --parser galaxy_system` once
+  to correct homeworlds that are already known.
+
+### Added
+
+- **Homeworlds:** when a system view shows a scanned planet as a new player's homeworld, its values
+  change to those of every homeworld (100 %, 1 g, moon). The old scan stays in the list, and a new
+  scan replaces the values.
+
 ### Fixed
 
 - **Ship transfer reports:** a failed hand-over ("Schiffsübergabe nicht möglich – Rückflug",
   e.g. to a foreign planet) was stored as "teilweise erkannt: Empfänger fehlt". It is now
   recognised as failed with its reason and books nothing (parser version 2).
+- **Solar systems:** a copy that starts below the heading "Sonnensystem 2-86" (at "Zentralstern"
+  or only at "System 2-86") was not recognised. It is now read from the "System" line; without
+  the central object in the copy, the stored one stays (parser version 5).
 - **Ships:** a copy of only the opened ship panel in the shipyard (without "Zurück zur
   Schiffsübersicht") was not recognised. It is now read like the whole page (parser version 3).
 

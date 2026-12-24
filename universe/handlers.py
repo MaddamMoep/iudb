@@ -11,9 +11,20 @@ from django.urls import reverse
 
 from accounts.models import AuditEvent
 from ingest.handlers import Outcome, handles
+from scans.homeworld import apply_homeworld_values
 from scans.models import Planet
 
-from .models import Alliance, Galaxy, Occupation, PlanetEvent, Player, PlayerScore, Reservation, SolarSystem
+from .models import (
+    Alliance,
+    AllianceScore,
+    Galaxy,
+    Occupation,
+    PlanetEvent,
+    Player,
+    PlayerScore,
+    Reservation,
+    SolarSystem,
+)
 
 
 def _newer(stored, when) -> bool:
@@ -101,7 +112,7 @@ def save_solar_system(record, paste):
     system.scanned_at, system.scanned_by = when, paste.submitted_by
     system.save()
 
-    events, released, colonies = [], 0, 0
+    events, homeworlds, released, colonies = [], [], 0, 0
     for entry in data["planets"]:
         planet, _ = Planet.objects.get_or_create(
             galaxy=data["galaxy"], system=data["system"], position=entry["position"]
@@ -114,10 +125,14 @@ def save_solar_system(record, paste):
             events.append(event)
         if owner is not None:
             released += _release_reservations(planet, owner, when)
+            if apply_homeworld_values(planet, paste, when):
+                homeworlds.append(planet.coords)
 
     parts = [f"{colonies} besiedelt"]
     if events:
         parts.append("Änderungen: " + "; ".join(events))
+    if homeworlds:
+        parts.append("Werte auf Heimatplanet gesetzt: " + ", ".join(homeworlds))
     if released:
         parts.append(f"{released} Reservierung(en) beendet")
     if data["kind"] == "stargate":
@@ -300,6 +315,17 @@ def save_alliance_ranking(record, paste):
     count = 0
     for entry in data["alliances"]:
         alliance = Alliance.by_tag(entry["tag"], entry["name"])
+        AllianceScore.objects.get_or_create(
+            alliance=alliance,
+            recorded_at=when,
+            defaults={
+                "points": entry["points"],
+                "avg_points": entry["avg_points"],
+                "member_count": entry["members"],
+                "rank": entry["rank"],
+                "rank_change": entry.get("rank_change"),
+            },
+        )
         if _newer(alliance.ranking_updated_at, when):
             continue
         alliance.member_count = entry["members"]

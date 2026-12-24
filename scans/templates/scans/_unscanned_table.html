@@ -1,9 +1,10 @@
 {% load iudb %}
+{% if notice %}<p class="{% if notice_ok %}notice-ok{% else %}error{% endif %}" role="status"><small>{{ notice }}</small></p>{% endif %}
 <p class="muted"><small>{{ page.paginator.count }} Planeten ohne Geoscan</small></p>
 <div class="overflow-auto">
 <table class="compact striped">
   <thead>
-    <tr><th>Koord.</th><th>Typ</th><th>Besitzer</th><th>Allianz</th><th>Reservierung</th><th>Systemansicht</th></tr>
+    <tr><th>Koord.</th><th>Typ</th><th>Besitzer</th><th>Allianz</th><th>Reservierung</th><th>Systemansicht</th><th>Übernommen von</th><th>bis</th>{% if user.can_submit %}<th></th>{% endif %}</tr>
   </thead>
   <tbody>
   {% for planet in page %}{% with owner=planet.occupation.owner %}
@@ -15,9 +16,16 @@
       <td>{% if owner.alliance %}<small class="muted">[{{ owner.alliance.tag }}]</small>{% endif %}</td>
       <td>{% for r in planet.active_reservations %}<span class="badge reserved-badge" title="reserviert bis {{ r.expires_at|date:'d.m.' }}">★ {{ r.user }}</span>{% endfor %}</td>
       <td>{% if planet.system_seen_at %}<a href="{% url 'system_detail' planet.galaxy planet.system %}" class="{{ planet.system_seen_at|age_class }}">{{ planet.system_seen_at|date:"d.m.y" }}</a>{% else %}<a href="{% url 'system_detail' planet.galaxy planet.system %}" class="muted">–</a>{% endif %}</td>
+      <td>{% if planet.claim %}<span class="badge{% if planet.claim.user_id == user.pk %} mine{% endif %}">🔭 {{ planet.claim.user }}</span>{% endif %}</td>
+      <td>{% if planet.claim %}<small>{{ planet.claim.expires_at|date:"d.m. H:i" }}</small>{% endif %}</td>
+      {% if user.can_submit %}<td class="claim-actions">
+        {% if not planet.claim %}{% include "scans/_claim_button.html" with url_name="scan_claim" pk=planet.pk label="übernehmen" %}
+        {% elif planet.claim_changeable %}{% include "scans/_claim_button.html" with url_name="scan_claim_extend" pk=planet.claim.pk label="verlängern" %}{% include "scans/_claim_button.html" with url_name="scan_claim_release" pk=planet.claim.pk label="freigeben" %}{% endif %}
+        {% ifchanged planet.galaxy planet.system %}{% if planet.system_free > 1 %}<form method="post" action="{% url 'scan_claim_system' planet.galaxy planet.system %}" hx-post="{% url 'scan_claim_system' planet.galaxy planet.system %}" hx-target="#unscanned-table" class="inline-form">{% csrf_token %}<input type="hidden" name="back" value="{{ back }}"><button class="outline secondary" title="alle freien Planeten von {{ planet.galaxy }}:{{ planet.system }} in dieser Liste übernehmen">System ({{ planet.system_free }})</button></form>{% endif %}{% endifchanged %}
+      </td>{% endif %}
     </tr>
   {% endwith %}{% empty %}
-    <tr><td colspan="6" class="muted">Keine Planeten ohne Geoscan gefunden.</td></tr>
+    <tr><td colspan="9" class="muted">Keine Planeten ohne Geoscan gefunden.</td></tr>
   {% endfor %}
   </tbody>
 </table>

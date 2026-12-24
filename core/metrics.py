@@ -100,7 +100,7 @@ def render_metrics() -> str:
 
     objects = {
         "planet": Planet.objects.count(),
-        "geo_scan": GeoScan.objects.count(),
+        "geo_scan": GeoScan.objects.surveyed().count(),
         "tech_item": TechItem.objects.filter(is_placeholder=False).count(),
         "solar_system": SolarSystem.objects.count(),
         "player": Player.objects.count(),

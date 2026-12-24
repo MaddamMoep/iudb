@@ -1,0 +1,1 @@
+<form method="post" action="{% url url_name pk %}" hx-post="{% url url_name pk %}" hx-target="#unscanned-table" class="inline-form">{% csrf_token %}<input type="hidden" name="back" value="{{ back }}"><button class="outline secondary">{{ label }}</button></form>

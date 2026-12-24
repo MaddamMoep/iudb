@@ -27,6 +27,10 @@ PLANET_GEOLOGY = "api_planet_2026-12-22.json"  # a colony, after the game update
 FLEET = "api_fleet_2026-12-21.json"
 FLIGHTS = "api_flights_2026-12-21.json"
 REPORTS = "api_fleet_reports_2026-12-21.json"
+# after the game update of 2026-12-22: scan capability, recall and scan duration
+FLEET_NEW = "api_fleet_2026-12-23.json"
+FLIGHTS_OUTBOUND = "api_flights_outbound_2026-12-23.json"  # 16:08 UTC
+FLIGHTS_SCANNING = "api_flights_scanning_2026-12-23.json"  # the same flights at 16:50 UTC
 SHIP_TRANSFER_TEXT = "ship_transfer_report_2026-12-20.txt"
 
 
@@ -414,3 +418,80 @@ def test_research_rate_sums_the_planets_from_the_api(member):
     status.seen_at = timezone.now() + timedelta(minutes=1)
     status.save()
     assert PlanetStatus.research_rate(member) == 900
+
+
+# --- fields of the game update of 2026-12-22 ---------------------------------------------------
+
+
+def test_fleet_lists_which_ship_types_can_scan():
+    (record,) = ApiFleetParser().parse(fixture_text(FLEET_NEW)).records
+    can_scan = {ship["game_id"]: ship["can_scan"] for ship in record.data["scan_capable"]}
+    assert can_scan["scout"] is True  # all scouts were in flight: they count anyway
+    assert can_scan["systrans"] is False and can_scan["lurch_systemtransporter_klasse_2"] is False
+    # an older response without the field says nothing
+    (old,) = ApiFleetParser().parse(fixture_text(FLEET)).records
+    assert "scan_capable" not in old.data
+
+
+@pytest.mark.django_db
+def test_scan_capability_is_stored_on_the_ship_type(member, member_client, ships, django_user_model):
+    # another member's scouts come from a text page, which does not tell whether ships can scan
+    other = django_user_model.objects.create_user("andere", password="x")
+    snapshot = FleetSnapshot.objects.create(
+        user=other, galaxy=3, system=44, position=8, observed_at=timezone.now() - timedelta(hours=1)
+    )
+    ShipStock.objects.create(snapshot=snapshot, name="Scout", item=ships["scout"], count=4)
+    ShipStock.objects.create(snapshot=snapshot, name=ships["lurch"].name, item=ships["lurch"], count=1)
+
+    paste = submit(fixture_text(FLEET_NEW), member).paste
+    ships["scout"].refresh_from_db()
+    ships["lurch"].refresh_from_db()
+    assert ships["scout"].can_scan is True and ships["scout"].can_scan_seen_at == paste.submitted_at
+    assert ships["lurch"].can_scan is False
+    body = member_client.get(reverse("member_ships")).content.decode()
+    assert "🔭" in body.split(">Scout</a>")[1].split("</td>")[0]
+    assert "🔭" not in body.split("Lurch (Systemtransporter Klasse 2)</a>")[1].split("</td>")[0]
+    body = member_client.get(ships["scout"].get_absolute_url()).content.decode()
+    assert "kann sondieren" in body
+
+    # an older page does not undo a newer one
+    ships["scout"].can_scan_seen_at = paste.submitted_at + timedelta(days=1)
+    ships["scout"].can_scan = False
+    ships["scout"].save()
+    process(paste)
+    ships["scout"].refresh_from_db()
+    assert ships["scout"].can_scan is False
+
+
+def test_flights_recall_and_scan_duration():
+    (record,) = ApiFlightsParser().parse(fixture_text(FLIGHTS_OUTBOUND)).records
+    transport, returning, *surveys = record.data["missions"]
+    reason = "nicht möglich: Auf dem Startplaneten fehlt die große Kommunikationsanlage."
+    assert transport["recall"] == reason and transport["scan_seconds"] is None
+    assert returning["recall"] == ""  # flying back: the game gives no recall info
+    assert [s["recall"] for s in surveys] == [reason] * 3
+    assert [s["scan_seconds"] for s in surveys] == [900] * 3
+
+
+def test_flights_scanning_and_unloading_end_at_the_end_of_the_status():
+    (record,) = ApiFlightsParser().parse(fixture_text(FLIGHTS_SCANNING)).records
+    unloading, scanning, _, returning = record.data["missions"]
+    assert unloading["direction"] == "Entlädt"
+    assert unloading["arrival_at"] == "2026-12-23T17:54:33+01:00"  # unloadingEndsAt
+    assert scanning["direction"] == "Sondiert" and scanning["target"] == [3, 51, 5]
+    assert scanning["arrival_at"] == "2026-12-23T18:03:56+01:00"  # scanEndsAt, not the arrival
+    assert returning["direction"] == "Rückflug" and returning["target"] == [3, 42, 3]
+
+
+@pytest.mark.django_db
+def test_survey_result_time(member, ships):
+    submit(fixture_text(FLIGHTS_OUTBOUND), member)
+    survey = Flight.objects.get(user=member, system=51, position=5)
+    assert survey.direction == "Hinflug" and survey.scan_seconds == 900
+    assert survey.result_at == survey.arrival_at + timedelta(seconds=900)
+    assert survey.recall.startswith("nicht möglich")
+    submit(fixture_text(FLIGHTS_SCANNING), member)
+    survey = Flight.objects.get(user=member, system=51, position=5)
+    assert survey.direction == "Sondiert" and survey.result_at == survey.arrival_at
+    assert Flight.objects.surveys().filter(user=member).count() == 2  # scanning still counts
+    assert Flight.objects.get(user=member, mission="Transport").result_at is None

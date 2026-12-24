@@ -36,21 +36,36 @@ def test_capacities_from_the_shipyard_json(shipyard):
 
 
 def test_plan_counts_each_cargo_class_apart(shipyard):
+    # space: Stahl 2 and Chemie 3 per unit, Eis 1
     cargo, needs, mix = plan({"stahl": 12000, "chemie": 3000, "eis": 3000}, transporters())
-    assert cargo == {"Klasse 1": 15000, "Klasse 2": 3000}
+    assert cargo == {"Klasse 1": 33000, "Klasse 2": 3000}
     by_name = {need.ship.name: need for need in needs}
-    assert by_name[SYSTRANS].per_class == {"Klasse 1": 3, "Klasse 2": None}
+    assert by_name[SYSTRANS].per_class == {"Klasse 1": 7, "Klasse 2": None}
     assert by_name[SYSTRANS].total is None and by_name[SYSTRANS].missing == ["Klasse 2"]
-    # KIS-01 loads both classes at once: 2 for class 1, 3 for class 2
-    assert by_name[KIS].total == 3
+    # KIS-01 loads both classes at once: 4 for class 1, 3 for class 2
+    assert by_name[KIS].total == 4
     assert needs[0].ship.name == KIS
-    # three KIS-01 for both classes beat two KIS-01 plus two Lurch
+    # four KIS-01 for both classes beat seven Systrans plus two Lurch
     assert [(ship.name, count, loads) for ship, count, loads in mix] == [
-        (KIS, 3, [("Klasse 1", 15000), ("Klasse 2", 3000)])
+        (KIS, 4, [("Klasse 1", 33000), ("Klasse 2", 3000)])
     ]
     # without the KIS-01: one type per class
     _, _, mix = plan({"stahl": 12000, "eis": 3000}, [shipyard[SYSTRANS], shipyard[LURCH]])
-    assert [(ship.name, count) for ship, count, _ in mix] == [(SYSTRANS, 3), (LURCH, 2)]
+    assert [(ship.name, count) for ship, count, _ in mix] == [(SYSTRANS, 5), (LURCH, 2)]
+
+
+def test_space_per_unit_matches_the_fleet_dispatch(shipyard):
+    """Maxima the game shows for one Systrans (5,000) and one Lurch (2,000)."""
+    systrans, lurch = [shipyard[SYSTRANS]], [shipyard[LURCH]]
+    for key, most in (("eisen", 5000), ("stahl", 2500), ("chemie", 1666), ("vv4a", 1250)):
+        assert plan({key: most}, systrans)[1][0].total == 1
+        assert plan({key: most + 1}, systrans)[1][0].total == 2
+    for key, most in (("eis", 2000), ("energie", 2000), ("wasser", 1000)):
+        assert plan({key: most}, lurch)[1][0].total == 1
+        assert plan({key: most + 1}, lurch)[1][0].total == 2
+    # the resources of a class share the hold: 1,000 Eisen leave room for 2,000 Stahl
+    assert plan({"eisen": 1000, "stahl": 2000}, systrans)[1][0].total == 1
+    assert plan({"eisen": 1000, "stahl": 2001}, systrans)[1][0].total == 2
 
 
 def test_plan_takes_one_type_once_for_several_classes(shipyard):
@@ -82,7 +97,7 @@ def test_calculator_takes_the_open_amounts_of_an_order(shipyard, member, member_
     OrderLine.objects.create(order=order, resource=Resource.for_name("Stahl"), quantity=7000)
     OrderLine.objects.create(order=order, ship=shipyard[LURCH], quantity=1)  # ships are not cargo
     response = member_client.get(reverse("transport_calculator"), {"bestellung": order.pk})
-    assert response.context["cargo"] == {"Klasse 1": 7000}
+    assert response.context["cargo"] == {"Klasse 1": 14000}  # Stahl takes 2 per unit
     assert 'value="7.000"' in response.content.decode()
     detail = member_client.get(order.get_absolute_url()).content.decode()
     assert f"?bestellung={order.pk}" in detail
