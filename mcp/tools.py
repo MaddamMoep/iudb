@@ -15,7 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from django.conf import settings
-from django.db.models import Count, Max, Prefetch, Q, Sum
+from django.db.models import Prefetch, Q
 from django.urls import reverse
 from django.utils import timezone
 
@@ -28,6 +28,7 @@ from economy.models import (
     PlanetStatus,
     TreasurySnapshot,
     TreasuryTransaction,
+    member_totals,
     player_amounts,
 )
 from fleet.models import FleetSnapshot, Flight, ShipOrder, Yard, surveys_by_coords
@@ -908,21 +909,11 @@ def transfer_ranking(ctx: Context, args: dict) -> dict:
 def alliance_treasury(ctx: Context, args: dict) -> dict:
     _economy_allowed(ctx)
     limit = _limit(args)
-    member = _member_filter(args, "member_name")
+    bookings = TreasuryTransaction.objects.all()
+    name = str(args.get("member") or "").strip()
+    if name:  # a payout "A → B" belongs to B (``payee_name``)
+        bookings = bookings.filter(Q(member_name__iexact=name) | Q(member_name__iendswith=f"→ {name}"))
     latest = TreasurySnapshot.objects.first()
-    totals = (
-        TreasuryTransaction.objects.filter(**member)
-        .values("member_name")
-        .annotate(
-            deposits=Sum("amount", filter=Q(amount__gt=0)),
-            withdrawals=Sum("amount", filter=Q(amount__lt=0)),
-            total=Sum("amount"),
-            count=Count("pk"),
-            last=Max("booked_at"),
-        )
-        .order_by("-total", "member_name")
-    )
-    bookings = TreasuryTransaction.objects.filter(**member)[:limit]
     return {
         "url": ctx.base_url(reverse("treasury")),
         "balance": _money(latest.balance) if latest else None,
@@ -944,7 +935,7 @@ def alliance_treasury(ctx: Context, args: dict) -> dict:
                 "bookings": row["count"],
                 "last": _date(row["last"]),
             }
-            for row in totals
+            for row in member_totals(bookings)
         ],
         "recent_bookings": [
             {
@@ -954,7 +945,7 @@ def alliance_treasury(ctx: Context, args: dict) -> dict:
                 "amount": _money(b.amount),
                 "balance_after": _money(b.balance),
             }
-            for b in bookings
+            for b in bookings[:limit]
         ],
     }
 

@@ -174,6 +174,27 @@ def test_treasury_payout_names_actor_and_recipient_like_the_page():
     assert record.data["transactions"][1]["member"] == original["actor"]
 
 
+def test_treasury_payout_from_text_and_json_is_stored_once(member):
+    """The payout's code in the API is not known yet; any code must give the page's booking."""
+    submit(fixture_text("alliance_treasury_payouts_2026-12-18.txt"), member)
+    count = TreasuryTransaction.objects.count()
+    data = json.loads(fixture_text(HISTORY))
+    payout = {
+        **data["transactions"][0],
+        "transaction_type": "some_code",
+        "amount": "-2.000000",
+        "balance_after": "1.000000",
+        "actor": "SpielerB",
+        "recipient": "SpielerA",
+        "created_at": "2026-11-27T12:32:10Z",
+    }
+    text = json.dumps({**data, "transactions": [payout]})
+    (record,) = ApiTreasuryParser().parse(text).records
+    assert record.warnings == ["Unbekannte Buchungsart „some_code“ mit Empfänger; als „Auszahlung“ übernommen."]
+    submit(text, member)
+    assert TreasuryTransaction.objects.count() == count
+
+
 def test_treasury_entry_from_text_and_json_is_stored_once(member):
     """The same entry pasted from the page and sent by the userscript."""
     text = (

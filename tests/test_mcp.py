@@ -351,6 +351,18 @@ def test_transfer_ranking_and_treasury(token, make_user):
     assert call(token, "alliance_treasury", {"member": "spielera"})["members"][0]["deposits"] == 300.0
 
 
+def test_treasury_payout_belongs_to_the_receiver(token, member):
+    submit(fixture_text("alliance_treasury_payouts_2026-12-18.txt"), member)
+    members = call(token, "alliance_treasury")["members"]
+    assert not any("→" in row["member"] for row in members)
+    only_a = call(token, "alliance_treasury", {"member": "spielera", "limit": 50})
+    (row,) = only_a["members"]
+    assert (row["member"], row["withdrawals"]) == ("SpielerA", 2.0)
+    assert "SpielerB → SpielerA" in {b["member"] for b in only_a["recent_bookings"]}
+    only_b = call(token, "alliance_treasury", {"member": "SpielerB", "limit": 50})
+    assert "SpielerB → SpielerA" not in {b["member"] for b in only_b["recent_bookings"]}
+
+
 def test_member_buildings(token, member):
     submit(fixture_text("api_buildings_2026-12-10.json"), member)
     found = call(token, "member_buildings", {"building": "kleine Eisenmine"})

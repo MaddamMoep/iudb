@@ -29,6 +29,7 @@ from .genetics import _de
 ROLES = {"hp": ("hp", "HP"), "hc": ("hc", "HC"), "member": ("member", "Mitglied")}
 RELATIONS = {"nap": "Nichtangriffspakt", "war": "Krieg", "ally": "Bündnis"}
 TRANSACTION_KINDS = {"tax": "Allianzsteuer", "deposit": "Einzahlung"}
+PAYOUT = "Auszahlung"
 TAX_MODELS = {"income": "Einkommenssteuer"}
 TAX_INTERVALS = {"weekly": "Wöchentlich"}
 TAX_STATUS = {"paid": "Bezahlt", "zero_due": "Nichts fällig"}
@@ -233,15 +234,22 @@ class ApiTreasuryParser(Parser):
         """Newest first, like the page and the response."""
         transactions = []
         for entry in _dicts(entries):
-            kind = _label(entry.get("transaction_type"), TRANSACTION_KINDS, "Buchungsart", warnings)
             actor, recipient = str(entry.get("actor") or ""), str(entry.get("recipient") or "")
+            code, amount = entry.get("transaction_type"), _money(entry.get("amount"))
+            if recipient and amount and amount.startswith("-") and code not in TRANSACTION_KINDS:
+                # The code of a payout is not known yet. The kind is part of the booking's key, so it
+                # must be the page's word, or a payout pasted and sent would count twice.
+                kind = PAYOUT
+                warnings.append(f"Unbekannte Buchungsart „{code}“ mit Empfänger; als „{PAYOUT}“ übernommen.")
+            else:
+                kind = _label(code, TRANSACTION_KINDS, "Buchungsart", warnings)
             transactions.append(
                 {
                     "kind": kind,
                     # like the page: a payout shows "who paid out → who got it" ("SpielerB → SpielerA")
                     "member": f"{actor} → {recipient}" if recipient else actor,
                     "at": _minute(entry.get("created_at")),
-                    "amount": _money(entry.get("amount")),
+                    "amount": amount,
                     "balance": _money(entry.get("balance_after")),
                 }
             )

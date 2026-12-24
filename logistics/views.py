@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 from accounts.models import AuditEvent
 from accounts.permissions import admin_required, economy_required, submit_required
 from core.models import SiteSettings
-from economy.models import TreasuryTransaction, payee_name
+from economy.models import TreasuryTransaction, member_totals
 from ingest.parsers.util import parse_coords
 from techtree.models import Resource, TechItem
 
@@ -579,11 +579,7 @@ def _treasury_flows(since):
     if since is not None:
         bookings = bookings.filter(booked_at__gte=since)
     # A payout "SpielerB → SpielerA" belongs to SpielerA: SpielerB only confirmed it.
-    sums: dict[str, dict] = {}
-    for member_name, amount in bookings.values_list("member_name", "amount"):
-        row = sums.setdefault(payee_name(member_name), {"member_name": payee_name(member_name), "paid": 0, "got": 0})
-        row["paid" if amount > 0 else "got"] += amount
-    rows = [row for row in sums.values() if row["member_name"]]
+    rows = [row for row in member_totals(bookings) if row["member_name"]]
     if not rows:
         return []
     credits = Resource.for_name("Credits")
@@ -595,23 +591,23 @@ def _treasury_flows(since):
     }
     flows = []
     for row in rows:
-        if row["paid"]:
+        if row["deposits"]:
             flows.append(
                 {
                     "transfer__sender_name": row["member_name"],
                     "transfer__receiver_name": "",
                     **resource,
-                    "total": float(row["paid"]),
+                    "total": float(row["deposits"]),
                     "treasury": True,
                 }
             )
-        if row["got"]:
+        if row["withdrawals"]:
             flows.append(
                 {
                     "transfer__sender_name": "",
                     "transfer__receiver_name": row["member_name"],
                     **resource,
-                    "total": -float(row["got"]),
+                    "total": -float(row["withdrawals"]),
                     "treasury": True,
                 }
             )

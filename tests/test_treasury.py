@@ -208,6 +208,17 @@ def test_treasury_page(member_client, member):
     assert totals["SpielerB"] == Decimal("6000") and totals["SpielerA"] == Decimal("844.67891")
 
 
+def test_treasury_page_counts_payouts_for_the_receiver(member_client, member):
+    submit(fixture_text("alliance_treasury_payouts_2026-12-18.txt"), member)
+    response = member_client.get(reverse("treasury"))
+    rows = {row["member_name"]: row for row in response.context["members"]}
+    assert not any("→" in name for name in rows)
+    assert rows["SpielerA"]["withdrawals"] == Decimal("-2")
+    assert rows["SpielerB"]["withdrawals"] == Decimal("-8571.242063")
+    assert rows["SpielerE"]["withdrawals"] is None and rows["SpielerE"]["count"] == 1
+    assert "SpielerB → SpielerA" in response.content.decode()  # the history shows both names
+
+
 def test_treasury_page_with_tax_settlement(member_client, member):
     submit(fixture_text(TREASURY), member)
     submit(fixture_text(WITH_TAX), member)

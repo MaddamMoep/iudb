@@ -364,7 +364,8 @@ Open:
 - No fallback to `innerText` for pages without JSON yet (the bookmarklet covers those).
 - Check the alliance paths with an HP and a member without rights (`/alliances/treasury`
   answered with `"role":"hc"`; other roles may get less) and with a withdrawal in the treasury
-  (only `tax` and `deposit` seen so far).
+  (only `tax` and `deposit` seen so far; a negative booking with `recipient` is taken as
+  "Auszahlung" with a warning that names its code, so add the code to `TRANSACTION_KINDS`).
 - Watch for a CSP or a client change that stops the hook. Since 2026-12-23 iudb notes the time of
   the last delivered page per token (`ApiToken.last_capture_at`, also for known texts) and reports
   it as `iudb_last_capture_timestamp_seconds` and `iudb_userscripts_active`; my-observability
@@ -838,16 +839,17 @@ To decide before building:
 - The member's tax history ("Meine Steuerhistorie") and the bookings may show the same payment;
   it must count once. The fork matches same player and amount within 10 minutes; iudb already
   stores each settlement, so match settlement and booking first.
-- Entries without a member and withdrawals have not been seen in a real copy yet (see "Alliance
-  treasury" under Done); bookings that name no member are left out.
+- Entries without a member have not been seen in a real copy yet (see "Alliance treasury" under
+  Done); bookings that name no member are left out.
 
 Done (2026-12-23), decided by the maintainer: the bookings count with the weight of Credits; the
 alliance tax counts like a voluntary deposit. A positive booking counts as credits the member
-sent, a negative one (payout, not seen yet) as credits received; bookings without a member are
+sent, a negative one (payout) as credits received; bookings without a member are
 left out. Only the member side appears: the alliance has no row of its own in "Erhalten von" or
 "Bilanz". No matching with "Meine Steuerhistorie" is needed: the ranking reads only the stored
 bookings (`TreasuryTransaction`, each stored once), not the tax history. The points cell shows
-"davon Allianzkasse" in its tooltip.
+"davon Allianzkasse" in its tooltip. A payout reads "SpielerB → SpielerA" (real copy from
+2026-12-18) and counts for the receiver; the one who paid it out only confirmed it.
 
 ### Ship values in the transfer ranking
 
@@ -1140,8 +1142,9 @@ transactions once each (key over time, kind, member, amount and balance). The pa
 balance, totals per member, each member's newest tax statement with the expected tax, and the
 newest 200 transactions. Since 2026-12-15 (copy with the first settlement, parser version 2) the
 tax history ("Meine Steuerhistorie") is parsed: date, model, status, amount and amount due per
-settlement; the page shows each member's last settlement. Open: withdrawals and entries without a
-member are parsed but not yet seen in a real copy; how an unpaid settlement looks is unknown.
+settlement; the page shows each member's last settlement. Payouts ("SpielerB → SpielerA",
+copy from 2026-12-18) belong to the receiver, also in the totals per member. Open: entries without
+a member are parsed but not yet seen in a real copy; how an unpaid settlement looks is unknown.
 
 ### Play style in the member list
 

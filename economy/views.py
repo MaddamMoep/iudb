@@ -1,11 +1,19 @@
 from collections import defaultdict
 
-from django.db.models import Count, Max, Q, Sum
+from django.db.models import Q
 from django.shortcuts import render
 
 from accounts.permissions import economy_required
 
-from .models import NEARLY_FULL, PLAYER_WIDE, PlanetStatus, TreasurySnapshot, TreasuryTransaction, player_amounts
+from .models import (
+    NEARLY_FULL,
+    PLAYER_WIDE,
+    PlanetStatus,
+    TreasurySnapshot,
+    TreasuryTransaction,
+    member_totals,
+    player_amounts,
+)
 
 # Transactions shown on the treasury page.
 TRANSACTION_LIMIT = 200
@@ -137,17 +145,6 @@ def overview(request):
 @economy_required
 def treasury(request):
     latest = TreasurySnapshot.objects.first()
-    members = (
-        TreasuryTransaction.objects.values("member_name")
-        .annotate(
-            deposits=Sum("amount", filter=Q(amount__gt=0)),
-            withdrawals=Sum("amount", filter=Q(amount__lt=0)),
-            total=Sum("amount"),
-            count=Count("pk"),
-            last=Max("booked_at"),
-        )
-        .order_by("-total", "member_name")
-    )
     # Newest tax statement per member who pasted the page.
     statements: dict[int, TreasurySnapshot] = {}
     for snapshot in TreasurySnapshot.objects.filter(
@@ -156,7 +153,7 @@ def treasury(request):
         statements.setdefault(snapshot.user_id, snapshot)
     context = {
         "latest": latest,
-        "members": members,
+        "members": member_totals(TreasuryTransaction.objects.all()),
         "statements": sorted(statements.values(), key=lambda s: s.user.username.lower()),
         "transactions": TreasuryTransaction.objects.select_related("member")[:TRANSACTION_LIMIT],
         "transaction_count": TreasuryTransaction.objects.count(),

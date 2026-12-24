@@ -195,6 +195,27 @@ def payee_name(member_name: str) -> str:
     return member_name.rsplit("→", 1)[-1].strip()
 
 
+def member_totals(bookings) -> list[dict]:
+    """Deposits, withdrawals, total, count and last booking per member (``payee_name``), highest total first.
+
+    Summed in Python because the payee is only part of ``member_name``. Deposits or withdrawals are
+    None if the member has none."""
+    rows: dict[str, dict] = {}
+    for member_name, amount, booked_at in bookings.order_by().values_list("member_name", "amount", "booked_at"):
+        name = payee_name(member_name)
+        row = rows.setdefault(
+            name,
+            {"member_name": name, "deposits": None, "withdrawals": None, "total": 0, "count": 0, "last": booked_at},
+        )
+        if amount:
+            side = "deposits" if amount > 0 else "withdrawals"
+            row[side] = (row[side] or 0) + amount
+        row["total"] += amount
+        row["count"] += 1
+        row["last"] = max(row["last"], booked_at)
+    return sorted(rows.values(), key=lambda row: (-row["total"], row["member_name"]))
+
+
 class TreasuryTransaction(models.Model):
     """One entry of the treasury's transaction history. Stored once, however often it is pasted.
 

@@ -12,6 +12,8 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 - Run `manage.py reparse --parser api_system` and `manage.py reparse --parser galaxy_system` once
   to correct homeworlds that are already known.
+- Run `manage.py reparse --parser alliance_treasury` once to link known treasury payouts to the
+  member who got the credits.
 
 ### Added
 
@@ -24,7 +26,8 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 - **Transfer rankings:** a payout of the alliance treasury ("SpielerB → SpielerA") counted for
   a name "SpielerB → SpielerA" instead of the member who got the credits. It now belongs to the
   receiver (SpielerA); the one who paid it out only confirmed it. The treasury list still shows
-  both names. Payouts from the game API are named the same way (`api_treasury` version 2).
+  both names. Payouts from the game API are named the same way (`api_treasury` version 2). The
+  totals per member on the treasury page and in the MCP tool `alliance_treasury` follow the same rule.
 - **Ships:** a copy of only the opened ship panel in the shipyard (without "Zurück zur
   Schiffsübersicht") was not recognised. It is now read like the whole page (parser version 3).
 
