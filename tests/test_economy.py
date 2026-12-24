@@ -40,6 +40,7 @@ OVERVIEW = "research_overview_2026-12-09.txt"
 OWN_SYSTEM = "galaxy_system_own_2026-12-10.txt"
 TRANSPORT = "transport_report_2026-12-09.txt"
 SHIP_TRANSFER = "ship_transfer_report_2026-12-20.txt"
+SHIP_TRANSFER_FAILED = "ship_transfer_failed_2026-12-22.txt"
 COMPACT = "planet_status_compact_2026-12-16.txt"
 START_PHONE = "start_page_phone_2026-12-20.txt"
 START_COLONY = "start_page_colony_2026-12-21.txt"
@@ -718,6 +719,32 @@ def test_ship_transfer_without_cargo_and_with_wrong_count():
     (record,) = ShipTransferReportParser().parse(text).records
     assert record.data["cargo"] == [] and record.data["ships"] == [{"name": KIS, "count": 1, "crew": 50}]
     assert record.warnings == ["Laut Bericht 2 Schiffe, gefunden 1."]
+
+
+def test_failed_ship_transfer_is_recognized_and_books_nothing(make_user):
+    """ "Schiffsübergabe nicht möglich – Rückflug": no receiver, a reason, and nothing to book."""
+    text = fixture_text(SHIP_TRANSFER_FAILED)
+    assert detect(text).key == "ship_transfer_report"
+    (record,) = ShipTransferReportParser().parse(text).records
+    data = record.data
+    assert data["failed"] is True and not record.warnings
+    assert data["failure_reason"] == "Die Übergabe an einen fremden Planeten ist nicht erlaubt."
+    assert (data["sender"], data["receiver"], data["start"], data["target"]) == ("SpielerB", "", [3, 42, 3], [3, 94, 3])
+    assert sum(ship["count"] for ship in data["ships"]) == 4 and sum(s["crew"] for s in data["ships"]) == 40
+
+    sender = make_user("SpielerB")
+    paste = submit(text, sender).paste
+    assert paste.status == Paste.Status.OK
+    assert paste.result[0]["status"] == "skipped" and "gescheitert" in paste.result[0]["message"]
+    assert "Nichts gebucht" in paste.result[0]["message"] and not Transfer.objects.exists()
+
+
+def test_ship_transfer_with_return_flight_is_not_failed():
+    text = fixture_text(SHIP_TRANSFER)
+    status = "Schiffe erfolgreich übergeben"
+    assert status in text
+    (record,) = ShipTransferReportParser().parse(text.replace(status, f"{status} – Rückflug der Transporter")).records
+    assert "failed" not in record.data and record.data["receiver"]
 
 
 def test_ship_transfer_is_stored_once_with_ships(make_user):

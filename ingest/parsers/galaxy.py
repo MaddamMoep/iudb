@@ -85,6 +85,8 @@ SYSTEM_LINE_RE = re.compile(r"^(\d{1,2})-(\d{1,4})$")
 MAP_GALAXY_RE = re.compile(r"^Galaxie (\d{1,2})$")
 OWN_PLANETS_RE = re.compile(r"^\W*(\d+) eigene[rn]? Planet", re.IGNORECASE)
 SYSTEM_HEAD_RE = re.compile(r"^Sonnensystem (\d{1,2})-(\d{1,4})$")
+# the line under the central object; a copy that starts below the heading still has it
+INNER_HEAD_RE = re.compile(r"^System (\d{1,2})-(\d{1,4})$")
 NEBULA_RE = re.compile(r"^\w+ Nebel$")
 CENTER_LABEL = "zentralstern"
 POSITIONS_RE = re.compile(r"^(\d{1,3}) Himmelskörperpositionen$", re.IGNORECASE)
@@ -233,35 +235,50 @@ class GalaxyMapParser(Parser):
         return result
 
 
+def _find(lines: list[str], pattern: re.Pattern) -> tuple[int, tuple[int, int]] | None:
+    """Index and (galaxy, system) of the first line matching ``pattern``."""
+    for index, line in enumerate(lines):
+        match = pattern.match(line)
+        if match:
+            return index, (int(match.group(1)), int(match.group(2)))
+    return None
+
+
 @register
 class SolarSystemParser(Parser):
     key = "galaxy_system"
     label = "Sonnensystem"
-    version = 4
+    version = 5  # 5: copies that start below the heading ("System 2-86")
 
     def recognize(self, text: str) -> float:
-        return 0.9 if re.search(r"^\s*Sonnensystem \d{1,2}-\d{1,4}\s*$", text, re.MULTILINE) else 0.0
+        if re.search(r"^\s*Sonnensystem \d{1,2}-\d{1,4}\s*$", text, re.MULTILINE):
+            return 0.9
+        inner = re.search(r"^\s*System \d{1,2}-\d{1,4}\s*$", text, re.MULTILINE)
+        positions = re.search(r"^\s*\d{1,3} Himmelskörperpositionen\s*$", text, re.MULTILINE | re.IGNORECASE)
+        return 0.8 if inner and positions else 0.0
 
     def parse(self, text: str) -> ParseResult:
         lines = clean_lines(text)
         result = ParseResult()
-        head = None
-        for index, line in enumerate(lines):
-            match = SYSTEM_HEAD_RE.match(line)
-            if match:
-                head = index
-                galaxy, system = int(match.group(1)), int(match.group(2))
-                break
-        if head is None:
-            return result
-
-        rest = lines[head + 1 :]
-        # skip the "Weiter ›" navigation; the next line names the central object
-        while rest and rest[0].lower().strip(" ›»>") in {"weiter", ""}:
-            rest = rest[1:]
-        center = rest[0] if rest else ""
-        if center.lower() == CENTER_LABEL and len(rest) > 1:
-            center = rest[1]  # "Zentralstern" is the caption, the object follows: "STELLARES SYSTEM"
+        head = _find(lines, SYSTEM_HEAD_RE)
+        if head is not None:
+            galaxy, system = head[1]
+            rest = lines[head[0] + 1 :]
+            # skip the "Weiter ›" navigation; the next line names the central object
+            while rest and rest[0].lower().strip(" ›»>") in {"weiter", ""}:
+                rest = rest[1:]
+            center = rest[0] if rest else ""
+            if center.lower() == CENTER_LABEL and len(rest) > 1:
+                center = rest[1]  # "Zentralstern" is the caption, the object follows: "STELLARES SYSTEM"
+        else:
+            # copied from below the heading: "Zentralstern" / object / "System 2-86", or only the last
+            head = _find(lines, INNER_HEAD_RE)
+            if head is None:
+                return result
+            index, (galaxy, system) = head
+            rest = lines[index + 1 :]
+            above = lines[max(index - 2, 0) : index]
+            center = above[1] if len(above) == 2 and above[0].lower() == CENTER_LABEL else ""
         data = {
             "galaxy": galaxy,
             "system": system,

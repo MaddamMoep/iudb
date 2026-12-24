@@ -447,6 +447,11 @@ responses only gained fields that iudb ignores so far:
   `failureReason` was null in all 11 reports that have it (9 transfers, 2 colonizations);
   since 2026-12-23 a report where it is set adds a warning with its value
   (`api_fleet_reports` version 3), so the format of a failed mission becomes known.
+  The text form of a failed ship transfer is known since 2026-12-22 ("Schiffsübergabe nicht
+  möglich – Rückflug", the reason on the next line, no "Empfänger"): `ship_transfer_report`
+  version 2 marks it as failed and the transport handler books nothing. Open: a JSON report
+  with `failureReason` set still gives a normal transfer record; once its format is known it
+  should get `failed` as well.
 - `/fleet`: `carrierCapabilities` per ship (`compatibleShips`, `pools`, `singleUse`,
   `geologicalScan`). Done 2026-12-23: `geologicalScan` is stored on the ship type
   (`TechItem.can_scan`, `api_fleet` version 3; first per ship stock in version 2, which missed

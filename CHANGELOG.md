@@ -28,6 +28,12 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   receiver (SpielerA); the one who paid it out only confirmed it. The treasury list still shows
   both names. Payouts from the game API are named the same way (`api_treasury` version 2). The
   totals per member on the treasury page and in the MCP tool `alliance_treasury` follow the same rule.
+- **Ship transfer reports:** a failed hand-over ("Schiffsübergabe nicht möglich – Rückflug",
+  e.g. to a foreign planet) was stored as "teilweise erkannt: Empfänger fehlt". It is now
+  recognised as failed with its reason and books nothing (parser version 2).
+- **Solar systems:** a copy that starts below the heading "Sonnensystem 2-86" (at "Zentralstern"
+  or only at "System 2-86") was not recognised. It is now read from the "System" line; without
+  the central object in the copy, the stored one stays (parser version 5).
 - **Ships:** a copy of only the opened ship panel in the shipyard (without "Zurück zur
   Schiffsübersicht") was not recognised. It is now read like the whole page (parser version 3).
 

@@ -183,6 +183,10 @@ def match_orders(transfer: Transfer, available: dict[tuple[str, int], int]) -> s
 @handles("transport")
 def save_transport(record, paste):
     data = record.data
+    if data.get("failed"):
+        # the ships flew back: no transfer, nothing to book on orders, claims or rankings
+        reason = data.get("failure_reason") or data.get("status") or ""
+        return Outcome("skipped", f"Schiffsübergabe gescheitert: {reason} Nichts gebucht.".replace("  ", " "))
     key = {
         "sent_at": data["sent_at"],
         "sender_name": data["sender"][:100],
