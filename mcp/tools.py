@@ -173,6 +173,7 @@ def _scan(scan, site) -> dict:
         "moon": scan.has_moon,
         "specials": scan.specials or None,
         "submitted_by": scan.submitted_by.username if scan.submitted_by else None,
+        "homeworld_default": scan.homeworld_default,
     }
 
 
@@ -252,7 +253,8 @@ def search_scans(ctx: Context, args: dict) -> dict:
 @tool(
     "get_planet",
     "Planet",
-    "Ein Planet mit allen Geoscans (neueste zuerst), Besitzer, Reservierung und Besitzerwechseln.",
+    "Ein Planet mit allen Geoscans (neueste zuerst), Besitzer, Reservierung und Besitzerwechseln. "
+    "homeworld_default: kein Scan, sondern die festen Werte eines Heimatplaneten.",
     {"coords": {"type": "string", "description": "Koordinaten, z. B. 3:42:3"}},
     required=("coords",),
 )

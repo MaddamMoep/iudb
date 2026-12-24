@@ -37,6 +37,12 @@ class Planet(models.Model):
         self.save(update_fields=["latest_geoscan", "planet_type", "updated_at"])
 
 
+class GeoScanQuerySet(models.QuerySet):
+    def surveyed(self):
+        """Real surveys only, without the known values of homeworlds (``homeworld_default``)."""
+        return self.filter(homeworld_default=False)
+
+
 class GeoScan(models.Model):
     planet = models.ForeignKey(Planet, on_delete=models.CASCADE, related_name="geoscans")
     reported_at = models.DateTimeField("Berichtszeit", db_index=True)
@@ -59,6 +65,13 @@ class GeoScan(models.Model):
     has_moon = models.BooleanField("Mond", null=True, blank=True)
     specials = models.CharField("Besonderheiten", max_length=500, blank=True)
     extra = models.JSONField("Weitere Felder", default=dict, blank=True)
+    homeworld_default = models.BooleanField(
+        "Heimatplanet-Werte",
+        default=False,
+        help_text="Kein Scan: die festen Werte eines Heimatplaneten, weil der letzte Scan älter ist.",
+    )
+
+    objects = GeoScanQuerySet.as_manager()
 
     class Meta:
         verbose_name = "Geoscan"

@@ -41,7 +41,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         site = SiteSettings.load()
         if options["all_scans"]:
-            scans = GeoScan.objects.select_related("planet")
+            scans = GeoScan.objects.surveyed().select_related("planet")
             if options["galaxy"] is not None:
                 scans = scans.filter(planet__galaxy=options["galaxy"])
             scope = "alle Scans"

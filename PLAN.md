@@ -1384,6 +1384,15 @@ so the next copy can be pasted without a click. A short line per text above the 
 was recognised; the result tables follow below the form. The "Auswerten" button is also above
 the text field.
 
+### Correct the values of new homeworlds
+
+- **Status:** done (2026-12-24)
+- **Source:** user feedback, 2026-12-23
+
+The game replaces a planet's values when it becomes a new player's homeworld, so an older geo scan
+is wrong. The system view now puts the known homeworld values on top of it (see docs/rating.md,
+"Homeworlds").
+
 ## Rejected
 
 ### iwdb features not taken over

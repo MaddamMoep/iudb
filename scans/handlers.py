@@ -4,6 +4,7 @@ from django.urls import reverse
 
 from ingest.handlers import Outcome, handles
 
+from .homeworld import apply_homeworld_values
 from .models import GeoScan, Planet
 
 SCAN_FIELDS = [
@@ -39,7 +40,8 @@ def save_geo_scan(record, paste):
     # The same report can come as text, from the system view and from the fleet reports of the game
     # API, whose times may differ by a second. A survey takes minutes, so this is never another scan.
     existing = (
-        GeoScan.objects.filter(
+        GeoScan.objects.surveyed()
+        .filter(
             planet=planet,
             reported_at__gte=reported_at - SAME_REPORT,
             reported_at__lte=reported_at + SAME_REPORT,
@@ -60,6 +62,10 @@ def save_geo_scan(record, paste):
             **values,
         )
         planet.refresh_latest()
+        # An old report can arrive after the system view that showed the homeworld.
+        occupation = getattr(planet, "occupation", None)
+        if occupation is not None and occupation.owner_id and occupation.paste is not None:
+            apply_homeworld_values(planet, occupation.paste, occupation.seen_at)
         is_older = planet.latest_geoscan_id != scan.pk
         return Outcome("created", "älter als der aktuelle Scan" if is_older else "", url)
 

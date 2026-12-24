@@ -293,7 +293,11 @@ def scan_csv(request):
                 {True: "ja", False: "nein"}.get(scan.has_moon, ""),
                 scan.specials,
                 timezone.localtime(scan.reported_at).strftime("%d.%m.%Y %H:%M"),
-                scan.submitted_by.username if scan.submitted_by else "",
+                "Heimatplanet-Werte"
+                if scan.homeworld_default
+                else scan.submitted_by.username
+                if scan.submitted_by
+                else "",
             ]
         )
     return response

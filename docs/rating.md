@@ -30,6 +30,14 @@ Punkte = Eisendichte + Chemiedichte + Eisdichte / 2 + Lebensbedingungen / 4
 - The scan list can be sorted by score and filtered with "Punkte ab". The tooltip of a score
   and the planet page show how it is made up.
 
+## Homeworlds
+
+When a new player joins, the game turns a planet into their homeworld and replaces its values: 100 %
+for all densities and life conditions, 1 g and a moon. If a system view shows a planet as
+"Heimatplanet" and its latest geo scan is older and differs, iudb adds an entry with these values
+(`scans/homeworld.py`, `GeoScan.homeworld_default`). It is marked as such, counts for no member, and
+its special properties are unknown. The old scan is kept; a scan made later takes over again.
+
 ## Default values and where they come from
 
 The game describes the effects of special properties and gravity in the info texts of the geo
