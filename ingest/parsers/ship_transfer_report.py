@@ -48,8 +48,9 @@ CARGO_HEADING = "Entladung am Zielplaneten"
 SHIPS_HEADING = "Schiffe und Besatzung"
 SUMMARY_RE = re.compile(r"^Schiffe:\s*(?P<ships>[\d.]+)\s*·\s*Besatzung:\s*(?P<crew>[\d.]+)$")
 SHIP_RE = re.compile(r"^(?P<name>.+?)\s+(?P<count>[\d.]+)\s+(?P<crew>[\d.]+)$")
-# status line of a hand-over that did not happen ("Schiffsübergabe nicht möglich – Rückflug")
-FAILED_RE = re.compile(r"nicht möglich|fehlgeschlagen|gescheitert|Rückflug", re.IGNORECASE)
+# Status line of a hand-over that did not happen ("Schiffsübergabe nicht möglich – Rückflug"). "Rückflug"
+# alone is no sign: transporters may also fly back after a hand-over that worked.
+FAILED_RE = re.compile(r"nicht möglich|fehlgeschlagen|gescheitert", re.IGNORECASE)
 
 
 @register

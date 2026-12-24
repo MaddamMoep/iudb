@@ -739,6 +739,14 @@ def test_failed_ship_transfer_is_recognized_and_books_nothing(make_user):
     assert "Nichts gebucht" in paste.result[0]["message"] and not Transfer.objects.exists()
 
 
+def test_ship_transfer_with_return_flight_is_not_failed():
+    text = fixture_text(SHIP_TRANSFER)
+    status = "Schiffe erfolgreich übergeben"
+    assert status in text
+    (record,) = ShipTransferReportParser().parse(text.replace(status, f"{status} – Rückflug der Transporter")).records
+    assert "failed" not in record.data and record.data["receiver"]
+
+
 def test_ship_transfer_is_stored_once_with_ships(make_user):
     sender, receiver = make_user("SpielerB"), make_user("SpielerA")
     ship = _kis()
