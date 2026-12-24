@@ -1,0 +1,49 @@
+System 3-41
+
+10 Himmelskörperpositionen
+PlanetPlanetentypObjekttypNameAllianztagPlanetennamePunkteAktionen
+1
+Asteroidenfeld—Unbesetzt———
+Flotte versenden
+Geosondierung
+2
+Gesteinsplanet—Unbesetzt———
+Flotte versenden
+Geosondierung
+3
+Eisplanet—Unbesetzt———
+Flotte versenden
+Geosondierung
+4
+Gesteinsplanet—Unbesetzt———
+Flotte versenden
+Geosondierung
+5
+Eisplanet—Unbesetzt———
+Flotte versenden
+Geosondierung
+6
+Gesteinsplanet—Unbesetzt———
+Flotte versenden
+Geosondierung
+7
+Gesteinsplanet—Unbesetzt———
+Flotte versenden
+Geosondierung
+8
+Asteroidenfeld—Unbesetzt———
+Flotte versenden
+Geosondierung
+9
+GesteinsplanetHeimatplanet
+SpielerC
+[AllyC]
+(HC)Homeworld3.007
+Flotte versenden
+10
+Gasriese—Unbesetzt———
+Flotte versenden
+Geosondierung
+Eigener Planet
+Fremder Planet
+UnbesetztGeosondiert

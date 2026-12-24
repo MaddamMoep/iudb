@@ -21,6 +21,9 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ### Fixed
 
+- **Solar systems:** a copy that starts below the heading "Sonnensystem 2-86" (at "Zentralstern"
+  or only at "System 2-86") was not recognised. It is now read from the "System" line; without
+  the central object in the copy, the stored one stays (parser version 5).
 - **Ships:** a copy of only the opened ship panel in the shipyard (without "Zurück zur
   Schiffsübersicht") was not recognised. It is now read like the whole page (parser version 3).
 
