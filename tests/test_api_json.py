@@ -153,6 +153,7 @@ def test_ranking_json_parse():
         "tag": "ALD",
         "alliance_rank": "hp",
         "points": 4644,
+        "game_id": 1,
     }
     assert [p["name"] for p in total if p.get("is_self")] == ["Spieler021"]
     alliances = [r for r in result.records if r.kind == "alliance_ranking"]

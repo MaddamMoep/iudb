@@ -337,6 +337,18 @@ def _building(game_id: str, name: str):
     return TechItem.find(name, TechItem.Kind.BUILDING, game_id)
 
 
+def _first_seen(planet, buildings, when) -> list:
+    """For each queue entry the time of the report that first had it, None if unknown.
+
+    Orders are compared with the planet's previous report by the game's order id, so a waiting
+    order that has started since is not new. Without a previous report, or without ids in it,
+    nothing can be said. Call it before the planet's queue is replaced."""
+    previous = {c.order_id: c.first_seen_at for c in planet.constructions.all()}
+    if planet.queue_seen_at is None or None in previous:
+        return [None] * len(buildings)
+    return [previous.get(b["order_id"], when) if b["order_id"] else None for b in buildings]
+
+
 @handles("construction_status")
 def save_construction_status(record, paste):
     """Name, coordinates, slots and build queue of each own planet of the member. A planet's
@@ -355,12 +367,14 @@ def save_construction_status(record, paste):
             planet.galaxy, planet.system, planet.position = entry["coords"]
         if entry["slots"] is not None:
             planet.slots = entry["slots"]
+        first_seen = _first_seen(planet, entry["buildings"], when)
         planet.queue_seen_at, planet.queue_ships = when, entry["ships"]
         planet.save()
         planet.constructions.all().delete()
         Construction.objects.bulk_create(
             Construction(
                 planet=planet,
+                order_id=b["order_id"],
                 item=_building(b["game_id"], b["name"]),
                 game_id=b["game_id"][:100],
                 name=b["name"],
@@ -369,8 +383,9 @@ def save_construction_status(record, paste):
                 completes_at=b["completes_at"],
                 cancellable=b["cancellable"],
                 refund=b["refund"],
+                first_seen_at=seen,
             )
-            for b in entry["buildings"]
+            for b, seen in zip(entry["buildings"], first_seen, strict=True)
         )
         updated += 1
         building += len(entry["buildings"])

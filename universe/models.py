@@ -94,6 +94,8 @@ class Alliance(models.Model):
 
 class Player(models.Model):
     name = models.CharField("Name", max_length=50, unique=True)
+    # Only the ranking of the game API names it; it keeps the history together when a player is renamed.
+    game_id = models.PositiveIntegerField("Spieler-ID im Spiel", null=True, blank=True, unique=True)
     alliance = models.ForeignKey(
         Alliance, on_delete=models.SET_NULL, null=True, blank=True, related_name="players", verbose_name="Allianz"
     )
@@ -145,6 +147,8 @@ class PlayerScore(models.Model):
     points = models.PositiveIntegerField(null=True)
     rank = models.PositiveIntegerField(null=True)
     rank_change = models.SmallIntegerField(null=True)  # places gained since the previous ranking
+    # From a copy that did not hold the whole ranking: players missing from it say nothing.
+    partial = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["-recorded_at"]

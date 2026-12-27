@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import timedelta
 
 from django.conf import settings
 from django.db.models import Prefetch, Q
@@ -45,7 +46,8 @@ from techtree.costs import government_factors, member_government
 from techtree.graph import plan_for
 from techtree.models import MemberPlanet, OwnedTech, PlanetBuilding, TechItem
 from techtree.views import queue_state
-from universe.models import Alliance, AllianceScore, Player, Reservation, SolarSystem
+from universe.activity import ACTIVE, INACTIVE, QUIET, UNKNOWN, Activity, activity_of, newest_ranking
+from universe.models import Alliance, AllianceScore, Occupation, Player, PlayerScore, Reservation, SolarSystem
 from universe.reservations import ReservationError, may_change, release, reserve
 
 MAX_LIMIT = 50
@@ -354,10 +356,49 @@ def _status(alliance: Alliance | None, site) -> str | None:
     return "eigene Allianz" if key == "own" else (alliance.get_status_display() or "keine Beziehung")
 
 
+ACTIVITY_HELP = (
+    f"activity schätzt die Aktivität aus dem Punkteverlauf bis zur neuesten Rangliste: {ACTIVE} (Zuwachs in den "
+    f"letzten {settings.IUDB_ACTIVITY_ACTIVE_HOURS} h), {QUIET} (bis {settings.IUDB_ACTIVITY_INACTIVE_HOURS} h ohne "
+    f"Zuwachs), {INACTIVE} (länger ohne Zuwachs), {UNKNOWN} (Verlauf reicht nicht aus). "
+    "absent: true = als abwesend eingetragen."
+)
+
+
+def _activity_fields(activity: Activity) -> dict:
+    fields = {
+        "last_points_change_at": _date(activity.last_points_change_at),
+        "activity": activity.activity,
+        "points_24h": activity.points_24h,
+        "points_72h": activity.points_72h,
+    }
+    if activity.absent:
+        fields["absent"] = True
+    return fields
+
+
+def _player_history(player, limit: int = 20) -> list[dict]:
+    """The newest rankings with this player; a category missing from a ranking gives None."""
+    fields = {"total": "points", "building": "points_building", "research": "points_research"}
+    scores = PlayerScore.objects.filter(player=player, category__in=fields)
+    times = list(scores.order_by("-recorded_at").values_list("recorded_at", flat=True).distinct()[:limit])
+    rows = {
+        time: {"recorded_at": _date(time), **dict.fromkeys(fields.values()), "rank": None, "rank_change": None}
+        for time in times
+    }
+    for score in scores.filter(recorded_at__in=times):
+        row = rows[score.recorded_at]
+        row[fields[score.category]] = score.points
+        if score.category == "total":
+            row["rank"], row["rank_change"] = score.rank, score.rank_change
+    return list(rows.values())
+
+
 @tool(
     "find_player",
     "Spieler",
-    "Spieler nach Name (exakt oder Teil des Namens): Allianz, Diplomatiestatus, Punkte, Rang und bekannte Planeten.",
+    "Spieler nach Name (exakt oder Teil des Namens): Allianz, Diplomatiestatus, Punkte, Rang, bekannte Planeten und "
+    "Punktezuwachs der letzten 24 und 72 h; bei genau einem Treffer auch der Punkteverlauf (score_history, neueste "
+    "zuerst). " + ACTIVITY_HELP,
     {"name": {"type": "string", "description": "Spielername oder ein Teil davon"}},
     required=("name",),
 )
@@ -370,6 +411,7 @@ def find_player(ctx: Context, args: dict) -> dict:
         players = list(Player.objects.filter(name__icontains=name).select_related("alliance").order_by("name")[:10])
     if not players:
         raise ToolError(f"Kein Spieler „{name}“ bekannt.")
+    activity = activity_of(players)
     rows = []
     for player in players:
         planets = player.planets.select_related("planet").order_by(
@@ -391,16 +433,132 @@ def find_player(ctx: Context, args: dict) -> dict:
                 "planets": [
                     {"coords": o.planet.coords, "name": o.planet_name or None, "points": o.points} for o in planets
                 ],
+                **_activity_fields(activity[player.pk]),
             }
         )
+    if len(players) == 1:
+        rows[0]["score_history"] = _player_history(players[0])
     return {"players": rows}
+
+
+def _whole_number(args: dict, key: str, minimum: int = 1) -> int | None:
+    value = args.get(key)
+    if value is None:
+        return None
+    if type(value) is not int or value < minimum:
+        raise ToolError(f"{key} muss eine ganze Zahl ab {minimum} sein.")
+    return value
+
+
+def _inactive_candidates(ctx: Context, args: dict):
+    """The players the filters of ``inactive_players`` leave."""
+    players = Player.objects.select_related("alliance")
+    planets = {
+        lookup: value
+        for lookup, value in (
+            ("planet__galaxy", _whole_number(args, "galaxy")),
+            ("planet__system__gte", _whole_number(args, "system_from")),
+            ("planet__system__lte", _whole_number(args, "system_to")),
+        )
+        if value is not None
+    }
+    if planets:
+        owners = Occupation.objects.filter(owner__isnull=False, **planets).values("owner_id")
+        players = players.filter(pk__in=owners)
+    if args.get("alliance"):
+        tag = str(args["alliance"]).strip().strip("[]")
+        alliance = Alliance.objects.filter(tag__iexact=tag).first()
+        if alliance is None:
+            raise ToolError(f"Keine Allianz „{tag}“ bekannt.")
+        players = players.filter(alliance=alliance)
+    players = list(players)
+    wanted = args.get("diplomacy")
+    if wanted is not None:
+        if wanted not in DIPLOMACY:
+            raise ToolError("diplomacy: " + ", ".join(DIPLOMACY) + " angeben.")
+        tag = ctx.site.alliance_tag
+        players = [p for p in players if ((p.alliance.status_for(tag) if p.alliance else "") or "neutral") == wanted]
+    return players
+
+
+DIPLOMACY = ["own", "ally", "nap", "war", "neutral"]
+
+
+@tool(
+    "inactive_players",
+    "Vermutlich inaktive Spieler",
+    "Spieler aller Allianzen und ohne Allianz, deren Punkte seit mehr als min_hours Stunden nicht gestiegen sind, "
+    "längste Zeit zuerst. Das ist eine Schätzung aus den Ranglisten, kein Beweis: Lange Aufträge (z. B. KIS 2 Tage, "
+    "Kolonisationszentrum 18 h) lassen auch aktive Spieler still wirken, und Punkte steigen nach dem letzten Login "
+    "weiter, bis Bauschleife und Forschung leer sind; Inaktivität fällt also verzögert auf. Gemessen wird bis zur "
+    "neuesten Rangliste (ranking_at), nicht bis jetzt. Spieler ohne ausreichenden Verlauf (unknown) und als abwesend "
+    "eingetragene Mitglieder (absent) sind nur gezählt.",
+    {
+        "galaxy": {"type": "integer", "description": "nur Spieler mit bekanntem Planeten in dieser Galaxie"},
+        "system_from": {"type": "integer", "description": "… und in einem System ab dieser Nummer"},
+        "system_to": {"type": "integer", "description": "… und in einem System bis zu dieser Nummer"},
+        "alliance": {"type": "string", "description": "nur diese Allianz (Tag)"},
+        "diplomacy": {
+            "type": "string",
+            "enum": DIPLOMACY,
+            "description": "own: eigene Allianz, ally: Bündnis, nap: Nichtangriffspakt, war: Krieg, "
+            "neutral: keine Beziehung oder ohne Allianz",
+        },
+        "min_hours": {
+            "type": "integer",
+            "description": "mehr als so viele Stunden ohne Punktezuwachs "
+            f"(Standard {settings.IUDB_ACTIVITY_INACTIVE_HOURS})",
+        },
+        "limit": SCAN_FILTERS["limit"],
+    },
+)
+def inactive_players(ctx: Context, args: dict) -> dict:
+    limit = _limit(args)
+    min_hours = _whole_number(args, "min_hours", minimum=0)
+    if min_hours is None:
+        min_hours = settings.IUDB_ACTIVITY_INACTIVE_HOURS
+    players = _inactive_candidates(ctx, args)
+    activity = activity_of(players)
+    known = [p for p in players if activity[p.pk].activity != UNKNOWN]
+    silent = [p for p in known if activity[p.pk].idle > timedelta(hours=min_hours)]
+    found = [p for p in silent if not activity[p.pk].absent]
+    found.sort(key=lambda p: (-activity[p.pk].without_gain, p.name.lower()))
+    shown = found[:limit]
+    planets: dict[int, list] = {}
+    occupations = Occupation.objects.filter(owner__in=shown).select_related("planet")
+    for o in occupations.order_by("planet__galaxy", "planet__system", "planet__position"):
+        planets.setdefault(o.owner_id, []).append({"coords": o.planet.coords, "name": o.planet_name or None})
+    return {
+        "ranking_at": _date(newest_ranking()),
+        "min_hours": min_hours,
+        "total": len(found),
+        "shown": len(shown),
+        "unknown": len(players) - len(known),
+        "absent": len(silent) - len(found),
+        "players": [
+            {
+                "name": p.name,
+                "url": ctx.base_url(p.get_absolute_url()),
+                "alliance": p.alliance.tag if p.alliance else None,
+                "diplomacy": _status(p.alliance, ctx.site),
+                "points": p.points,
+                "rank": p.rank,
+                "activity": activity[p.pk].activity,
+                "last_points_change_at": _date(activity[p.pk].last_points_change_at),
+                "hours_without_gain": _round(activity[p.pk].without_gain / timedelta(hours=1)),
+                "planets": planets.get(p.pk, []),
+            }
+            for p in shown
+        ],
+    }
 
 
 @tool(
     "get_alliance",
     "Allianz",
-    "Allianz nach Tag: Diplomatiestatus, Punkte, Rang, Mitglieder mit Punkten und Planetenzahl und der "
-    "Punkteverlauf aus den eingefügten Ranglisten (neueste zuerst).",
+    "Allianz nach Tag: Diplomatiestatus, Punkte, Rang, Mitglieder mit Punkten, Planetenzahl und "
+    "Punktezuwachs der letzten 24 und 72 h und der Punkteverlauf aus den eingefügten Ranglisten (neueste zuerst). "
+    + ACTIVITY_HELP,
     {"tag": {"type": "string", "description": "Allianz-Tag, z. B. ABC"}},
     required=("tag",),
 )
@@ -409,7 +567,8 @@ def get_alliance(ctx: Context, args: dict) -> dict:
     alliance = Alliance.objects.filter(tag__iexact=tag).first() if tag else None
     if alliance is None:
         raise ToolError(f"Keine Allianz „{tag}“ bekannt.")
-    members = alliance.players.order_by("-points", "name")
+    members = list(alliance.players.order_by("-points", "name"))
+    activity = activity_of(members)
     scores = AllianceScore.objects.filter(alliance=alliance).order_by("-recorded_at")[:20]
     return {
         "tag": alliance.tag,
@@ -427,6 +586,7 @@ def get_alliance(ctx: Context, args: dict) -> dict:
                 "rank": p.rank,
                 "alliance_rank": p.alliance_rank or None,
                 "planets": p.planets.count(),
+                **_activity_fields(activity[p.pk]),
             }
             for p in members
         ],

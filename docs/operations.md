@@ -111,6 +111,34 @@ docker compose exec web python manage.py dumpdata --natural-foreign --exclude co
   --exclude auth.permission --exclude axes --exclude sessions --indent 1 > iudb-$(date +%F).json
 ```
 
+## Player activity
+
+iudb estimates from the score history (`PlayerScore`, one entry per player, category and
+ranking) whether a player still plays (`universe/activity.py`). The player list (with a filter
+and sorting), the player and alliance pages and the MCP tools `find_player`, `get_alliance` and
+`inactive_players` show it:
+
+| `activity` | Time without a gain in total points |
+|---|---|
+| `active` | at most `IUDB_ACTIVITY_ACTIVE_HOURS` (default 24) |
+| `quiet` | more than that, at most `IUDB_ACTIVITY_INACTIVE_HOURS` (default 72) |
+| `probably_inactive` | more than `IUDB_ACTIVITY_INACTIVE_HOURS` |
+| `unknown` | missing from the newest ranking, or no gain seen and the history is shorter than `IUDB_ACTIVITY_INACTIVE_HOURS` |
+
+- The time counts up to the newest ranking, not up to now. An incomplete copy is not used as the
+  newest ranking.
+- Falling points are no activity. Without any gain the time counts from the first entry.
+- For members of this iudb, a building order that is new compared with the planet's previous
+  report counts as activity once it has started; a waiting order that starts by itself does not.
+  A member entered as absent is at most `quiet`. Missing or old economy data say nothing.
+- `points_24h` and `points_72h` are empty when there is no ranking from about that time (up to 12
+  hours earlier).
+- It stays an estimate: long orders keep active players silent, and points go on rising after the
+  last login until the queues are empty.
+
+Players are matched by the game's player id from the ranking JSON, so a rename keeps the history.
+Text copies of the ranking have no id and are matched by name.
+
 ## Data growth and retention
 
 Growth comes mostly from the stored raw texts, above all the API JSON exports (80–330 KB each).

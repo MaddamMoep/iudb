@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth import get_user_model
 
+from .activity import LABELS
 from .models import Alliance
 
 PLAYER_SORTS = {
@@ -9,6 +10,7 @@ PLAYER_SORTS = {
     "name": ["name"],
     "planets": ["-planet_count", "name"],
     "seen": ["-last_seen_at", "name"],
+    "silent": ["name"],  # by the time without a gain, sorted in the view
 }
 
 STATUS_FILTER = [
@@ -27,6 +29,7 @@ class PlayerFilterForm(forms.Form):
     alliance = forms.ChoiceField(label="Allianz", required=False)
     status = forms.ChoiceField(label="Diplomatie", required=False, choices=STATUS_FILTER)
     galaxy = forms.IntegerField(label="Planeten in Galaxie", required=False, min_value=0)
+    activity = forms.ChoiceField(label="Aktivität", required=False, choices=[("", "alle"), *LABELS.items()])
     sort = forms.ChoiceField(required=False, choices=[(key, key) for key in PLAYER_SORTS], widget=forms.HiddenInput)
 
     def __init__(self, *args, **kwargs):

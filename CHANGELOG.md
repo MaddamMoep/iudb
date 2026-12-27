@@ -14,9 +14,19 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   to correct homeworlds that are already known.
 - Run `manage.py reparse --parser alliance_treasury` once to link known treasury payouts to the
   member who got the credits.
+- Run `manage.py reparse --parser api_ranking` once: it links known players to their id in the
+  game, so a renamed player keeps the score history.
 
 ### Added
 
+- **Player activity:** iudb estimates from the rankings whether a player still plays (active,
+  quiet, probably inactive). The player list shows it and can filter and sort by it, the player
+  and alliance pages add the gain of the last 24 and 72 hours. `find_player` and the members in `get_alliance` show it with the gain
+  of the last 24 and 72 hours, `find_player` also the score history, and the new MCP tool
+  `inactive_players` lists players without a gain by region, alliance and diplomacy. The limits
+  are `IUDB_ACTIVITY_ACTIVE_HOURS` and `IUDB_ACTIVITY_INACTIVE_HOURS`; see docs/operations.md.
+- **Renamed players** are recognised by their id in the game (ranking JSON) and keep their planets
+  and score history.
 - **Homeworlds:** when a system view shows a scanned planet as a new player's homeworld, its values
   change to those of every homeworld (100 %, 1 g, moon). The old scan stays in the list, and a new
   scan replaces the values.
@@ -25,6 +35,8 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ### Fixed
 
+- **Rankings:** a text copy of a ranking that is already stored no longer adds a second entry to
+  the score history.
 - **Offers:** a claim made after the transport or ship transfer report was pasted never got the
   report, so a ship in it did not count in the rankings. It is now linked when the claim is made,
   if the report is newer than the offer.

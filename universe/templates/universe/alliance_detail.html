@@ -24,20 +24,24 @@
 </details>
 {% endif %}
 
-<h4>Bekannte Spieler ({{ players|length }})</h4>
+<h4>Bekannte Spieler ({{ rows|length }})</h4>
+<p class="muted"><small>Aktivität geschätzt aus dem Punkteverlauf bis zur neuesten Rangliste: Lange Aufträge lassen auch aktive Spieler still wirken, Inaktivität fällt verzögert auf.</small></p>
 <div class="overflow-auto">
 <table class="compact striped">
-  <thead><tr><th>Spieler</th><th>Rang</th><th class="num">Punkte</th><th class="num">Planeten</th><th>Koordinaten</th></tr></thead>
+  <thead><tr><th>Spieler</th><th>Rang</th><th class="num">Punkte</th><th class="num">24 h</th><th class="num">72 h</th><th>Aktivität</th><th class="num">Planeten</th><th>Koordinaten</th></tr></thead>
   <tbody>
-  {% for p in players %}
+  {% for p, activity in rows %}
     <tr>
       <td><a href="{{ p.get_absolute_url }}">{{ p.name }}</a></td>
       <td>{% if p.alliance_rank %}<span class="badge rank-{{ p.alliance_rank }}">{{ p.alliance_rank|upper }}</span>{% endif %}</td>
       <td class="num">{{ p.points|de_number }}</td>
+      <td class="num">{{ activity.points_24h|gain }}</td>
+      <td class="num">{{ activity.points_72h|gain }}</td>
+      <td>{% include "universe/_activity.html" with a=activity %}</td>
       <td class="num">{{ p.planet_count }}</td>
       <td><small>{% for o in p.planets.all %}<a href="{% url 'system_detail' o.planet.galaxy o.planet.system %}">{{ o.planet.coords }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</small></td>
     </tr>
-  {% empty %}<tr><td colspan="5" class="muted">Keine Spieler bekannt.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="8" class="muted">Keine Spieler bekannt.</td></tr>{% endfor %}
   </tbody>
 </table>
 </div>

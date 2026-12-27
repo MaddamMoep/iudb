@@ -56,8 +56,9 @@ one named "MCP" can be revoked on its own) and sends it as `Authorization: Beare
 | `search_scans` | planets with a geo scan, filtered like the scan list (galaxy, system range, type, rating, densities, gravity, specials, moon, age, occupancy, "fits me"), with owner and reservation | `scans.filters.ScanFilterForm`, `scans.queries.scanned_planets` |
 | `get_planet` | one planet with all geo scans, owner, reservation and owner changes | `scans`, `universe` |
 | `unscanned_planets` | known, scannable planets without a geo scan, optionally by distance to a position; who claimed each for a survey (`claim`: `free` or `mine`) | `scans.filters.UnscannedFilterForm`, `scans.queries.unscanned_planets` |
-| `find_player` | player by (part of the) name: alliance, diplomacy, points, rank, planets | `universe` |
-| `get_alliance` | alliance by tag: diplomacy, points, members, score history from the pasted rankings | `universe` |
+| `find_player` | player by (part of the) name: alliance, diplomacy, points, rank, planets, estimated activity with the gain of the last 24 and 72 h; for a single match also the last 20 rankings (`score_history`) | `universe`, `universe.activity` |
+| `get_alliance` | alliance by tag: diplomacy, points, members with their estimated activity, score history from the pasted rankings | `universe`, `universe.activity` |
+| `inactive_players` | players whose points have not risen for more than `min_hours` (default 72), longest first; filter by galaxy, system range, alliance and diplomacy; players without enough history and absent members are only counted | `universe.activity` |
 | `solar_system` | one solar system like its page: center, feature, every position with type, owner, diplomacy, reservation, survey claim, surveys on their way and the latest geo scan | `universe`, `scans`, `fleet.surveys_by_coords` |
 | `absences` | current and upcoming absences of members | `accounts.Absence` |
 | `orders` | orders with what is still missing (open by default; mine; one by id) | `logistics` |
@@ -72,6 +73,8 @@ one named "MCP" can be revoked on its own) and sends it as `Authorization: Beare
 
 `economy`, `member_ships`, `member_constructions`, `transfer_ranking` and `alliance_treasury` follow the pages: guests only see them if the setting "Gäste sehen
 Wirtschaftsdaten" is on (guests get no tokens today, so this is a safeguard).
+
+The activity is an estimate from the rankings, see [operations.md, "Player activity"](operations.md#player-activity).
 
 ### Write tools
 

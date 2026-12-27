@@ -5,7 +5,7 @@ only the ranking from the game API names when it was computed. Every handler com
 what is stored, so re-processing an older paste (``reparse``) never overwrites newer data.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.urls import reverse
 
@@ -272,25 +272,125 @@ def _ranked_at(data: dict, paste):
     return paste.submitted_at
 
 
+# The game computes the ranking every 12 hours (since 2026-12-22).
+RANKING_INTERVAL = timedelta(hours=12)
+
+
+def _same_ranking_time(category: str, entries: list[dict], when):
+    """The time of the stored ranking a text copy repeats, else ``when``.
+
+    The text page does not say when its ranking was computed. If the previous stored ranking is less
+    than one interval old and has the same points for every player, the copy shows that ranking
+    again. One point of difference is allowed: page and API may round differently."""
+    before = PlayerScore.objects.filter(category=category, recorded_at__lt=when)
+    previous = before.filter(recorded_at__gt=when - RANKING_INTERVAL).order_by("-recorded_at").first()
+    if previous is None:
+        return when
+    stored = {
+        name.lower(): points
+        for name, points in PlayerScore.objects.filter(category=category, recorded_at=previous.recorded_at).values_list(
+            "player__name", "points"
+        )
+    }
+    for entry in entries:
+        points = stored.get(entry["name"][:50].lower())
+        if points is None or entry["points"] is None or abs(points - entry["points"]) > 1:
+            return when
+    return previous.recorded_at
+
+
+def _with_id(name: str, game_id: int) -> str:
+    """A unique stand-in for a player whose name now belongs to another one."""
+    suffix = f" (#{game_id})"
+    return name[: 50 - len(suffix)] + suffix
+
+
+def _merge_player(player, other) -> None:
+    """Move everything of ``other`` (the same player under another name) to ``player`` and delete it.
+    The caller saves ``player``."""
+    Occupation.objects.filter(owner=other).update(owner=player)
+    known = set(player.scores.values_list("category", "recorded_at"))
+    moved = [pk for pk, *key in other.scores.values_list("pk", "category", "recorded_at") if tuple(key) not in known]
+    PlayerScore.objects.filter(pk__in=moved).update(player=player)
+    groups = {
+        "ranking_updated_at": ("points", "points_building", "points_research", "rank", "rank_change"),
+        "alliance_updated_at": ("alliance", "alliance_rank"),
+        "last_seen_at": (),
+    }
+    for time_field, fields in groups.items():
+        theirs, ours = getattr(other, time_field), getattr(player, time_field)
+        if theirs is not None and (ours is None or theirs > ours):
+            for name in (time_field, *fields):
+                setattr(player, name, getattr(other, name))
+    other.delete()
+
+
+def _ranked_player(entry: dict, when) -> tuple[Player, bool]:
+    """(player, created) of a ranking entry: by the game's player id if the ranking has it, else by name.
+
+    The caller saves the player. A new name in a ranking that is not older than the stored one
+    renames the player; a row that a galaxy view or text page created under the other name is
+    merged into it."""
+    name, game_id = entry["name"][:50], entry.get("game_id")
+    named = Player.objects.filter(name__iexact=name).first()
+    if game_id is None:
+        return (named, False) if named else (Player.objects.create(name=name), True)
+
+    player = Player.objects.filter(game_id=game_id).first()
+    created = player is None
+    if created:
+        if named is None:
+            return Player.objects.create(name=name, game_id=game_id), True
+        if named.game_id is None:
+            named.game_id = game_id
+            return named, False
+        player = Player.objects.create(name=_with_id(name, game_id), game_id=game_id)
+        outdated = _newer(named.ranking_updated_at, when)  # the name's later holder keeps it
+    else:
+        if named is not None and named.pk == player.pk:
+            return player, False
+        outdated = _newer(player.ranking_updated_at, when)
+
+    if named is not None and named.game_id is None:
+        seen = [t for t in (named.ranking_updated_at, named.alliance_updated_at, named.last_seen_at) if t]
+        # an old name seen again after the rename belongs to someone else
+        if outdated and any(t > player.ranking_updated_at for t in seen):
+            return player, created
+        _merge_player(player, named)
+        named = None
+    if not outdated:
+        if named is not None:
+            named.name = _with_id(named.name, named.game_id)
+            named.save(update_fields=["name"])
+        player.name = name
+    return player, created
+
+
 @handles("player_ranking")
 def save_player_ranking(record, paste):
     data = record.data
     when = _ranked_at(data, paste)
     category = data["category"]
+    if not data.get("ranked_at"):
+        when = _same_ranking_time(category, data["players"], when)
+    partial = not data.get("complete", True)
     points_field = {"total": "points", "building": "points_building", "research": "points_research"}.get(category)
     created = updated = 0
     for entry in data["players"]:
-        player = Player.objects.filter(name__iexact=entry["name"]).first()
-        if player is None:
-            player = Player.objects.create(name=entry["name"][:50])
-            created += 1
+        player, is_new = _ranked_player(entry, when)
+        created += is_new
         if entry.get("is_self"):
             _remove_marker_duplicate(entry["name"])
         PlayerScore.objects.get_or_create(
             player=player,
             category=category,
             recorded_at=when,
-            defaults={"points": entry["points"], "rank": entry["rank"], "rank_change": entry.get("rank_change")},
+            defaults={
+                "points": entry["points"],
+                "rank": entry["rank"],
+                "rank_change": entry.get("rank_change"),
+                "partial": partial,
+            },
         )
         if category == "total" and not _newer(player.ranking_updated_at, when):
             alliance = Alliance.by_tag(entry["tag"]) if entry["tag"] else None

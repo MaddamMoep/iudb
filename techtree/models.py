@@ -273,6 +273,7 @@ class Construction(models.Model):
     """A building in construction on a member's planet (construction status)."""
 
     planet = models.ForeignKey(MemberPlanet, on_delete=models.CASCADE, related_name="constructions")
+    order_id = models.PositiveBigIntegerField("Auftrag (Spiel-ID)", null=True, blank=True)
     item = models.ForeignKey("TechItem", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     game_id = models.CharField("Gebäude (Spiel-ID)", max_length=100)
     name = models.CharField("Gebäude", max_length=150)
@@ -281,6 +282,12 @@ class Construction(models.Model):
     completes_at = models.DateTimeField("Fertig", null=True, blank=True)
     cancellable = models.BooleanField("Abbrechbar", default=False)
     refund = models.JSONField("Erstattung beim Abbruch", default=dict, blank=True)
+    first_seen_at = models.DateTimeField(
+        "Neu eingereiht laut Meldung vom",
+        null=True,
+        blank=True,
+        help_text="Erste Meldung mit diesem Auftrag; leer, wenn es keine frühere Meldung zum Vergleich gab.",
+    )
 
     class Meta:
         verbose_name = "Gebäude im Bau"

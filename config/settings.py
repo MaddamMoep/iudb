@@ -141,6 +141,12 @@ IUDB_PLANET_STATUS_FULL_DAYS = int(env("IUDB_PLANET_STATUS_FULL_DAYS", "30"))
 IUDB_BACKUP_DIR = Path(env("IUDB_BACKUP_DIR", DATA_DIR / "backups"))
 IUDB_BACKUP_KEEP = int(env("IUDB_BACKUP_KEEP", "14"))
 
+# --- Player activity (universe/activity.py) -------------------------------------------------------
+# Hours without a gain in points up to which a player counts as active, and after which as
+# probably inactive; in between as quiet.
+IUDB_ACTIVITY_ACTIVE_HOURS = int(env("IUDB_ACTIVITY_ACTIVE_HOURS", "24"))
+IUDB_ACTIVITY_INACTIVE_HOURS = int(env("IUDB_ACTIVITY_INACTIVE_HOURS", "72"))
+
 # --- Users and security -------------------------------------------------------------------------
 
 AUTH_USER_MODEL = "accounts.User"

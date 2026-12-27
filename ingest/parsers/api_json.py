@@ -775,6 +775,9 @@ def _player_record(category_key: str, entries: list[dict]) -> ParsedRecord | Non
             "alliance_rank": role if role in {"hp", "hc"} else "",
             "points": _points(entry.get(points_key)),
         }
+        game_id = entry.get("playerId")
+        if type(game_id) is int and game_id > 0:
+            player["game_id"] = game_id
         if entry.get("isCurrentPlayer") is True:
             player["is_self"] = True
         players.append(player)
@@ -820,7 +823,7 @@ def _alliance_record(entries: list[dict]) -> ParsedRecord | None:
 class ApiRankingParser(Parser):
     key = "api_ranking"
     label = "Rangliste (JSON aus der Spiel-API, inoffiziell)"
-    version = 2  # 2: rank change and the time the ranking was computed (2026-12-22)
+    version = 3  # 3: player id of the game; 2: rank change and the time the ranking was computed (2026-12-22)
 
     def recognize(self, text: str) -> float:
         data = load(text)

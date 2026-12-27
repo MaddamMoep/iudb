@@ -20,6 +20,7 @@ from scans.models import Planet
 from scans.queries import scannable_types
 from scans.rating import rate
 
+from .activity import activity_of
 from .forms import PLAYER_SORTS, AllianceStatusForm, PlayerFilterForm, ReservationForm
 from .models import (
     Alliance,
@@ -379,13 +380,25 @@ def player_list(request):
             ),
         )
     )
+    wanted = form.cleaned_data["activity"] if form.is_valid() else ""
+    activity = None
+    if wanted or sort == "silent":  # estimated in Python, so it needs all players, not only the page
+        players = list(players)
+        activity = activity_of(players)
+        if wanted:
+            players = [p for p in players if activity[p.pk].activity == wanted]
+        if sort == "silent":  # longest first, unknown last; the sort keeps the order by name
+            players.sort(key=lambda p: -(activity[p.pk].without_gain or timedelta(-1)))
     page = Paginator(players, 100).get_page(request.GET.get("page"))
+    if activity is None:
+        activity = activity_of(page)
     members = {name.lower() for name in get_user_model().objects.values_list("username", flat=True)}
     rows = [
         (
             player,
             player.alliance.status_for(site.alliance_tag) if player.alliance else "",
             player.name.lower() in members,
+            activity[player.pk],
         )
         for player in page
     ]
@@ -406,6 +419,7 @@ def player_detail(request, pk):
     context = {
         "player": player,
         "dip": player.alliance.status_for(site.alliance_tag) if player.alliance else "",
+        "activity": activity_of([player])[player.pk],
         "planets": planets,
         "scores": scores[-30:],
         "spark": _sparkline([s.points for s in scores[-30:] if s.points is not None]),
@@ -448,13 +462,14 @@ def alliance_detail(request, pk):
         )
         .order_by("-points", "name")
     )
+    activity = activity_of(players)
     scores = list(AllianceScore.objects.filter(alliance=alliance).order_by("recorded_at"))[-30:]
     context = {
         "ally": alliance,  # "alliance" is taken by the site settings context processor
         "scores": scores,
         "spark": _sparkline([s.points for s in scores if s.points is not None]),
         "dip": alliance.status_for(site.alliance_tag),
-        "players": players,
+        "rows": [(player, activity[player.pk]) for player in players],
         "form": AllianceStatusForm(instance=alliance),
         "is_own": alliance.status_for(site.alliance_tag) == "own",
     }

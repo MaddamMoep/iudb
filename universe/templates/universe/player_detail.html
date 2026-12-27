@@ -11,8 +11,12 @@
   <div class="fact"><small>Punkte</small>{{ player.points|de_number }}</div>
   {% if player.points_building is not None %}<div class="fact"><small>Gebäude</small>{{ player.points_building|de_number }}</div>{% endif %}
   {% if player.points_research is not None %}<div class="fact"><small>Forschung</small>{{ player.points_research|de_number }}</div>{% endif %}
+  <div class="fact"><small>Aktivität (geschätzt)</small>{% include "universe/_activity.html" with a=activity %}</div>
+  <div class="fact"><small>Letzter Punktezuwachs</small>{% if activity.last_points_change_at %}{{ activity.last_points_change_at|date:"d.m.Y H:i" }}{% else %}–{% endif %}</div>
+  <div class="fact"><small>Zuwachs 24 h / 72 h</small>{{ activity.points_24h|gain }} / {{ activity.points_72h|gain }}</div>
   <div class="fact"><small>Zuletzt gesehen</small>{% if player.last_seen_at %}{{ player.last_seen_at|date:"d.m.Y" }}{% else %}–{% endif %}</div>
 </div>
+<p class="muted"><small>Aktivität geschätzt aus dem Punkteverlauf bis zur neuesten Rangliste: Lange Aufträge lassen auch aktive Spieler still wirken, Inaktivität fällt verzögert auf.</small></p>
 
 <h4>Planeten ({{ planets|length }})</h4>
 <div class="overflow-auto">

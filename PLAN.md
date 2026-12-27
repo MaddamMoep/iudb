@@ -726,6 +726,21 @@ Open:
 - Which questions members actually ask; adjust tool descriptions if the assistant picks the
   wrong tool.
 
+### Player activity from the score history
+
+- **Status:** done (2026-12-27)
+- **Source:** maintainer, 2026-12-27; replaces the rejection of the iwdb module `m_aktivitaet`
+  (2026-12-11)
+- **Area:** `universe/activity.py`, `mcp`, `techtree` (new orders in the build queue)
+
+Estimate from the rankings whether a player still plays, on the player list, the player and
+alliance pages and in the MCP tools `find_player`,
+`get_alliance` and `inactive_players`; rules in docs/operations.md, "Player activity". Players are
+matched by the game's id since then. `Player.last_seen_at` is not used: it only says when a system
+view last showed a planet of the player.
+
+Open: check the limits of 24 and 72 hours against known inactive players.
+
 ### Calculators
 
 - **Status:** in progress (transport calculator done 2026-12-23; ship class effectiveness blocked
@@ -1440,8 +1455,6 @@ is wrong. The system view now puts the known homeworld values on top of it (see 
 
 - **Status:** rejected (user, 2026-12-11, comparison with the old iwdb)
 
-- Player activity derived from score history (`m_aktivitaet`, removed in the iwdb GitHub
-  version): not wanted.
 - News, shoutbox and personal notepad (`m_news`, `m_shoutbox`, `m_notice`): not wanted; the
   alliance communicates elsewhere.
 - Free-text admin log (`m_log`): the automatic audit log is enough.

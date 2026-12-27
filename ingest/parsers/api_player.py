@@ -571,7 +571,7 @@ class ApiConstructionStatusParser(Parser):
 
     key = "api_construction_status"
     label = "Bauschleifen (JSON aus der Spiel-API, inoffiziell)"
-    version = 1
+    version = 2  # 2: id of each order (2026-12-27)
 
     def recognize(self, text: str) -> float:
         data = load(text)
@@ -593,6 +593,7 @@ class ApiConstructionStatusParser(Parser):
                     continue
                 buildings.append(
                     {
+                        "order_id": _int(entry.get("id")),
                         "game_id": entry["buildingId"],
                         "name": str(entry.get("name") or _provisional_name(entry["buildingId"]))[:150],
                         "level": _int(entry.get("level")),

@@ -385,6 +385,10 @@ tr.dip-row.dip-nap td:first-child { box-shadow: inset 3px 0 0 var(--dip-nap); }
 tr.dip-row.dip-war td:first-child { box-shadow: inset 3px 0 0 var(--dip-war); }
 .reserved-badge { background: color-mix(in srgb, var(--reserved) 25%, transparent); color: var(--reserved); }
 .survey-badge { background: color-mix(in srgb, var(--dip-ally) 22%, transparent); color: var(--dip-ally); }
+.badge.activity-active { background: #1f5a33; color: #b4f0c8; }
+.badge.activity-quiet { background: #5a4d1a; color: #f5e08a; }
+.badge.activity-probably_inactive { background: #5a1f22; color: #f5b0b2; }
+.badge.activity-unknown { background: #3a3f47; color: #d8dde4; }
 .gate-badge { background: #4d3f17; color: #f3d27a; }
 .sysnav { display: flex; gap: 1rem; font-size: .9rem; }
 details.reserve { margin: 0; }

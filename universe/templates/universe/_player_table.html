@@ -1,5 +1,5 @@
 {% load iudb universe %}
-<p class="muted"><small>{{ page.paginator.count }} Spieler · Punkte aus der zuletzt eingefügten Rangliste, Planeten aus den Systemansichten</small></p>
+<p class="muted"><small>{{ page.paginator.count }} Spieler · Punkte aus der zuletzt eingefügten Rangliste, Planeten aus den Systemansichten. Aktivität geschätzt aus dem Punkteverlauf bis zur neuesten Rangliste: Lange Aufträge lassen auch aktive Spieler still wirken, Inaktivität fällt verzögert auf.</small></p>
 <div class="overflow-auto">
 <table class="compact striped">
   <thead>
@@ -8,24 +8,26 @@
       <th><a href="?{% query_with sort='name' page=None %}" hx-get="?{% query_with sort='name' page=None %}" hx-target="#player-table" hx-push-url="true" {% if sort == 'name' %}class="sort-active"{% endif %}>Spieler</a></th>
       <th>Allianz</th>
       <th class="num"><a href="?{% query_with sort='points' page=None %}" hx-get="?{% query_with sort='points' page=None %}" hx-target="#player-table" hx-push-url="true" {% if sort == 'points' %}class="sort-active"{% endif %}>Punkte</a></th>
+      <th><a href="?{% query_with sort='silent' page=None %}" hx-get="?{% query_with sort='silent' page=None %}" hx-target="#player-table" hx-push-url="true" title="längste Zeit ohne Punktezuwachs zuerst" {% if sort == 'silent' %}class="sort-active"{% endif %}>Aktivität</a></th>
       <th class="num"><a href="?{% query_with sort='planets' page=None %}" hx-get="?{% query_with sort='planets' page=None %}" hx-target="#player-table" hx-push-url="true" {% if sort == 'planets' %}class="sort-active"{% endif %}>Planeten</a></th>
       <th>Koordinaten</th>
       <th><a href="?{% query_with sort='seen' page=None %}" hx-get="?{% query_with sort='seen' page=None %}" hx-target="#player-table" hx-push-url="true" {% if sort == 'seen' %}class="sort-active"{% endif %}>Zuletzt gesehen</a></th>
     </tr>
   </thead>
   <tbody>
-  {% for player, dip, is_member in rows %}
+  {% for player, dip, is_member, activity in rows %}
     <tr class="dip-row dip-{{ dip|default:'neutral' }}">
       <td class="num">{{ player.rank|default:"" }} {{ player.rank_change|rank_change }}</td>
       <td><a href="{{ player.get_absolute_url }}">{{ player.name }}</a>{% if is_member %} <span title="hat einen iudb-Zugang">👤</span>{% endif %}</td>
       <td>{% include "universe/_alliance.html" with a=player.alliance %}{% if player.alliance_rank %} <span class="badge rank-{{ player.alliance_rank }}">{{ player.alliance_rank|upper }}</span>{% endif %}</td>
       <td class="num">{{ player.points|de_number }}</td>
+      <td>{% include "universe/_activity.html" with a=activity %}</td>
       <td class="num">{{ player.planet_count }}</td>
       <td><small>{% for o in player.planets.all %}<a href="{% url 'system_detail' o.planet.galaxy o.planet.system %}">{{ o.planet.coords }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</small></td>
       <td>{% if player.last_seen_at %}<span class="{{ player.last_seen_at|age_class }}">{{ player.last_seen_at|date:"d.m.y" }}</span>{% endif %}</td>
     </tr>
   {% empty %}
-    <tr><td colspan="7" class="muted">Keine Spieler gefunden. Rangliste oder Systemansichten aus dem Spiel einfügen.</td></tr>
+    <tr><td colspan="8" class="muted">Keine Spieler gefunden. Rangliste oder Systemansichten aus dem Spiel einfügen.</td></tr>
   {% endfor %}
   </tbody>
 </table>
