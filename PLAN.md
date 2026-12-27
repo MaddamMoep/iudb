@@ -54,6 +54,7 @@ Moved out of 0.4.0 on 2026-12-22, open until someone can test or the data exists
 - Review the geo scan rating: check the weights in the game, write the rules down
 - Visibility range, if the game's telescope is out by then (otherwise it moves to 1.x)
 - Wars and war statistics, first part: war overview from diplomacy and rankings
+- Property filter "Muss" and "Ohne" in the scan list
 
 ### 1.0.0: End of the alpha
 
@@ -812,6 +813,38 @@ the database but are not shown. Open: show absences with orders and reservations
 
 ## Done
 
+### Property filter "Muss" and "Ohne" in the scan list
+
+- **Status:** open
+- **Source:** fork github.com/Frighty91/iudb (2026-12-27); maintainer, 2026-12-27
+- **Area:** `scans` (`ScanFilterForm` in `scans/filters.py`, scan list, saved filter presets)
+
+The scan list filters properties ("Besonderheiten") with one text field ("enthält"): one word,
+no way to require several properties or to leave some out, and no list of what exists.
+Production had about ten distinct properties on 2026-12-27 (Gold 87 scans, Wenig Rohstoffe 64,
+Planetarer Ring 60, Asteroidengürtel 47, Radioaktiv 36, Instabiler Kern 29, Toxisch 27, Alte
+Ruinen 25, Ureinwohner 21, Natürliche Quelle with a rate). Idea:
+
+- Two buttons "Muss" and "Ohne", each opening a tick list of the known properties:
+  - **Muss:** only planets that have all ticked properties (e.g. Gold and Planetarer Ring).
+  - **Ohne:** hides planets that have any ticked property (e.g. Instabiler Kern, Toxisch,
+    Radioaktiv), useful for colony targets.
+- The list is built from the stored scans, so new properties of the game show up by themselves.
+  A property with a value counts by its name: "Natürliche Quelle (46 / h)" is "Natürliche
+  Quelle".
+- Optionally the nebula of the solar system as a property too (e.g. "Ohne: roter Nebel").
+- Works without JavaScript (checkboxes in a fold-out `<details>`), keeps the other filters and
+  the page, and is stored in saved filter presets. The CSV export uses the same filter.
+- The old text field stays for free text until the lists cover everything.
+
+Filtering must work on SQLite, PostgreSQL and MariaDB: the properties are stored as text in the
+geo scan, so a query per ticked property (`icontains` with AND for "Muss", `exclude` for
+"Ohne") is enough. If names can be part of another name, store the properties as a list instead
+and match them exactly.
+
+Related, from the same fork: a hint on hover with what a property does in the game. iudb would
+need the game's texts first (from a copy of the game's help or the developer).
+
 ### Claim planets for a geo survey
 
 - **Status:** done (2026-12-23)
@@ -995,7 +1028,7 @@ surveys on their way and the age of the system view, so members can pick the nex
 
 ### Ideas from a fork (Frighty91/iudb)
 
-- **Status:** done (2026-12-15, reviews 2026-12-16, 2026-12-17, 2026-12-18, 2026-12-22 and 2026-12-26)
+- **Status:** done (2026-12-15, reviews 2026-12-16, 2026-12-17, 2026-12-18, 2026-12-22, 2026-12-26 and 2026-12-27)
 - **Source:** fork github.com/Frighty91/iudb, reviewed 2026-12-15 and 2026-12-16; reimplemented,
   not merged
 - **Area:** `ingest/parsers/galaxy.py`, `universe` (overview, system page), `scans` (filters,
@@ -1048,6 +1081,15 @@ building queues from the game API through the userscript. Ideas for the page "Kr
 planner towards any tech tree goal with sounds, notifications, a calendar subscription and PDF;
 same reason as before) and the menu redesign (grouped menus, open counts at Angebote and
 Bestellungen; the counts are worth a look later).
+
+Seventh review (2026-12-27, up to c533a31, 69 commits): no game change and no new copies. The
+fork's buildings parser also reads the level on one line ("Stufe: 1 / 8 · Nächste: 2"); all 21
+production copies with a level have it on two lines, as `building_info` reads it. New open
+topic: "Property filter "Muss" and "Ohne" in the scan list". Not taken over: a bookmarklet that
+clicks the game's menu entries and display switches by itself to send "Gebäude", "Forschung"
+and "Heimatwelt" in one click (against rule 8 in `AGENTS.md`: no clicks and no pages the member
+did not open; the fork added an exception for it), the further work on the "Zielplaner", and
+game rounds with archives (see "Reset at round end"; waits until the game has rounds).
 
 ### Hosting guide and first release
 
