@@ -5,7 +5,8 @@ A parser recognizes a specific game page in pasted text and turns it into record
 ## What happens on paste
 
 1. The text is stored as a `Paste` (raw, with a hash; texts of 8 KB or more compressed, read them
-   through `Paste.raw_text`). An identical text is not stored twice; pasting it again processes
+   through `Paste.raw_text`). An identical text is not stored twice (exception: system
+   views from the userscript, see below); pasting it again processes
    the stored paste again. Handlers are idempotent, so this only restores what is missing, e.g.
    scans deleted since or records whose handler did not exist yet.
 2. Every parser scores the text with `recognize()` (0 to 1). The highest score wins.
@@ -85,11 +86,15 @@ What to copy (in-game menu names are German):
   design rule 8). The responses go to
   `POST /einfuegen/erfassen/` with a personal access token (`Authorization: Bearer iudb_…`) and
   are stored and parsed by the `api_*` parsers like a pasted response. A response already
-  stored is not processed again; the script itself skips a URL whose body has not changed and
+  stored is not processed again, with one exception: a system view unchanged since the last visit
+  is stored as a new observation once the stored view is older than 6 hours
+  (`SYSTEM_REFRESH_AFTER` in `universe/handlers.py`, registered with `@refreshes(kind)`), so the
+  overview shows which systems were looked at recently. The script itself skips a URL whose body has not changed and
   sends each URL at most once per `SCRIPT_MIN_INTERVAL` (10 minutes), since the game reloads
   `/research` in the background about every 30 seconds with a slightly different body.
   Paths in `SCRIPT_INSTANT_PATHS` (fleet reports, single system) are not reloaded in the
   background: a changed body is sent at once, so a finished survey arrives on the next visit.
+  Paths in `SCRIPT_REPEAT_PATHS` (single system) are sent again unchanged after the interval.
   A badge in the bottom left of the game shows the state; tapping it pauses. Admins can turn it
   off in the settings ("Userscript … erlauben"); the game URL there decides the `@match` hosts
   and the API host (`api.<game host>`). The game sets no Content Security Policy (checked

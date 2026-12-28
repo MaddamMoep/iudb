@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from django.db import transaction
 from django.utils import timezone
 
-from .handlers import STATUS_LABELS, Outcome, get_handler
+from .handlers import STATUS_LABELS, Outcome, get_handler, needs_refresh
 from .models import Paste, normalize_text, text_hash
 from .parsers.base import detect, get_parser
 from .parsers.planet_status import status_record
@@ -27,17 +27,20 @@ class SubmitResult:
     changed: bool = False  # a known text that, processed again, restored or updated records
 
 
-def submit(text: str, user, source: str = "", reprocess: bool = True) -> SubmitResult:
+def submit(text: str, user, source: str = "", live: bool = False) -> SubmitResult:
     """Store and parse a new text. An identical text is not stored twice.
 
     A known text is processed again instead: handlers are idempotent, so this only restores
     what is missing, e.g. scans deleted since, or records whose handler did not exist yet.
-    ``reprocess=False`` skips that, for the userscript, which sends the same response on every
-    visit of a page."""
+
+    ``live=True`` is for the userscript, which sends what the game shows right now, the same
+    response on every visit of a page. A known text is then not processed again, but stored as a
+    new observation if a refresh check asks for it (``handlers.refreshes``). A paste by hand may
+    be an old copy, so it never counts as a new observation."""
     normalized = normalize_text(text)
     existing = Paste.objects.filter(sha256=text_hash(normalized)).order_by("pk").first()
-    if existing is not None:
-        if reprocess:
+    if existing is not None and not (live and _refresh_due(existing)):
+        if not live:
             process(existing)
         changed = any(entry.get("status") in CHANGED for entry in existing.result or [])
         return SubmitResult(
@@ -46,6 +49,18 @@ def submit(text: str, user, source: str = "", reprocess: bool = True) -> SubmitR
     paste = Paste.objects.create(raw_text=normalized, submitted_by=user)
     process(paste)
     return SubmitResult(paste=paste, counts=_count(paste.result), source=source)
+
+
+def _refresh_due(paste: Paste) -> bool:
+    """Whether the known text, seen again now, should be stored as a new observation."""
+    parser = get_parser(paste.parser_key) if paste.parser_key else None
+    if parser is None:
+        return False
+    try:
+        return any(needs_refresh(record) for record in parser.parse(paste.raw_text).records)
+    except Exception:  # a text the parser fails on brings no new data
+        log.exception("Prüfung auf Aktualisierung fehlgeschlagen für Paste %s", paste.pk)
+        return False
 
 
 def process(paste: Paste, parser_key: str | None = None) -> Paste:

@@ -84,11 +84,13 @@
 
   // --- runs in the userscript: queue, send, status badge ---------------------------------------
   var state = { token: "", paused: false, blocked: false, sent: 0, message: "" };
-  var lastText = {};  // URL -> last body sent, so a revisit with the same data sends nothing
+  var lastText = {};  // URL -> last body sent, so a revisit with the same data sends nothing (but see repeatPaths)
   // URL -> time of the last send. The game reloads some views in the background (/research about
   // every 30 seconds, with a slightly different body each time); send each URL at most once per
   // CONFIG.minInterval seconds. Galaxy systems have a URL each, so browsing them is not slowed.
   // Paths in CONFIG.instantPaths are not reloaded in the background: a changed body goes at once.
+  // Paths in CONFIG.repeatPaths: an unchanged body goes again after CONFIG.minInterval, so iudb can
+  // note that the system was seen again.
   var lastSent = {};
   var queue = [];
   var busy = false;
@@ -100,10 +102,13 @@
     // event.source (the page's window) never equals it there and every message was dropped.
     if (event.origin !== location.origin || !data || data.channel !== CHANNEL) return;
     if (typeof data.url !== "string" || typeof data.text !== "string" || !data.text.trim()) return;
-    if (state.paused || state.blocked || !state.token || lastText[data.url] === data.text) return;
+    if (state.paused || state.blocked || !state.token) return;
     var now = Date.now();
-    var instant = (CONFIG.instantPaths || []).indexOf(new URL(data.url).pathname) >= 0;
-    if (!instant && lastSent[data.url] && now - lastSent[data.url] < CONFIG.minInterval * 1000) return;
+    var path = new URL(data.url).pathname;
+    var recent = lastSent[data.url] && now - lastSent[data.url] < CONFIG.minInterval * 1000;
+    if (lastText[data.url] === data.text) {
+      if (recent || CONFIG.repeatPaths.indexOf(path) < 0) return;
+    } else if (recent && CONFIG.instantPaths.indexOf(path) < 0) return;
     lastText[data.url] = data.text;
     lastSent[data.url] = now;
     queue.push({ url: data.url, text: data.text });

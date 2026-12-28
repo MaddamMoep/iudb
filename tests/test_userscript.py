@@ -1,16 +1,21 @@
 """Passive capture: access tokens in the profile, the capture endpoint and the userscript."""
 
 import json
+from datetime import timedelta
 
 import pytest
 from django.core.cache import cache
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import ApiToken, AuditEvent
 from core.models import SiteSettings
 from ingest.capture import CAPTURE_PATHS, SCRIPT_INSTANT_PATHS, SCRIPT_MIN_INTERVAL, game_hosts
 from ingest.models import Paste
+from ingest.services import process, submit
+from scans.models import GeoScan
+from universe.models import Occupation, PlanetEvent, SolarSystem
 
 from .helpers import fixture_text
 
@@ -93,6 +98,57 @@ def test_capture_stores_the_response(member):
     again = send(plain, fixture_text(SYSTEM)).json()
     assert again["already_known"] and Paste.objects.count() == 1
     assert AuditEvent.objects.filter(action="paste.submitted").count() == 1
+
+
+def age_everything(hours):
+    """Pretend that everything stored so far happened ``hours`` ago."""
+    when = timezone.now() - timedelta(hours=hours)
+    Paste.objects.update(submitted_at=when)
+    SolarSystem.objects.update(scanned_at=when)
+    Occupation.objects.update(seen_at=when)
+    return when
+
+
+def test_unchanged_system_counts_as_seen_again_after_six_hours(member, make_user):
+    _, plain = ApiToken.create(user=member, name="t")
+    other = make_user("zweiter")
+    _, other_plain = ApiToken.create(user=other, name="t")
+    send(plain, fixture_text(SYSTEM))
+    scans = GeoScan.objects.count()
+
+    when = age_everything(hours=5)
+    assert send(other_plain, fixture_text(SYSTEM)).json()["already_known"]
+    assert SolarSystem.objects.get().scanned_at == when and Paste.objects.count() == 1
+
+    age_everything(hours=7)
+    before = timezone.now()
+    assert not send(other_plain, fixture_text(SYSTEM)).json()["already_known"]
+    solar = SolarSystem.objects.get()
+    assert solar.scanned_at >= before and solar.scanned_by == other
+    assert not Occupation.objects.filter(seen_at__lt=before).exists()
+    assert Paste.objects.count() == 2
+    assert GeoScan.objects.count() == scans and not PlanetEvent.objects.exists()
+
+    # the next visit is recent again, and re-processing the old text does not turn the time back
+    assert send(plain, fixture_text(SYSTEM)).json()["already_known"]
+    process(Paste.objects.order_by("pk").first())
+    assert SolarSystem.objects.get().scanned_at == solar.scanned_at
+
+
+def test_old_system_pasted_by_hand_is_not_a_new_observation(member):
+    submit(fixture_text(SYSTEM), member)
+    when = age_everything(hours=7)
+    assert submit(fixture_text(SYSTEM), member).already_known
+    assert SolarSystem.objects.get().scanned_at == when and Paste.objects.count() == 1
+
+
+def test_other_known_responses_are_not_stored_again(member):
+    _, plain = ApiToken.create(user=member, name="t")
+    text = fixture_text("api_research_2026-12-10.json")
+    send(plain, text, url="https://api.iceuniverse.de/research")
+    age_everything(hours=48)
+    assert send(plain, text, url="https://api.iceuniverse.de/research").json()["already_known"]
+    assert Paste.objects.count() == 1
 
 
 def test_capture_notes_the_time_for_the_monitoring(member, client, settings):
@@ -206,6 +262,7 @@ def test_userscript_is_served_without_login():
     assert '"api.iceuniverse.de"' in script
     assert f'"minInterval": {SCRIPT_MIN_INTERVAL}' in script
     assert '"instantPaths": ["/messages/fleet-reports", "/galaxy/system"]' in script
+    assert '"repeatPaths": ["/galaxy/system"]' in script
     # only paths the script captures, and never one the game reloads in the background
     assert set(SCRIPT_INSTANT_PATHS) <= set(CAPTURE_PATHS)
     assert "/research" not in SCRIPT_INSTANT_PATHS

@@ -32,6 +32,8 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   scan replaces the values.
 - **Offers:** the provider (or an admin, HP or HC) can name the recipient of an offer when the
   member did not claim it, also after the offer was marked as given away.
+- **System views:** a system opened in the game with the userscript counts as up to date again even
+  if nothing changed, once its stored view is older than 6 hours. Userscript 1.5.0.
 
 ### Fixed
 

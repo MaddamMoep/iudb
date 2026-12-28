@@ -61,13 +61,16 @@ CAPTURE_PATHS = (
 # from (see ``ingest/parsers/api_player.py``, ``unwrap``). The response itself is kept as text.
 WITH_URL = ("/planet-buildings", "/fleet/planet-movements")
 # Bump when the script changes, so the userscript managers offer the update.
-SCRIPT_VERSION = "1.4.0"
+SCRIPT_VERSION = "1.5.0"
 # The script sends each URL at most once per this many seconds: the game reloads some views in
 # the background (/research about every 30 seconds) with a slightly different body each time.
 SCRIPT_MIN_INTERVAL = 600
 # Paths the game does not reload in the background: a changed body is sent at once, so a
 # finished survey arrives when the member reopens the fleet reports or the system.
 SCRIPT_INSTANT_PATHS = ("/messages/fleet-reports", "/galaxy/system")
+# Paths whose unchanged body is sent again after SCRIPT_MIN_INTERVAL: iudb decides whether the
+# visit counts as a new observation (``handlers.refreshes``).
+SCRIPT_REPEAT_PATHS = ("/galaxy/system",)
 SOURCE = "Userscript"
 
 
@@ -116,7 +119,7 @@ def capture(request):
     if page.path in WITH_URL:
         source_url = page.path + (f"?{page.query}" if page.query else "")
         text = json.dumps({CAPTURE_KEY: {"url": source_url}, "response": text}, ensure_ascii=False)
-    result = submit(text, token.user, source=SOURCE, reprocess=False)
+    result = submit(text, token.user, source=SOURCE, live=True)
     token.touch_capture()  # also for known texts: the monitoring only asks whether the hook still works
     paste = result.paste
     if not result.already_known:
@@ -161,6 +164,7 @@ def userscript(request):
                 "paths": list(CAPTURE_PATHS),
                 "minInterval": SCRIPT_MIN_INTERVAL,
                 "instantPaths": list(SCRIPT_INSTANT_PATHS),
+                "repeatPaths": list(SCRIPT_REPEAT_PATHS),
             }
         ),
     }

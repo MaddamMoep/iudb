@@ -28,6 +28,7 @@ STATUS_LABELS = {
 }
 
 _HANDLERS: dict[str, Callable] = {}
+_REFRESH_CHECKS: dict[str, Callable] = {}
 
 
 def handles(kind: str):
@@ -40,3 +41,19 @@ def handles(kind: str):
 
 def get_handler(kind: str):
     return _HANDLERS.get(kind)
+
+
+def refreshes(kind: str):
+    """Register a check ``(record) -> bool``: is the stored observation old enough that an
+    unchanged text seen again should count as a new one? Only asked for passive capture."""
+
+    def decorator(func):
+        _REFRESH_CHECKS[kind] = func
+        return func
+
+    return decorator
+
+
+def needs_refresh(record) -> bool:
+    check = _REFRESH_CHECKS.get(record.kind)
+    return check is not None and check(record)

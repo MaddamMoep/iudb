@@ -342,6 +342,9 @@ Done (2026-12-21):
   script 1.4.0, `SCRIPT_INSTANT_PATHS`). A member reported that geo surveys did not arrive: in
   production they did, but a survey that ended within 10 minutes of the last send waited for
   the next visit after the limit, which looked like a failure.
+- An unchanged system counts as seen again when its stored view is older than 6 hours (2026-12-28,
+  script 1.5.0, `SCRIPT_REPEAT_PATHS`, `@refreshes` in `ingest/handlers.py`), so the overview shows
+  which systems are up to date. Only for the userscript: a paste by hand may be an old copy.
 - Planet status (`/planet`), fleet (`/fleet`, `/fleet/flights`) and fleet reports
   (`/messages/fleet-reports`, transports and ship transfers) added (2026-12-21, script 1.1.0;
   parsers in `ingest/parsers/api_player.py`). Private messages have other paths and stay out.

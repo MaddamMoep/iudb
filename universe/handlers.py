@@ -8,9 +8,10 @@ what is stored, so re-processing an older paste (``reparse``) never overwrites n
 from datetime import datetime, timedelta
 
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import AuditEvent
-from ingest.handlers import Outcome, handles
+from ingest.handlers import Outcome, handles, refreshes
 from scans.homeworld import apply_homeworld_values
 from scans.models import Planet
 
@@ -85,6 +86,18 @@ def save_galaxy_list(record, paste):
     return Outcome(
         status, f"{len(record.data['galaxies'])} Galaxien, {unlocked} freigeschaltet", reverse("universe_overview")
     )
+
+
+# A system seen again unchanged counts as a new system view once the stored one is this old.
+SYSTEM_REFRESH_AFTER = timedelta(hours=6)
+
+
+@refreshes("galaxy_system")
+def system_view_is_old(record) -> bool:
+    recent = timezone.now() - SYSTEM_REFRESH_AFTER
+    return not SolarSystem.objects.filter(
+        galaxy=record.data["galaxy"], system=record.data["system"], scanned_at__gte=recent
+    ).exists()
 
 
 @handles("galaxy_system")
