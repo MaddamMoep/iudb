@@ -162,7 +162,8 @@ def test_fleet_is_stored_with_german_names(member, ships):
     names = {s.name: (s.count, s.item_id) for s in snapshot.ships.all()}
     assert names["Lurch (Systemtransporter Klasse 2)"] == (1, ships["lurch"].pk)
     assert names["Scout"] == (2, ships["scout"].pk)
-    assert names["eisbaer"] == (1, None)  # unknown to the tech tree: the game id stays
+    eisbaer = TechItem.objects.get(game_id="eisbaer")  # unknown to the tech tree: a placeholder with its hold
+    assert eisbaer.is_placeholder and names["Eisbaer"] == (1, eisbaer.pk)
     # the list is complete: the other planet has no ships left, the flights stay untouched
     assert not FleetSnapshot.objects.get(pk=old.pk).ships.exists()
     assert Flight.objects.filter(user=member).count() == 1

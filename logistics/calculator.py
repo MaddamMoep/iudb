@@ -3,7 +3,8 @@
 The game has cargo classes: class 1 holds Eisen, Stahl, VV4A and Chemie, class 2 Eis, Wasser and
 Energie (ship descriptions of Systrans and Lurch, 2026-12); population travels in a space of its
 own. A ship has one capacity per class (``ship_tables["Ladekapazität"]`` of the tech item, from
-the shipyard JSON or an opened ship page), and the classes do not share space.
+the shipyard JSON or an opened ship page; otherwise ``fleet_cargo`` from the fleet API), and the
+classes do not share space.
 
 Within a class the resources share the hold, but take different space per unit (fleet dispatch,
 2026-12-23: a hold of 5,000 takes 5,000 Eisen, 2,500 Stahl, 1,666 Chemie or 1,250 VV4A; 2,000
@@ -43,7 +44,15 @@ def capacities(item: TechItem) -> dict[str, int]:
     for row in rows:
         if len(row) == 2 and row[0] in CARGO_CLASSES and isinstance(row[1], int) and row[1] > 0:
             result[row[0]] = row[1]
+    if not result:  # no ship page yet, or none at all (gift ships): what the fleet API said
+        known = ((item.attributes or {}).get("fleet_cargo") or {}).get("capacity") or {}
+        result = {name: known[name] for name in CARGO_CLASSES if known.get(name)}
     return result
+
+
+def is_gift(item: TechItem) -> bool:
+    """Only seen in a fleet: no page and nothing that unlocks it, e.g. the Weihnachtsschlitten."""
+    return item.is_placeholder and not item.requirements.exists()
 
 
 @dataclass
@@ -53,6 +62,7 @@ class ShipNeed:
     ship: TechItem
     capacity: dict[str, int]
     per_class: dict[str, int | None] = field(default_factory=dict)  # None: cannot load this class
+    gift: bool = False  # cannot be built, see ``is_gift``
 
     @property
     def total(self) -> int | None:
@@ -78,7 +88,8 @@ def plan(amounts: dict[str, int], ships: list[TechItem]) -> tuple[dict[str, int]
 
     The mix gives each class with cargo one ship type so that the ships add up to the fewest
     (then the fewest types). A type chosen for several classes loads them at once, so it needs the
-    larger of its counts, not their sum. There are few ship types and three classes, so every
+    larger of its counts, not their sum. Gift ships cannot be built in the number needed, so the
+    mix only takes them for a class nothing else loads. There are few ship types and three classes, so every
     choice is tried. Rows: (ship or None, count, [(class, cargo)]); the classes no known
     transporter loads share a row without ship."""
     cargo: dict[str, int] = {}
@@ -92,10 +103,13 @@ def plan(amounts: dict[str, int], ships: list[TechItem]) -> tuple[dict[str, int]
         per_class = {
             name: (ceil(amount / capacity[name]) if name in capacity else None) for name, amount in cargo.items()
         }
-        needs.append(ShipNeed(ship, capacity, per_class))
+        needs.append(ShipNeed(ship, capacity, per_class, is_gift(ship)))
     needs.sort(key=lambda need: (need.total is None, need.total or 0, need.ship.name.lower()))
     classes = [name for name in CARGO_CLASSES if name in cargo]
-    options = [[need for need in needs if need.per_class.get(name) is not None] or [None] for name in classes]
+    options = []
+    for name in classes:
+        able = [need for need in needs if need.per_class.get(name) is not None]
+        options.append([need for need in able if not need.gift] or able or [None])
     best_key, best_rows = None, []
     for choice in product(*options):
         rows: dict[int | None, list] = {}  # ship id -> [ship, count, loads]

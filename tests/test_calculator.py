@@ -1,18 +1,24 @@
 """Transport calculator: transporters needed for an amount of resources."""
 
+from datetime import timedelta
+
 import pytest
 from django.urls import reverse
 
-from ingest.services import submit
-from logistics.calculator import capacities, plan, transporters
+from fleet.models import ShipStock
+from ingest.services import process, submit
+from logistics.calculator import capacities, is_gift, plan, transporters
 from logistics.models import Order, OrderLine
-from techtree.models import Resource, TechItem
+from techtree.models import Requirement, Resource, TechItem
 
 from .helpers import fixture_text
 
 pytestmark = pytest.mark.django_db
 
 SHIPYARD = "api_shipyard_2026-12-18.json"
+FLEET = "api_fleet_2026-12-23.json"
+SLEIGH = "Weihnachtsschlitten"
+EISBAER = "Eisbär (Hyperraumtransporter Klasse 2)"
 SYSTRANS = "Systrans (Systemtransporter Klasse 1)"
 LURCH = "Lurch (Systemtransporter Klasse 2)"
 KIS = "KIS-01 (Systemkolonieschiff)"
@@ -107,3 +113,53 @@ def test_calculator_rejects_invalid_amounts(shipyard, member_client):
     response = member_client.get(reverse("transport_calculator"), {"stahl": "viel"})
     assert response.context["cargo"] == {}
     assert "keine ganze Zahl" in response.content.decode()
+
+
+# --- ships known from the fleet API only -------------------------------------------------------
+
+
+@pytest.fixture
+def fleet(shipyard, member):
+    """The real fleet with a Weihnachtsschlitten; Eisbär is a placeholder its research unlocks."""
+    research = TechItem.objects.create(name=EISBAER, slug="eisbar-research", game_id="eisbaer", kind="research")
+    placeholder = TechItem.get_or_placeholder("eisbaer", TechItem.Kind.SHIP, "eisbaer")
+    Requirement.objects.create(item=placeholder, requires=research, origin=research)
+    return submit(fixture_text(FLEET), member).paste
+
+
+def test_fleet_gives_the_capacity_of_ships_without_a_page(fleet, shipyard):
+    ships = {ship.name: ship for ship in transporters()}
+    assert capacities(ships[SLEIGH]) == {"Klasse 1": 20000, "Klasse 2": 10000}
+    assert capacities(ships[EISBAER]) == {"Klasse 2": 10000}  # placeholder took the name of its research
+    assert is_gift(ships[SLEIGH]) and not is_gift(ships[EISBAER]) and not is_gift(ships[SYSTRANS])
+    assert ShipStock.objects.filter(name=SLEIGH, item=ships[SLEIGH]).exists()
+    assert ShipStock.objects.filter(name=EISBAER, item=ships[EISBAER]).exists()
+
+
+def test_newer_fleet_and_ship_page_win(fleet, shipyard):
+    sleigh = TechItem.objects.get(name=SLEIGH)
+    newer = {"seen_at": (fleet.submitted_at + timedelta(days=1)).isoformat(), "capacity": {"Klasse 1": 1}}
+    sleigh.attributes = {"fleet_cargo": newer}
+    sleigh.save()
+    count = TechItem.objects.count()
+    process(fleet)
+    sleigh.refresh_from_db()
+    assert sleigh.attributes["fleet_cargo"] == newer and TechItem.objects.count() == count
+    sleigh.attributes["ship_tables"] = {"Ladekapazität": [["Klasse 1", 7]]}
+    assert capacities(sleigh) == {"Klasse 1": 7}
+
+
+def test_mix_leaves_out_gift_ships(fleet):
+    _, needs, mix = plan({"eis": 30000}, transporters())
+    assert SLEIGH in [need.ship.name for need in needs if need.total == 3]
+    assert [(ship.name, count) for ship, count, _ in mix] == [(EISBAER, 3)]
+    # unless nothing else loads the class
+    _, _, mix = plan({"eis": 30000}, [TechItem.objects.get(name=SLEIGH)])
+    assert [(ship.name, count) for ship, count, _ in mix] == [(SLEIGH, 3)]
+
+
+def test_pages_show_the_gift_ship(fleet, member_client):
+    content = member_client.get(reverse("transport_calculator"), {"eis": "30000"}).content.decode()
+    assert SLEIGH in content and "(kein Bauweg bekannt)" in content
+    content = member_client.get(TechItem.objects.get(name=SLEIGH).get_absolute_url()).content.decode()
+    assert "laut Flotten-API" in content and "20.000" in content

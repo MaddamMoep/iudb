@@ -121,6 +121,39 @@ def _store_scan_capability(ships, observed_at) -> None:
             item.save(update_fields=["can_scan", "can_scan_seen_at"])
 
 
+def _ship_type(ship: dict) -> TechItem:
+    """The tech item of a ship from the game API, created as a placeholder if there is none.
+
+    Gift ships (Weihnachtsschlitten, from the advent calendar) are in no shipyard and no research,
+    so the fleet is the only source that knows them. A placeholder named after the game id
+    ("eisbaer") takes the German name of its prototype research, so it is found by that name."""
+    name, item = _ship_name(ship)
+    if item is None:
+        item = TechItem.find(ship["name"], TechItem.Kind.SHIP, ship["game_id"])
+    if item is None:
+        name = name[:1].upper() + name[1:]
+        return TechItem.get_or_placeholder(name, TechItem.Kind.SHIP, ship["game_id"])
+    if item.is_placeholder and item.name != name:
+        item.name, item.slug = name[:150], TechItem.free_slug(name, TechItem.Kind.SHIP)
+        item.save(update_fields=["name", "slug"])
+    return item
+
+
+def _store_cargo_capacity(ships, observed_at) -> None:
+    """The holds of a ship type, on its tech item; an older page does not undo a newer one.
+
+    Kept apart from the "Ladekapazität" table of the ship's own page, which wins."""
+    for ship in ships:
+        item = _ship_type(ship)
+        known = item.attributes.get("fleet_cargo") or {}
+        if known and datetime.fromisoformat(known["seen_at"]) > observed_at:
+            continue
+        cargo = {"seen_at": observed_at.isoformat(), "capacity": ship["capacity"]}
+        if known != cargo:
+            item.attributes = {**item.attributes, "fleet_cargo": cargo}
+            item.save(update_fields=["attributes"])
+
+
 @handles("fleet_overview")
 def save_fleet_overview(record, paste):
     user = paste.submitted_by
@@ -141,6 +174,8 @@ def save_fleet_overview(record, paste):
             if (snapshot.galaxy, snapshot.system, snapshot.position) not in listed:
                 where = [snapshot.galaxy, snapshot.system, snapshot.position]
                 planets.append({"name": snapshot.planet_name, "coords": where, "ships": []})
+    # first the ship types: the stocks below link to them
+    _store_cargo_capacity(data.get("cargo_capacity") or [], observed_at)
     stored = [p for p in planets if _store_planet(user, p["coords"], p["name"], p["ships"], observed_at, paste)]
     _store_scan_capability(data.get("scan_capable") or [], observed_at)
 

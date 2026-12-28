@@ -20,7 +20,9 @@
 {% if item.attributes.temporarily_disabled %}
   <article class="flash flash-warning">Im Spiel vorübergehend gesperrt{% if item.attributes.temporarily_disabled != "ja" %}: {{ item.attributes.temporarily_disabled }}{% endif %}</article>
 {% endif %}
-{% if item.is_placeholder %}
+{% if item.is_placeholder and item.attributes.fleet_cargo %}
+  <article class="flash flash-warning">Noch keine Infoseite eingefügt; der Laderaum stammt aus der Flotte eines Mitglieds. Geschenkte Schiffe (z. B. aus dem Adventskalender) haben keine eigene Seite.</article>
+{% elif item.is_placeholder %}
   <article class="flash flash-warning">Nur als Voraussetzung bzw. Freischaltung einer anderen Seite bekannt. Bitte die Infoseite dazu einfügen.</article>
 {% endif %}
 
@@ -78,6 +80,12 @@
       <tbody>{% for label, value in rows %}<tr><td>{{ label }}</td><td class="num">{{ value|de_number }}</td></tr>{% endfor %}</tbody>
     </table>
     {% endfor %}
+    {% if item.attributes.fleet_cargo and not item.attributes.ship_tables.Ladekapazität %}
+    <h4>Ladekapazität <small class="muted">(laut Flotten-API)</small></h4>
+    <table class="compact striped">
+      <tbody>{% for label, value in item.attributes.fleet_cargo.capacity.items %}<tr><td>{{ label }}</td><td class="num">{{ value|de_number }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
     {% if item.attributes.destroyable_by %}<p class="muted"><small>Zerstörbar durch: {{ item.attributes.destroyable_by|join:", " }}</small></p>{% endif %}
     {% if item.attributes.notes %}<h4>Hinweise aus dem Spiel</h4><ul>{% for note in item.attributes.notes %}<li><small>{{ note }}</small></li>{% endfor %}</ul>{% endif %}
     {% if item.attributes.first_researched %}<p class="muted"><small>Zuerst erforscht von {{ item.attributes.first_researched }}</small></p>{% endif %}

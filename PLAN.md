@@ -768,6 +768,11 @@ Energie 1, Wasser 2 (class 2). The calculator counts the space (`SPACE` in `calc
 Systrans takes 5,000 Eisen or 2,500 Stahl, as the game shows. Population is assumed to take 1
 (the dispatch showed no population field).
 
+Done (2026-12-28): ships without a ship page get their capacity from the fleet API (`api_fleet`
+version 4, `attributes["fleet_cargo"]`). This adds the Weihnachtsschlitten (gift of the advent
+calendar, in no shipyard: 20,000 class 1 and 10,000 class 2), Gorgol 9 and Eisbär. A ship without
+any known way to build it is marked in the table and left out of the mix with the fewest ships.
+
 Open:
 
 - Effectiveness of ship classes: the shipyard JSON has `effektivitaet` and `kampfdaten`, but only
