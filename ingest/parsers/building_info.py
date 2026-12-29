@@ -146,7 +146,11 @@ def _parse_building(name: str, category: str, lines: list[str]) -> ParsedRecord:
     # time in the list are the submitter's own values for the next unit or level: they contain
     # bonuses and penalties (e.g. government) and some grow with every unit (labs). Useless for
     # level buildings from level 1 on; otherwise they only count as "observed" (costs_tentative).
+    # The base costs of a level building are those of the next level; the table has level 1.
     costs = parse_cost_line(" ".join(sections.get("base_costs", [])))
+    if levels and levels[0].get("Stufe") == 1:
+        first_level = {name: levels[0].get(name) for name in costs}
+        costs = {name: amount for name, amount in first_level.items() if isinstance(amount, int) and amount}
     duration = " ".join(sections.get("base_duration", [])[:1])
     costs_tentative = False
     if not costs and not current_level:
@@ -202,8 +206,9 @@ class BuildingInfoParser(Parser):
     key = "building_info"
     label = "Gebäude (Liste oder aufgeklappt)"
     # 3: list costs always observed (they contain personal bonuses); 4: "Sichtweite" effect;
-    # 5: "Vorhanden: 0" removes no owned mark (the page counts the active planet only)
-    version = 5
+    # 5: "Vorhanden: 0" removes no owned mark (the page counts the active planet only);
+    # 6: base costs of level 1 for buildings with levels
+    version = 6
 
     def recognize(self, text: str) -> float:
         starts = len(re.findall(r"^\W*(?:Ausblenden|Einblenden)\s*$", text, re.MULTILINE))

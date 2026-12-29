@@ -24,9 +24,46 @@ MIN_RECORDS = 10  # below that (e.g. the page of one item) loading the catalogue
 FIELDS = ("name", "game_id", "kind", "category", "description", "fp", "duration", "effects", "attributes")
 
 
-def apply_values(item: TechItem, data: dict, has_costs: bool) -> bool:
-    """Set the item's own fields from a parsed page, without saving. ``has_costs``: costs are
-    already stored. Returns whether the page's costs are to be ignored."""
+def is_outdated(item: TechItem, when) -> bool:
+    """Whether a newer text than one from ``when`` has already described the item."""
+    return not item.is_placeholder and item.last_confirmed is not None and item.last_confirmed > when
+
+
+def details_outdated(item: TechItem, when) -> bool:
+    """The same for costs, duration and requirements, which not every text states."""
+    return not item.is_placeholder and item.details_at is not None and item.details_at > when
+
+
+def has_details(data: dict) -> bool:
+    """Whether a parsed page states neutral costs or requirements."""
+    neutral_costs = bool(data.get("costs")) and not data.get("costs_tentative")
+    return neutral_costs or data.get("requires_known", True)
+
+
+def _fill_gaps(item: TechItem, data: dict) -> None:
+    """Take from an older page only what no newer one has stated."""
+    item.game_id = item.game_id or data.get("game_id") or ""
+    item.category = item.category or data.get("category") or ""
+    item.description = item.description or data.get("description") or ""
+    item.fp = item.fp if item.fp is not None else data.get("fp")
+    item.effects = item.effects or data.get("effects") or []
+    # "free" says that there are no costs, which a newer page may have stated since
+    attributes = {key: value for key, value in (data.get("attributes") or {}).items() if key != "free"}
+    item.attributes = {**attributes, **item.attributes}
+
+
+def apply_values(item: TechItem, data: dict, has_costs: bool, when) -> bool:
+    """Set the item's own fields from a parsed page of the time ``when``, without saving.
+    ``has_costs``: costs are already stored. Returns whether the page's costs are to be ignored.
+
+    A page older than the newest known one (``reparse``) only fills gaps."""
+    if is_outdated(item, when):
+        _fill_gaps(item, data)
+        skip_costs = details_outdated(item, when) or (bool(data.get("costs_tentative")) and has_costs)
+        if not skip_costs:
+            item.duration = data.get("duration") or item.duration
+            _mark_observed(item, data)
+        return skip_costs
     if data.get("game_id"):
         item.game_id = data["game_id"]
     item.name = data["name"].strip()[:150]  # replaces e.g. the internal placeholder name "universitaet"
@@ -49,12 +86,18 @@ def apply_values(item: TechItem, data: dict, has_costs: bool) -> bool:
         item.attributes["api_import"] = True  # unofficial interface, shown on the detail page
     else:
         item.attributes.pop("api_import", None)
-    if data.get("costs") and not skip_costs:
-        if tentative:
-            item.attributes["costs_observed"] = True
-        else:
-            item.attributes.pop("costs_observed", None)
+    if not skip_costs:
+        _mark_observed(item, data)
     return skip_costs
+
+
+def _mark_observed(item: TechItem, data: dict) -> None:
+    if not data.get("costs"):
+        return
+    if data.get("costs_tentative"):
+        item.attributes["costs_observed"] = True
+    else:
+        item.attributes.pop("costs_observed", None)
 
 
 def factor_values(factor: dict) -> dict:
@@ -107,10 +150,10 @@ class Catalogue:
         return item
 
 
-def _same_values(item: TechItem, data: dict) -> bool:
+def _same_values(item: TechItem, data: dict, when) -> bool:
     costs = {cost.resource.key: cost.amount for cost in item.costs.all()}
     new = copy.copy(item)
-    skip_costs = apply_values(new, data, has_costs=bool(costs))
+    skip_costs = apply_values(new, data, has_costs=bool(costs), when=when)
     if any(getattr(new, field) != getattr(item, field) for field in FIELDS):
         return False
     if not data.get("costs") or skip_costs:
@@ -118,8 +161,10 @@ def _same_values(item: TechItem, data: dict) -> bool:
     return costs == {Resource.key_for(name): amount for name, amount in data["costs"].items()}
 
 
-def _same_statements(catalogue: Catalogue, item: TechItem, data: dict) -> bool:
+def _same_statements(catalogue: Catalogue, item: TechItem, data: dict, when) -> bool:
     """Whether ``_replace_statements`` would write back what is stored."""
+    if details_outdated(item, when):
+        return True  # not called
     current = catalogue.statements.get(item.pk, {})
     replaced = data.get("requires_known", True)
     if not replaced and data.get("requires"):
@@ -185,8 +230,8 @@ def unchanged_items(records, paste, confirm: bool) -> list[Outcome | None]:
         same = (
             item is not None
             and not item.is_placeholder
-            and _same_values(item, data)
-            and _same_statements(catalogue, item, data)
+            and _same_values(item, data, when)
+            and _same_statements(catalogue, item, data, when)
             and (user is None or _same_mark(catalogue.owned.get(item.pk), data, when))
             and (user is None or _same_factor(catalogue.factors.get(item.pk), data, when))
         )
@@ -212,7 +257,13 @@ def _confirm(catalogue: Catalogue, seen: list, user, paste) -> None:
         items = TechItem.objects.filter(pk__in=[item.pk for item, _ in seen])
         # Lock in a fixed order: two members' texts updating the same rows must not deadlock.
         list(items.select_for_update().order_by("pk").values_list("pk"))
-        items.update(source_paste=paste, last_confirmed=now)
+        items.filter(Q(last_confirmed__isnull=True) | Q(last_confirmed__lte=when)).update(
+            source_paste=paste, last_confirmed=when
+        )
+        TechItem.objects.filter(
+            Q(details_at__isnull=True) | Q(details_at__lt=when),
+            pk__in=[item.pk for item, data in seen if has_details(data)],
+        ).update(details_at=when)
         # never back to an older text; updated_at only moves with a newer count, as in _sync_owned
         OwnedTech.objects.filter(Q(counted_at__isnull=True) | Q(counted_at__lt=when), pk__in=counted).update(
             counted_at=when, updated_at=now

@@ -1,6 +1,5 @@
 from django.db.models import Q
 from django.urls import reverse
-from django.utils import timezone
 
 from ingest.handlers import Outcome, handles
 
@@ -18,7 +17,7 @@ from .models import (
     TechItem,
     TechItemRevision,
 )
-from .unchanged import apply_values, factor_values
+from .unchanged import apply_values, details_outdated, factor_values, has_details, is_outdated
 
 
 def _sync_owned(user, item, owned: bool | None, paste, count: int | None = None) -> None:
@@ -201,10 +200,14 @@ def save_tech_item(record, paste):
     if item.is_placeholder and not created and item.slug not in TechItem.slug_candidates(name, kind):
         # placeholder named after the game id or an internal name ("universitaet")
         item.slug = TechItem.free_slug(name, kind)
-    skip_costs = apply_values(item, data, has_costs=not created and item.costs.exists())
+    when = paste.submitted_at
+    outdated, old_details = is_outdated(item, when), details_outdated(item, when)
+    skip_costs = apply_values(item, data, has_costs=not created and item.costs.exists(), when=when)
     item.is_placeholder = False
-    item.source_paste = paste
-    item.last_confirmed = timezone.now()
+    if not outdated:
+        item.source_paste, item.last_confirmed = paste, when
+    if has_details(data) and not old_details:
+        item.details_at = when
     item.save()
 
     if data.get("costs") and not skip_costs:
@@ -216,7 +219,8 @@ def save_tech_item(record, paste):
     _sync_owned(paste.submitted_by, item, data.get("owned"), paste, data.get("owned_count"))
     _sync_cost_factor(paste.submitted_by, item, data.get("cost_factor"), paste)
 
-    _replace_statements(item, data)
+    if not old_details:
+        _replace_statements(item, data)
 
     after = _snapshot(item)
     changes = {

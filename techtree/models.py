@@ -91,7 +91,15 @@ class TechItem(models.Model):
     can_scan_seen_at = models.DateTimeField("Sondierfähigkeit gesehen", null=True, blank=True)
     source_paste = models.ForeignKey("ingest.Paste", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     first_seen = models.DateTimeField(auto_now_add=True)
-    last_confirmed = models.DateTimeField(null=True, blank=True)
+    last_confirmed = models.DateTimeField(
+        "Angaben vom", null=True, blank=True, help_text="Zeitpunkt des neuesten Textes mit Angaben zu diesem Eintrag."
+    )
+    details_at = models.DateTimeField(
+        "Kosten und Voraussetzungen vom",
+        null=True,
+        blank=True,
+        help_text="Neuester Text mit neutralen Kosten oder Voraussetzungen (nicht: Gebäudeliste als Text).",
+    )
 
     class Meta:
         verbose_name = "Techtree-Eintrag"

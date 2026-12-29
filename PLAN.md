@@ -1428,6 +1428,11 @@ JSON of any member with that government, so the ruler info alone is enough for a
 detail page shows "Für dich" and the planner calculates with them (switch "Neutral rechnen").
 Research FP are not affected (`/research` matches the catalogue).
 
+Corrected 2026-12-29: for buildings with levels `baseCosts` are the costs of the next level on the
+loaded planet (about 1,400 pointless changes in production); the tech tree now stores level 1. And an older
+text no longer overwrites newer values (`TechItem.last_confirmed` is the time of the newest text,
+`details_at` that of the newest one with neutral costs or requirements); it only fills gaps.
+
 After deployment run `manage.py reparse --outdated` so stored building JSON pastes correct the
 costs and fill the factors. Costs that were taken from a list copy of a building not owned at
 the time stay as they are until an expanded entry or a building JSON is pasted.
@@ -1436,6 +1441,7 @@ Open:
 
 - Other sources of bonuses (planet features `featureCostFactor`, research, alliance) are not
   applied; planet features would need the planet, which the building JSON does not name.
+- The path planner counts level 1 only; the requirements the game sends name no levels.
 - The increase per unit built (`countAdjustedCosts`, e.g. Solarplatten) is not modelled.
 - Building factors are known only for governments whose members pasted a building JSON (so far
   Demokratie). Effects other than building costs and times (production, ship building, trade

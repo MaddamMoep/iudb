@@ -17,6 +17,15 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   An incoming fleet can be taken over with one click. New MCP tool `defense_plans`. Combat values
   are not known yet, so iudb does not say whether the defense is enough.
 
+### Fixed
+
+- **Tech tree keeps the newest values:** processing an older text again (`reparse`) no longer
+  overwrites costs, durations, requirements and other values from a newer text; it only fills gaps.
+- **Costs of buildings with levels** (storages, bunkers, Kolonisationszentrum) are those of level 1.
+  The game's building list names the costs of the next level on the planet it was loaded for, so the
+  stored costs changed with every list. The table "Ausbaustufen" still has all levels. After the
+  update run `manage.py reparse --outdated` once.
+
 ## [0.5.0] - 2026-12-29
 
 ### Updating from 0.4.0

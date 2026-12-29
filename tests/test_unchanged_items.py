@@ -153,8 +153,8 @@ def test_same_result_as_processing_every_item(member, monkeypatch):
 @pytest.mark.django_db
 def test_unchanged_text_needs_few_queries(imported):
     for paste in imported[:2]:
+        paste.submitted_at += HOUR  # newer than the other texts
         process(paste)
-        before = TechItem.objects.exclude(source_paste=None).order_by("-last_confirmed").first().last_confirmed
         with CaptureQueriesContext(
             connection,
         ) as queries:
@@ -162,7 +162,7 @@ def test_unchanged_text_needs_few_queries(imported):
         assert {entry["status"] for entry in paste.result} == {"unchanged"}
         assert len(queries) < 60  # was about 30 per item
         item = TechItem.objects.filter(source_paste=paste).first()
-        assert item.last_confirmed > before  # seen again
+        assert item.last_confirmed == item.details_at == paste.submitted_at
 
 
 @pytest.mark.django_db

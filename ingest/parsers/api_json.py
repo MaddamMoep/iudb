@@ -410,6 +410,14 @@ def _cost_factor(cost_details: dict) -> dict | None:
     }
 
 
+def _first_level(levels) -> dict:
+    """The entry of level 1 with its costs, {} for a building without levels."""
+    for level in _dicts(levels):
+        if _number(level.get("stufe")) == 1 and isinstance(level.get("kosten"), dict):
+            return level
+    return {}
+
+
 def _building_record(entry: dict, building_names: dict[str, str]) -> ParsedRecord:
     game_id, name = entry["id"], entry["name"]
     requires_groups = entry.get("voraussetzungen") if isinstance(entry.get("voraussetzungen"), dict) else {}
@@ -427,16 +435,27 @@ def _building_record(entry: dict, building_names: dict[str, str]) -> ParsedRecor
         hours = _hms_hours(entry.get("dauer"))
     if _number(hours) is None and not costs_tentative and not cost_details:
         hours = entry.get("buildTimeHours")
+    # For a building with levels "baseCosts" are those of the next level on the planet the list was
+    # loaded for, so they differ from list to list. Level 1 is the same for everyone.
+    first_level = _first_level(entry.get("levels") or entry.get("stufen"))
+    if first_level:
+        costs, costs_tentative = _german_costs(first_level["kosten"]), False
+        if _number(_hms_hours(first_level.get("dauer"))) is not None:
+            hours = _hms_hours(first_level["dauer"])
 
     attributes: dict = {}
     workers = _number(entry.get("populationRequired"))
     if workers is None and isinstance(entry.get("kosten"), dict):
         workers = _number(entry["kosten"].get("bevoelkerung"))
+    if first_level and _number(first_level["kosten"].get("bevoelkerung")) is not None:
+        workers = _number(first_level["kosten"]["bevoelkerung"])
     if workers is not None:
         attributes["workers"] = workers
     points = _number(entry.get("points"))
     if points is None:
         points = _number(entry.get("punkte"))
+    if _number(first_level.get("punkte")) is not None:
+        points = _number(first_level["punkte"])
     if points is not None:
         attributes["points"] = points
     limit, scope = _limit(entry)
@@ -521,8 +540,8 @@ class ApiBuildingsParser(Parser):
     key = "api_buildings"
     label = "Gebäude (JSON aus der Spiel-API, inoffiziell)"
     # 2: owned_count from globalCount; 3: neutral base costs, personal cost factors;
-    # 4: alternatives of required buildings
-    version = 4
+    # 4: alternatives of required buildings; 5: costs of level 1 for buildings with levels
+    version = 5
 
     def recognize(self, text: str) -> float:
         data = load(text)

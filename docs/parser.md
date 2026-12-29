@@ -261,7 +261,9 @@ once, each a UTF-8 JSON object within `IUDB_MAX_PASTE_CHARS`). Every file become
   (`costDetails.baseCosts` and `baseBuildTimeHours`, falling back to `kosten` and `dauer`;
   `costs` and `buildTimeHours` are the submitter's effective values and are used only as
   "observed" costs when nothing else is there), workers, points, build limit, production
-  and upkeep, level table (`levels`, increase per level), requirements and unlocks. Requirements
+  and upkeep, level table (`levels`, increase per level; for these buildings `baseCosts` are those of
+  the next level on the loaded planet, so costs, time, workers and points come from level 1 since
+  parser version 5), requirements and unlocks. Requirements
   the tech tree cannot model (`gebaeude_gruppe`, `weitere_komplexe_voraussetzungen`) and the
   developers' source notes are stored as notes. Since parser version 3 the submitter's
   government factors (`governmentType`, `governmentCostFactor`, `governmentTimeFactor`) are
