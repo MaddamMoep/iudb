@@ -21,7 +21,7 @@ from scans.queries import scannable_types
 from scans.rating import rate
 
 from .activity import activity_of
-from .forms import PLAYER_SORTS, AllianceStatusForm, PlayerFilterForm, ReservationForm
+from .forms import PLAYER_SORTS, STATUS_FILTER, AllianceStatusForm, PlayerFilterForm, PlayerMarkForm, ReservationForm
 from .models import (
     Alliance,
     AllianceScore,
@@ -333,6 +333,31 @@ def system_detail(request, galaxy, system):
     return render(request, "universe/system_detail.html", context)
 
 
+def _relations(own_tag) -> dict[str, Q]:
+    """Diplomacy key -> the players it covers. Every player belongs to exactly one."""
+    own = Q(alliance__tag__iexact=own_tag) if own_tag else Q(pk__in=[])
+    relations = {status: Q(alliance__status=status) & ~own for status in ("war", "nap", "ally")}
+    neutral = Q(alliance__isnull=False, alliance__status="") & ~own
+    return {**relations, "own": own, "neutral": neutral, "none": Q(alliance__isnull=True)}
+
+
+def _player_groups(own_tag) -> list[dict]:
+    """The known players by mark and by the diplomacy of their alliance, as links into the list."""
+    relations = _relations(own_tag)
+    counts = Player.objects.aggregate(
+        **{f"mark_{mark}": Count("pk", filter=Q(mark=mark)) for mark in Player.Mark.values},
+        **{f"status_{key}": Count("pk", filter=condition) for key, condition in relations.items()},
+    )
+    labels = dict(STATUS_FILTER)
+    groups = [("mark", mark, label) for mark, label in Player.Mark.choices]
+    groups += [("status", key, labels[key]) for key in relations]
+    return [
+        {"query": f"{field}={key}", "field": field, "key": key, "label": label, "count": counts[f"{field}_{key}"]}
+        for field, key, label in groups
+        if counts[f"{field}_{key}"]
+    ]
+
+
 def _player_queryset(form, own_tag):
     players = Player.objects.select_related("alliance").annotate(planet_count=Count("planets"))
     sort = "points"
@@ -343,16 +368,10 @@ def _player_queryset(form, own_tag):
         if data["alliance"]:
             players = players.filter(alliance__tag=data["alliance"])
         status = data["status"]
-        if status == "own":
-            players = players.filter(alliance__tag__iexact=own_tag) if own_tag else players.none()
-        elif status in {"ally", "nap", "war"}:
-            players = players.filter(alliance__status=status)
-        elif status == "neutral":
-            players = players.filter(alliance__status="")
-            if own_tag:
-                players = players.exclude(alliance__tag__iexact=own_tag)
-        elif status == "none":
-            players = players.filter(alliance__isnull=True)
+        if status:
+            players = players.filter(_relations(own_tag)[status])
+        if data["mark"]:
+            players = players.exclude(mark="") if data["mark"] == "any" else players.filter(mark=data["mark"])
         if data["galaxy"] is not None:
             players = players.filter(planets__planet__galaxy=data["galaxy"]).distinct()
         sort = data.get("sort") or "points"
@@ -403,13 +422,15 @@ def player_list(request):
         for player in page
     ]
     context = {"form": form, "page": page, "rows": rows, "sort": sort}
-    template = "universe/_player_table.html" if request.headers.get("HX-Request") else "universe/player_list.html"
-    return render(request, template, context)
+    if request.headers.get("HX-Request"):
+        return render(request, "universe/_player_table.html", context)
+    context["groups"] = _player_groups(site.alliance_tag)
+    return render(request, "universe/player_list.html", context)
 
 
 def player_detail(request, pk):
     site = SiteSettings.load()
-    player = get_object_or_404(Player.objects.select_related("alliance"), pk=pk)
+    player = get_object_or_404(Player.objects.select_related("alliance", "marked_by"), pk=pk)
     occupations = player.planets.select_related("planet", "planet__latest_geoscan").order_by(
         "planet__galaxy", "planet__system", "planet__position"
     )
@@ -424,8 +445,31 @@ def player_detail(request, pk):
         "scores": scores[-30:],
         "spark": _sparkline([s.points for s in scores[-30:] if s.points is not None]),
         "events": events.select_related("planet")[:30],
+        "mark_form": PlayerMarkForm(instance=player) if request.user.can_manage_members else None,
     }
     return render(request, "universe/player_detail.html", context)
+
+
+@require_POST
+@manager_required
+def player_mark(request, pk):
+    """Mark a single player as enemy or friend, or take the mark away."""
+    player = get_object_or_404(Player, pk=pk)
+    form = PlayerMarkForm(request.POST, instance=player)
+    if not form.is_valid():
+        messages.error(request, "Markierung nicht gespeichert: bitte Auswahl und Notiz prüfen (höchstens 200 Zeichen).")
+    elif form.has_changed():
+        player = form.save(commit=False)
+        player.marked_by, player.marked_at = request.user, timezone.now()
+        player.save(update_fields=["mark", "mark_note", "marked_by", "marked_at"])
+        AuditEvent.log(
+            request,
+            "player.marked",
+            f"Markierung {player.name} → {player.get_mark_display() or 'keine'}",
+            data={"note": player.mark_note},
+        )
+        messages.success(request, f"Markierung von {player.name} gespeichert.")
+    return redirect(player)
 
 
 def _sparkline(values, width=240, height=40):

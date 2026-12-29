@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 
 from .activity import LABELS
-from .models import Alliance
+from .models import Alliance, Player
 
 PLAYER_SORTS = {
     "points": ["-points", "name"],
@@ -24,10 +24,14 @@ STATUS_FILTER = [
 ]
 
 
+MARK_FILTER = [("", "alle"), *Player.Mark.choices, ("any", "Feind oder Freund")]
+
+
 class PlayerFilterForm(forms.Form):
     q = forms.CharField(label="Name", required=False, max_length=50)
     alliance = forms.ChoiceField(label="Allianz", required=False)
     status = forms.ChoiceField(label="Diplomatie", required=False, choices=STATUS_FILTER)
+    mark = forms.ChoiceField(label="Markierung", required=False, choices=MARK_FILTER)
     galaxy = forms.IntegerField(label="Planeten in Galaxie", required=False, min_value=0)
     activity = forms.ChoiceField(label="Aktivität", required=False, choices=[("", "alle"), *LABELS.items()])
     sort = forms.ChoiceField(required=False, choices=[(key, key) for key in PLAYER_SORTS], widget=forms.HiddenInput)
@@ -42,6 +46,18 @@ class AllianceStatusForm(forms.ModelForm):
     class Meta:
         model = Alliance
         fields = ["status", "status_note"]
+
+
+class PlayerMarkForm(forms.ModelForm):
+    class Meta:
+        model = Player
+        fields = ["mark", "mark_note"]
+
+    def clean(self):
+        data = super().clean()
+        if not data.get("mark"):  # a note only explains a mark
+            data["mark_note"] = ""
+        return data
 
 
 class ReservationForm(forms.Form):

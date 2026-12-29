@@ -442,6 +442,8 @@ def find_player(ctx: Context, args: dict) -> dict:
                 "alliance": player.alliance.tag if player.alliance else None,
                 "alliance_rank": player.alliance_rank or None,
                 "diplomacy": _status(player.alliance, ctx.site),
+                "mark": player.get_mark_display() or None,
+                "mark_note": player.mark_note or None,
                 "points": player.points,
                 "points_building": player.points_building,
                 "points_research": player.points_research,
@@ -676,6 +678,7 @@ def solar_system(ctx: Context, args: dict) -> dict:
                 "owner": _owner(occupation),
                 "planet_name": occupation.planet_name if occupation and occupation.planet_name else None,
                 "diplomacy": _status(owner.alliance, ctx.site) if owner else None,
+                "mark": (owner.get_mark_display() or None) if owner else None,
                 "reserved": _reservation(planet),
                 "claimed_by": _scan_claim(planet),
                 "surveys_on_the_way": [

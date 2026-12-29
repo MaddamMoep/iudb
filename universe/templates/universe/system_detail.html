@@ -29,7 +29,7 @@
       <td class="num">{% if row.planet %}<a href="{{ row.planet.get_absolute_url }}">{{ row.position }}</a>{% else %}{{ row.position }}{% endif %}</td>
       <td>{% include "universe/_planet_type.html" with type=row.planet.planet_type nebula=solar.nebula %}</td>
       <td>{{ row.planet.object_type|default:"" }}</td>
-      <td>{% if row.owner %}<a href="{{ row.owner.get_absolute_url }}">{{ row.owner.name }}</a>{% elif row.free %}<span class="muted">unbesetzt</span>{% else %}<span class="muted">?</span>{% endif %}</td>
+      <td>{% if row.owner %}<a href="{{ row.owner.get_absolute_url }}">{{ row.owner.name }}</a>{% include "universe/_mark.html" with p=row.owner %}{% elif row.free %}<span class="muted">unbesetzt</span>{% else %}<span class="muted">?</span>{% endif %}</td>
       <td>{% if row.owner %}{% include "universe/_alliance.html" with a=row.owner.alliance dip=row.dip %}{% endif %}</td>
       <td>{{ row.occupation.planet_name }}</td>
       <td class="num">{% if row.occupation.points is not None %}{{ row.occupation.points|de_number }}{% endif %}</td>

@@ -40,7 +40,8 @@ rights apply and everything is stored in the member's name.
 - The bookmarklet and the userscript do not switch: they send the admin's own game tab.
 
 Universe data follows the same split: every member may paste galaxy views and rankings, but only
-admins, HP and HC may apply the diplomacy page or change an alliance's diplomacy status by hand.
+admins, HP and HC may apply the diplomacy page, change an alliance's diplomacy status by hand or
+mark a single player as Feind or Freund (on the player's page).
 Members may reserve free planets for themselves and extend or release their own reservations;
 admins, HP and HC may reserve for others and release any reservation. How long a reservation
 lasts is set under Einstellungen ("Planetenreservierung gilt", default 14 days).

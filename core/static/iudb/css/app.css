@@ -389,6 +389,9 @@ a.sys:hover { border-color: #cfe0f5; text-decoration: none; }
 .ally-tag.dip-own { color: var(--dip-own); } .ally-tag.dip-ally { color: var(--dip-ally); }
 .ally-tag.dip-nap { color: var(--dip-nap); } .ally-tag.dip-war { color: var(--dip-war); }
 .dip-badge { color: #fff; }
+.mark-enemy { background: var(--dip-war); color: #fff; } .mark-friend { background: var(--dip-ally); color: #fff; }
+.dot.group-war, .dot.group-enemy { background: var(--dip-war); } .dot.group-ally, .dot.group-friend { background: var(--dip-ally); }
+.dot.group-nap { background: var(--dip-nap); } .dot.group-own { background: var(--dip-own); }
 .dip-badge.dip-own { background: var(--dip-own); } .dip-badge.dip-ally { background: var(--dip-ally); }
 .dip-badge.dip-nap { background: var(--dip-nap); } .dip-badge.dip-war { background: var(--dip-war); }
 tr.dip-row.dip-own td:first-child { box-shadow: inset 3px 0 0 var(--dip-own); }

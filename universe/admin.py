@@ -12,8 +12,8 @@ class AllianceAdmin(admin.ModelAdmin):
 
 @admin.register(Player)
 class PlayerAdmin(admin.ModelAdmin):
-    list_display = ["name", "alliance", "alliance_rank", "points", "rank", "last_seen_at"]
-    list_filter = ["alliance"]
+    list_display = ["name", "alliance", "alliance_rank", "mark", "points", "rank", "last_seen_at"]
+    list_filter = ["mark", "alliance"]
     search_fields = ["name"]
 
 

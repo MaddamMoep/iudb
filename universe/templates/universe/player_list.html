@@ -5,6 +5,11 @@
   <h2>Spieler</h2>
   {% include "universe/_subnav.html" with active="players" %}
 </div>
+{% if groups %}
+<ul class="chips" aria-label="Spieler nach Diplomatie">
+  {% for group in groups %}<li><a class="chip" href="?{{ group.query }}"><span class="dot group-{{ group.key }}" aria-hidden="true"></span>{{ group.label }} <small class="muted">{{ group.count }}</small></a></li>{% endfor %}
+</ul>
+{% endif %}
 <details class="filter-panel"{% if request.GET %} open{% endif %}>
   <summary>Filter{% if request.GET %} (aktiv){% endif %}</summary>
 <form id="player-filter" method="get" class="filters"

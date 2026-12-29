@@ -342,6 +342,7 @@ def _merge_player(player, other) -> None:
         "ranking_updated_at": ("points", "points_building", "points_research", "rank", "rank_change"),
         "alliance_updated_at": ("alliance", "alliance_rank"),
         "last_seen_at": (),
+        "marked_at": ("mark", "mark_note", "marked_by"),
     }
     for time_field, fields in groups.items():
         theirs, ours = getattr(other, time_field), getattr(player, time_field)

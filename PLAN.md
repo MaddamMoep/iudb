@@ -600,7 +600,8 @@ Open: what the game's reports contain; whether raids exist outside wars.
 
 ### Wars and war statistics
 
-- **Status:** idea (first part possible now; the rest needs combat reports)
+- **Status:** in progress (enemy and friend marks and the player overview by diplomacy done
+  2026-12-29; the war page waits for a war, the statistics for combat reports)
 - **Source:** maintainer, 2026-12-18
 - **Area:** `universe` (diplomacy, rankings), later the military app
 
@@ -619,6 +620,11 @@ war in production yet (17 neutral, 3 NAP), so the war page waits for a real war.
 
 Open: whether a war ends in the game or only the status changes (then the end is the first
 paste without "Krieg"); whether several alliances fight together.
+
+Done 2026-12-29: marks "Feind" and "Freund" for single players (`Player.mark`, with note, who and
+when; admins, HP and HC, logged as `player.marked`), shown in the player list, on system, player
+and alliance pages and over MCP. The player list has links with counts per mark and diplomacy
+status. Not done: the planets within the visibility range, and marks on the political map.
 
 Ideas from the fork of Frighty91 (page "Krieg", reviewed 2026-12-26; maintainer, 2026-12-26),
 to rebuild for the first part:
@@ -640,8 +646,7 @@ to rebuild for the first part:
 - **Spy age:** green or yellow by hours since the last espionage report, thresholds in the
   settings; needs espionage reports (see "Military features").
 
-To decide: who may edit the lists and wars (admins, HP and HC with `manager_required`, or every
-member with `submit_required`); whether guests see the war page at all. The fork uses a
+To decide: who may edit the wars (the marks are for admins, HP and HC); whether guests see the war page at all. The fork uses a
 permission switch of its own role system; iudb keeps its fixed roles.
 
 ### Visibility range

@@ -93,6 +93,10 @@ class Alliance(models.Model):
 
 
 class Player(models.Model):
+    class Mark(models.TextChoices):
+        ENEMY = "enemy", "Feind"
+        FRIEND = "friend", "Freund"
+
     name = models.CharField("Name", max_length=50, unique=True)
     # Only the ranking of the game API names it; it keeps the history together when a player is renamed.
     game_id = models.PositiveIntegerField("Spieler-ID im Spiel", null=True, blank=True, unique=True)
@@ -110,6 +114,13 @@ class Player(models.Model):
     )
     ranking_updated_at = models.DateTimeField(null=True, blank=True)
     last_seen_at = models.DateTimeField("Zuletzt in der Galaxie gesehen", null=True, blank=True)
+    # Set by admins, HP and HC for this one player, apart from the diplomacy of the alliance.
+    mark = models.CharField("Markierung", max_length=10, choices=Mark.choices, blank=True, default="")
+    mark_note = models.CharField("Notiz", max_length=200, blank=True)
+    marked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    marked_at = models.DateTimeField(null=True, blank=True)
     first_seen = models.DateTimeField(auto_now_add=True)
 
     class Meta:

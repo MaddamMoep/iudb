@@ -2,7 +2,7 @@
 {% block title %}{{ player.name }} · {% endblock %}
 {% block content %}
 <div class="page-head">
-  <h2>{{ player.name }}</h2>
+  <h2>{{ player.name }}{% include "universe/_mark.html" with p=player %}</h2>
   {% include "universe/_subnav.html" with active="players" %}
 </div>
 <div class="facts">
@@ -17,6 +17,18 @@
   <div class="fact"><small>Zuletzt gesehen</small>{% if player.last_seen_at %}{{ player.last_seen_at|date:"d.m.Y" }}{% else %}–{% endif %}</div>
 </div>
 <p class="muted"><small>Aktivität geschätzt aus dem Punkteverlauf bis zur neuesten Rangliste: Lange Aufträge lassen auch aktive Spieler still wirken, Inaktivität fällt verzögert auf.</small></p>
+{% if player.mark %}<p>Markiert als <strong>{{ player.get_mark_display }}</strong>{% if player.mark_note %}: {{ player.mark_note }}{% endif %} <small class="muted">von {{ player.marked_by|default:"?" }} am {{ player.marked_at|date:"d.m.Y" }}</small></p>{% endif %}
+{% if mark_form %}
+<details>
+  <summary>Als Feind oder Freund markieren</summary>
+  <form method="post" action="{% url 'player_mark' player.pk %}" class="filters">{% csrf_token %}
+    <label>{{ mark_form.mark.label }} {{ mark_form.mark }}</label>
+    <label>{{ mark_form.mark_note.label }} {{ mark_form.mark_note }}</label>
+    <button type="submit">Speichern</button>
+  </form>
+  <p class="muted"><small>Gilt nur für diesen Spieler, unabhängig von der Diplomatie seiner Allianz, z. B. für einen Räuber ohne Allianz.</small></p>
+</details>
+{% endif %}
 
 <h4>Planeten ({{ planets|length }})</h4>
 <div class="overflow-auto">
