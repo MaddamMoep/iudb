@@ -17,8 +17,8 @@
   </fieldset>
   <button type="submit">Speichern</button>
 </form>
-<p><a href="{% url 'password_change' %}">Passwort ändern</a>{% if user.can_submit %} · <a href="{% url 'absence_list' %}">Abwesenheit eintragen</a>{% endif %}</p>
-{% if user.can_submit %}
+<p>{% if not request.acting_admin %}<a href="{% url 'password_change' %}">Passwort ändern</a>{% if user.can_submit %} · {% endif %}{% endif %}{% if user.can_submit %}<a href="{% url 'absence_list' %}">Abwesenheit eintragen</a>{% endif %}</p>
+{% if user.can_submit and not request.acting_admin %}
 <section id="userscript">
   <h3>Userscript und Zugangsschlüssel</h3>
   {% if allow_userscript %}

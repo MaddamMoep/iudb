@@ -29,7 +29,7 @@ class SubmitResult:
     changed: bool = False  # a known text that, processed again, restored or updated records
 
 
-def submit(text: str, user, source: str = "", live: bool = False) -> SubmitResult:
+def submit(text: str, user, source: str = "", live: bool = False, entered_by=None) -> SubmitResult:
     """Store and parse a new text. An identical text is not stored twice.
 
     A known text is processed again instead: handlers are idempotent, so this only restores
@@ -38,7 +38,9 @@ def submit(text: str, user, source: str = "", live: bool = False) -> SubmitResul
     ``live=True`` is for the userscript, which sends what the game shows right now, the same
     response on every visit of a page. A known text is then not processed again, but stored as a
     new observation if a refresh check asks for it (``handlers.refreshes``). A paste by hand may
-    be an old copy, so it never counts as a new observation."""
+    be an old copy, so it never counts as a new observation.
+
+    ``entered_by`` is the admin who pastes it for ``user``."""
     normalized = normalize_text(text)
     existing = Paste.objects.filter(sha256=text_hash(normalized)).order_by("pk").first()
     if existing is not None and not (live and _refresh_due(existing)):
@@ -48,7 +50,7 @@ def submit(text: str, user, source: str = "", live: bool = False) -> SubmitResul
         return SubmitResult(
             paste=existing, already_known=True, counts=_count(existing.result), source=source, changed=changed
         )
-    paste = Paste.objects.create(raw_text=normalized, submitted_by=user)
+    paste = Paste.objects.create(raw_text=normalized, submitted_by=user, entered_by=entered_by)
     process(paste)
     return SubmitResult(paste=paste, counts=_count(paste.result), source=source)
 

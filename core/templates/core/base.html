@@ -49,6 +49,12 @@
       </ul>
       {% endif %}
     </nav>
+    {% if request.acting_admin %}
+    <div class="acting-bar" role="status">
+      <span>Du handelst als <strong>{{ user.username }}</strong> <small>bis {{ request.acting_until|date:"H:i" }} Uhr</small></span>
+      <form method="post" action="{% url 'acting_stop' %}">{% csrf_token %}<button type="submit">zurück zu {{ request.acting_admin.username }}</button></form>
+    </div>
+    {% endif %}
   </header>
   <main class="container">
     {% for message in messages %}

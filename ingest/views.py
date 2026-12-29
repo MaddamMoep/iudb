@@ -34,7 +34,7 @@ def paste_new(request):
     results = []
     if request.method == "POST" and form.is_valid():
         for source, text in form.texts():
-            result = submit(text, request.user, source=source)
+            result = submit(text, request.user, source=source, entered_by=request.acting_admin)
             results.append(result)
             if not result.already_known:
                 how = "eingefügt" if source == "Eingefügter Text" else f"hochgeladen ({source})"
@@ -150,7 +150,7 @@ def paste_list(request):
 
 
 def paste_detail(request, pk):
-    paste = get_object_or_404(Paste.objects.select_related("submitted_by"), pk=pk)
+    paste = get_object_or_404(Paste.objects.select_related("submitted_by", "entered_by"), pk=pk)
     if not request.user.is_alliance_admin and paste.submitted_by_id != request.user.pk:
         raise PermissionDenied
     return render(request, "ingest/paste_detail.html", {"paste": paste, "parsers": all_parsers()})

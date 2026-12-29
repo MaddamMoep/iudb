@@ -30,6 +30,10 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   have all ticked ones, or none of them (e.g. Gold, but no Instabiler Kern). The lists come from the
   stored scans and include the nebulae. They work with saved filters, the CSV export and the MCP
   tool `search_scans`.
+- **Acting for a member:** admins can use iudb as another member for an hour ("als … handeln" in
+  the member list), e.g. to paste pages or to create and confirm orders for someone who is away.
+  The audit log names both, and the member sees a note on the start page. The member's password,
+  access tokens and connected assistants stay closed (docs/operations.md, "Acting for a member").
 - **Deliveries on their way:** the new page "Unterwegs" under Bestellungen lists the members'
   transports and ship transfers that have not arrived yet, with cargo, receiver and arrival. Open
   orders show what is on its way to them. The cargo comes from the userscript (`/fleet/flights`);

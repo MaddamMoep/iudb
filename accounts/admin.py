@@ -24,7 +24,7 @@ class InviteAdmin(admin.ModelAdmin):
 
 @admin.register(AuditEvent)
 class AuditEventAdmin(admin.ModelAdmin):
-    list_display = ["created_at", "user", "action", "message", "ip_address"]
+    list_display = ["created_at", "user", "acting_admin", "action", "message", "ip_address"]
     list_filter = ["action"]
     readonly_fields = [f.name for f in AuditEvent._meta.fields]
 

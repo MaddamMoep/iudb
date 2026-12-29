@@ -2,7 +2,7 @@
 {% block title %}Text #{{ paste.pk }} · {% endblock %}
 {% block content %}
 <h2>Text #{{ paste.pk }}</h2>
-<p>Eingefügt am {{ paste.submitted_at|date:"d.m.Y H:i" }} von {{ paste.submitted_by|default:"?" }} ·
+<p>Eingefügt am {{ paste.submitted_at|date:"d.m.Y H:i" }} von {{ paste.submitted_by|default:"?" }}{% if paste.entered_by %} (eingetragen durch {{ paste.entered_by }}){% endif %} ·
    Parser: {{ paste.parser_key|default:"–" }}{% if paste.parser_version %} v{{ paste.parser_version }}{% endif %} ·
    <span class="status-{{ paste.status }}">{{ paste.get_status_display }}</span>
    {% if paste.processed_at %}· ausgewertet {{ paste.processed_at|date:"d.m.Y H:i" }}{% endif %}</p>

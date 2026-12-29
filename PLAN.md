@@ -824,30 +824,24 @@ rules allow while sitting. No game passwords or sitter logins are stored (design
 
 ### Admins act for another member
 
-- **Status:** idea
+- **Status:** done (2026-12-29)
 - **Source:** maintainer, 2026-12-29
-- **Area:** `accounts` (middleware, member list, `AuditEvent`), `ingest` (`Paste`), base layout
+- **Area:** `accounts/acting.py` (middleware), member list, `AuditEvent`, `Paste`, base layout
 
 An admin switches to a member in iudb and then uses the site as that member: paste pages, create,
 confirm and close orders, enter deliveries. Useful for members who are away or need help. Only
 inside iudb; it has nothing to do with the login to the game.
 
-Sketch:
-
-- "Als … handeln" in the member list, for admins only (not HP/HC). The session keeps the admin's
-  login and stores the chosen member; a middleware after the authentication sets `request.user` to
-  the member and `request.acting_admin` to the admin, so the views need no change and the
-  member's rights apply. Checked on every request: the admin is still an admin.
-- A clear bar on every page, "Du handelst als …", with a button to switch back. It ends by itself
-  after a while (e.g. an hour) and on logout.
-- The audit log names both, also for start and end: `AuditEvent` gets a field for the acting
-  admin, filled in `AuditEvent.log`. `Paste` notes who really entered the text.
-- Not while switched: password, access tokens and OAuth consent of the member, the Django admin,
-  and switching to another admin.
-
-Open: whether the member is told (note on the profile or home page), and whether orders and
-deliveries show "eingetragen von …" to everyone. A smaller first step would be a field "Für
-Mitglied" on the paste form only.
+- "als … handeln" in the member list, for admins only, and only for active members (not for admins
+  or guests). The session stays the admin's; the middleware makes the member `request.user` and
+  the admin `request.acting_admin`, so the member's rights apply. Checked on every request.
+- A bar on every page with a button to switch back. It ends after an hour and on logout. Input sent
+  after the end is not stored, neither for the member nor for the admin.
+- `AuditEvent.acting_admin` and `Paste.entered_by` keep who really did it.
+- Closed while switched: password, access tokens and OAuth connections of the member, and the
+  Django admin. The bookmarklet stays with the admin, since it sends the admin's own game tab.
+- The member sees on the start page for seven days that an admin acted for them. Orders and
+  deliveries do not show it; only the audit log and the paste page do.
 
 ### Reset at round end
 

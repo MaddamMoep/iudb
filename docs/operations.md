@@ -26,6 +26,19 @@ iudb keeps two separate things per user:
   their own. An HP can manage HCs and members, an HC only members. Nobody but an admin can edit
   admins. Guests never get management rights, whatever their rank.
 
+#### Acting for a member
+
+Admins can use iudb as another member, e.g. for someone who is away: "als … handeln" in the member
+list. It works for active accounts with the role Mitglied, not for admins and guests. A bar on every
+page shows it and leads back; it ends after an hour or on logout. Meanwhile the member's
+rights apply and everything is stored in the member's name.
+
+- The audit log shows the member and "durch …" with the admin, also for start and end; the log lines
+  get `by=<admin>`. A text pasted this way names the admin on its page.
+- The member sees on the start page for seven days that an admin acted for them.
+- Password, access tokens and connected assistants of the member and the Django admin stay closed.
+- The bookmarklet and the userscript do not switch: they send the admin's own game tab.
+
 Universe data follows the same split: every member may paste galaxy views and rankings, but only
 admins, HP and HC may apply the diplomacy page or change an alliance's diplomacy status by hand.
 Members may reserve free planets for themselves and extend or release their own reservations;
@@ -324,6 +337,7 @@ iudb-audit action=account.login user=Name ip=203.0.113.5 msg="Name angemeldet"
 iudb-audit action=account.login_failed user="Some Name" ip=203.0.113.5 msg="Anmeldung fehlgeschlagen: Some Name"
 ```
 
+If an admin acts for the member, `by=<admin>` follows after `user`.
 `action` is the same as in the audit log, plus `account.login_failed` and `account.locked_out`.
 These two are only logged, not stored in the audit table, so password guessing cannot fill the
 database. Values with spaces or quotes are quoted and escaped; a user name cannot add fields or

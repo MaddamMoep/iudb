@@ -77,6 +77,10 @@ class Paste(models.Model):
     submitted_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="pastes"
     )
+    # The admin who pasted it while acting for ``submitted_by`` (``accounts/acting.py``).
+    entered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, editable=False, related_name="+"
+    )
     submitted_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     parser_key = models.CharField("Parser", max_length=50, blank=True, db_index=True)

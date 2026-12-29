@@ -90,6 +90,12 @@ table a:not([role=button]):hover { text-decoration: underline; }
 
 .muted, .muted a { color: var(--pico-muted-color); }
 .linklike { background: none; border: none; padding: 0; margin: 0; color: var(--pico-primary); width: auto; }
+/* an admin acts for a member: in the sticky top bar, so it is always visible */
+.acting-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: .4rem 1rem; margin: 0 calc(-1 * var(--pico-spacing)) calc(-1 * var(--pico-block-spacing-vertical)); padding: .5rem 1rem; background: #e0a030; color: #1a1204; }
+.acting-bar strong { color: inherit; }
+.acting-bar form { margin: 0; }
+.acting-bar button { width: auto; margin: 0; padding: .2rem .9rem; font-size: .85rem; background: #1a1204; border-color: #1a1204; color: #fff; }
 .flash { padding: .7rem 1rem; border: 1px solid var(--line); }
 .flash-success { border-left: 4px solid #2e9e5b; }
 .flash-error, .flash-warning { border-left: 4px solid #d9534f; }

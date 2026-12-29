@@ -14,6 +14,9 @@
   </div>
 </section>
 
+{% if acted_for_me %}
+<article class="flash flash-info">{% for event in acted_for_me %}{{ event.acting_admin|default:"Ein Admin" }} hat am {{ event.created_at|date:"d.m. \u\m H:i" }} Uhr in iudb für dich gehandelt.{% if not forloop.last %}<br>{% endif %}{% endfor %}</article>
+{% endif %}
 <div class="stats">
   <a class="tile" href="{% url 'scan_list' %}"><span class="icon" aria-hidden="true">🛰️</span>
     <span class="num">{{ geoscan_count|de_number }}</span>Geoscans

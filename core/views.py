@@ -22,6 +22,18 @@ from .forms import SiteSettingsForm
 from .metrics import render_metrics
 from .models import SiteSettings
 
+# How long the start page tells a member that an admin acted for them.
+ACTED_FOR_DAYS = 7
+
+
+def _acted_for(request) -> list[AuditEvent]:
+    """When admins acted for the member in the last days, for the member's own eyes."""
+    if request.acting_admin is not None:
+        return []
+    since = timezone.now() - timedelta(days=ACTED_FOR_DAYS)
+    events = AuditEvent.objects.filter(user=request.user, action="acting.started", created_at__gte=since)
+    return list(events.select_related("acting_admin")[:5])
+
 
 def home(request):
     """Start page: key figures, best free planets, newest scans and recent activity."""
@@ -29,6 +41,7 @@ def home(request):
     owned = OwnedTech.objects.filter(user=request.user).count()
     recent_pastes = list(Paste.objects.select_related("submitted_by").order_by("-submitted_at")[:8])
     context = {
+        "acted_for_me": _acted_for(request),
         "planet_count": Planet.objects.count(),
         "geoscan_count": GeoScan.objects.surveyed().count(),
         "geoscans_week": GeoScan.objects.surveyed()

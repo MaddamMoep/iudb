@@ -7,7 +7,7 @@
   <thead><tr><th>Zeit</th><th>Wer</th><th>Aktion</th><th>Was</th><th>IP</th></tr></thead>
   <tbody>
   {% for event in events %}
-    <tr><td>{{ event.created_at|date:"d.m.Y H:i" }}</td><td>{{ event.user|default:"–" }}</td><td>{{ event.action }}</td><td>{{ event.message }}</td><td class="muted">{{ event.ip_address }}</td></tr>
+    <tr><td>{{ event.created_at|date:"d.m.Y H:i" }}</td><td>{{ event.user|default:"–" }}{% if event.acting_admin %} <small class="muted">durch {{ event.acting_admin }}</small>{% endif %}</td><td>{{ event.action }}</td><td>{{ event.message }}</td><td class="muted">{{ event.ip_address }}</td></tr>
   {% endfor %}
   </tbody>
 </table>

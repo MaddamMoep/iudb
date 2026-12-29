@@ -18,7 +18,8 @@
       <td>{{ member.home_planet|default:"–" }}</td>
       {% if show_absences %}<td>{% if member.absent_now %}<span class="badge" title="{{ member.absence.note }}">bis {{ member.absence.end|date:"d.m." }}</span>{% elif member.absence %}<small class="muted" title="{{ member.absence.note }}">ab {{ member.absence.start|date:"d.m." }}</small>{% else %}–{% endif %}</td>{% endif %}
       <td>{{ member.last_login|date:"d.m.Y H:i"|default:"nie" }}</td>
-      <td>{% if member.editable %}<a href="{% url 'member_edit' member.pk %}">bearbeiten</a>{% endif %}</td>
+      <td>{% if member.editable %}<a href="{% url 'member_edit' member.pk %}">bearbeiten</a>{% endif %}{% if member.can_act_for %}
+        <form method="post" action="{% url 'acting_start' member.pk %}" class="inline-form">{% csrf_token %}<button class="outline secondary" title="iudb eine Stunde lang als {{ member.username }} benutzen">als {{ member.username }} handeln</button></form>{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>

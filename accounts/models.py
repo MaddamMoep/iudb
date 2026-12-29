@@ -303,6 +303,9 @@ class AuditEvent(models.Model):
     """Who did what and when (invites, roles, pastes, settings)."""
 
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    acting_admin = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="Durch Admin"
+    )
     action = models.CharField(max_length=50, db_index=True)
     message = models.CharField(max_length=250)
     ip_address = models.CharField(max_length=45, blank=True)
@@ -318,26 +321,37 @@ class AuditEvent(models.Model):
         return f"{self.created_at:%d.%m.%Y %H:%M} {self.action}"
 
     @classmethod
-    def log(cls, request, action, message, data=None, user=None):
+    def log(cls, request, action, message, data=None, user=None, acting_admin=None):
+        """``acting_admin`` is filled in when an admin acts for the member (``accounts/acting.py``)."""
         if user is None and request is not None and request.user.is_authenticated:
             user = request.user
+        if acting_admin is None and user is not None and user == getattr(request, "user", None):
+            acting_admin = getattr(request, "acting_admin", None)
         safe_data = {k: str(v) for k, v in (data or {}).items()}
         event = cls.objects.create(
             user=user,
+            acting_admin=acting_admin,
             action=action,
             message=message[:250],
             ip_address=client_ip(request) if request is not None else "",
             data=safe_data,
         )
-        log_audit(action, user=user.username if user else "", ip=event.ip_address, msg=event.message)
+        log_audit(
+            action,
+            user=user.username if user else "",
+            ip=event.ip_address,
+            msg=event.message,
+            by=acting_admin.username if acting_admin else "",
+        )
         return event
 
 
-def log_audit(action, *, user="", ip="", msg=""):
+def log_audit(action, *, user="", ip="", msg="", by=""):
     """Write one logfmt line per security-relevant event for log collectors.
 
     Format: ``iudb-audit action=account.login user=Name ip=203.0.113.5 msg="..."``. ``action``
     comes from code constants; user names and messages are quoted and escaped, so they cannot
     add fields or lines.
     """
-    audit_log.info(logfmt("iudb-audit", action=action, user=user, ip=ip, msg=msg))
+    acting = {"by": by} if by else {}  # the admin who acts for the user
+    audit_log.info(logfmt("iudb-audit", action=action, user=user, **acting, ip=ip, msg=msg))

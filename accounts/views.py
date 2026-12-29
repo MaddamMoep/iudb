@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from . import acting
 from .forms import (
     AbsenceForm,
     ApiTokenForm,
@@ -117,6 +118,7 @@ def member_list(request):
             absences.setdefault(absence.user_id, absence)  # the next or current one per member
     today = timezone.localdate()
     for member in members:
+        member.can_act_for = request.acting_admin is None and acting.can_act_for(request.user, member)
         member.editable = request.user.can_edit_member(member)
         member.absence = absences.get(member.pk)
         member.absent_now = bool(member.absence and member.absence.is_current(today))
@@ -153,6 +155,26 @@ def absence_delete(request, pk):
     absence.delete()
     messages.success(request, "Abwesenheit gelöscht.")
     return redirect("absence_list")
+
+
+@admin_required
+@require_POST
+def acting_start(request, pk):
+    member = get_object_or_404(User, pk=pk)
+    if not acting.can_act_for(request.user, member):
+        raise PermissionDenied("Für dieses Konto kannst du nicht handeln.")
+    acting.start(request, member)
+    messages.success(request, f"Du handelst jetzt für {member.username}.")
+    return redirect("home")
+
+
+@require_POST
+def acting_stop(request):
+    """Back to the admin's own account."""
+    if request.acting_admin is not None:
+        acting.stop(request, request.acting_admin, request.user)
+        messages.success(request, f"Du bist wieder {request.acting_admin.username}.")
+    return redirect("member_list")
 
 
 @manager_required
@@ -210,5 +232,5 @@ def invite_revoke(request, pk):
 
 @admin_required
 def audit_log(request):
-    events = AuditEvent.objects.select_related("user")[:300]
+    events = AuditEvent.objects.select_related("user", "acting_admin")[:300]
     return render(request, "accounts/audit_log.html", {"events": events})

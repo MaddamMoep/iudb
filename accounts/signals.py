@@ -1,15 +1,23 @@
 from axes.signals import user_locked_out
-from django.contrib.auth.signals import user_logged_in, user_login_failed
+from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
 from django.dispatch import receiver
 
 from core.net import client_ip
 
+from . import acting
 from .models import AuditEvent, log_audit
 
 
 @receiver(user_logged_in)
 def log_login(sender, request, user, **kwargs):
     AuditEvent.log(request, "account.login", f"{user.username} angemeldet", user=user)
+
+
+@receiver(user_logged_out)
+def end_acting(sender, request, user, **kwargs):
+    admin = getattr(request, "acting_admin", None)
+    if admin is not None:
+        acting.stop(request, admin, user, " (abgemeldet)")
 
 
 # Failed logins and lockouts only go to the application log, not to the audit table: a password
