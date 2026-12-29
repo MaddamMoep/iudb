@@ -10,6 +10,7 @@ from core.templatetags.iudb import de_amount
 from universe.models import Reservation
 
 from .models import Planet, ScanClaim
+from .properties import PropertyIndex
 from .rating import ICE_PREFIX, score_expression
 
 SORTS = {
@@ -61,6 +62,10 @@ PLACEHOLDERS = {
 }
 
 
+# Fields with tick lists: several values each, shown as fold-out lists in the filter panel.
+PROPERTY_FILTERS = ("must", "without")
+
+
 class ScanFilterForm(forms.Form):
     galaxy = forms.IntegerField(label="Galaxie", required=False, min_value=0)
     system_from = forms.IntegerField(label="System von", required=False, min_value=0)
@@ -85,6 +90,18 @@ class ScanFilterForm(forms.Form):
     grav_from = forms.DecimalField(label="Gravitation von", required=False, min_value=0, decimal_places=2)
     grav_to = forms.DecimalField(label="Gravitation bis", required=False, min_value=0, decimal_places=2)
     special = forms.CharField(label="Besonderheit", required=False, max_length=50)
+    must = forms.MultipleChoiceField(
+        label="Muss",
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Nur Planeten, die alle angehakten Besonderheiten haben.",
+    )
+    without = forms.MultipleChoiceField(
+        label="Ohne",
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Planeten mit einer der angehakten Besonderheiten ausblenden.",
+    )
     moon = forms.ChoiceField(label="Mond", required=False, choices=[("", "egal"), ("1", "ja"), ("0", "nein")])
     max_age = forms.IntegerField(label="Max. Alter (Tage)", required=False, min_value=1)
     occupancy = forms.ChoiceField(
@@ -125,6 +142,12 @@ class ScanFilterForm(forms.Form):
             .distinct()
         )
         self.fields["planet_type"].choices = [("", "alle")] + [(t, t) for t in types]
+        self.properties = PropertyIndex()
+        for name in PROPERTY_FILTERS:
+            # a link or a saved filter may name a property that no scan has any more
+            chosen = self[name].value() or []
+            known = self.properties.names()
+            self.fields[name].choices = [(n, n) for n in [*known, *(c for c in chosen if c not in known)]]
         for name in (name for names in COLUMN_FILTERS for name in names):
             attrs = self.fields[name].widget.attrs
             attrs.update({"form": "scan-filter", "aria-label": self.fields[name].label})
@@ -138,8 +161,12 @@ class ScanFilterForm(forms.Form):
         return [[self[name] for name in names] for names in COLUMN_FILTERS]
 
     def panel_fields(self):
-        in_columns = {name for names in COLUMN_FILTERS for name in names}
-        return [field for field in self.visible_fields() if field.name not in in_columns]
+        elsewhere = {name for names in COLUMN_FILTERS for name in names} | set(PROPERTY_FILTERS)
+        return [field for field in self.visible_fields() if field.name not in elsewhere]
+
+    def property_fields(self):
+        """The tick lists "Muss" and "Ohne"."""
+        return [self[name] for name in PROPERTY_FILTERS]
 
     def filter(self, queryset):
         site = SiteSettings.load()
@@ -169,6 +196,10 @@ class ScanFilterForm(forms.Form):
             queryset = self._filter_gravity(queryset, low, high)
         if data["special"]:
             queryset = queryset.filter(latest_geoscan__specials__icontains=data["special"].strip())
+        for name in data["must"]:
+            queryset = queryset.filter(self.properties.condition(name))
+        for name in data["without"]:
+            queryset = queryset.exclude(self.properties.condition(name))
         if data["moon"] in ("0", "1"):
             queryset = queryset.filter(latest_geoscan__has_moon=data["moon"] == "1")
         if data["max_age"]:
@@ -226,9 +257,11 @@ def preset_query(params) -> str:
     only, without empty values and paging, in form order. Used to save and to compare presets."""
     pairs = []
     for name in ScanFilterForm.base_fields:
-        value = (params.get(name) or "").strip()
-        if value:
-            pairs.append((name, value))
+        if name in PROPERTY_FILTERS:
+            values = sorted({value.strip() for value in params.getlist(name)})
+        else:
+            values = [(params.get(name) or "").strip()]
+        pairs += [(name, value) for value in values if value]
     return urlencode(pairs)
 
 

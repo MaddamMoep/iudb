@@ -112,6 +112,18 @@
     });
   }
 
+  // Tick lists in a filter form ("Muss", "Ohne"): the summary shows how many are ticked. The
+  // server renders the number; this keeps it right while htmx only replaces the table.
+  function initTickCounts() {
+    document.querySelectorAll("details[data-ticks]").forEach((details) => {
+      const summary = details.querySelector("summary");
+      details.addEventListener("change", () => {
+        const count = details.querySelectorAll("input:checked").length;
+        summary.textContent = details.dataset.ticks + (count ? ` (${count})` : "");
+      });
+    });
+  }
+
   function init() {
     initNav();
     initBookmarkletButtons();
@@ -120,6 +132,7 @@
     initAddRowButtons();
     initGroupToggles();
     initShipValueRows();
+    initTickCounts();
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

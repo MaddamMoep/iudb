@@ -18,6 +18,7 @@ from ingest.services import submit
 from logistics.models import Offer, OfferClaim, OfferLine, Order, OrderLine
 from mcp.tools import TOOLS, Context, ToolError
 from scans.models import Planet, ScanClaim
+from scans.properties import property_names
 from techtree.models import Resource, TechItem
 
 from .helpers import fixture_text
@@ -147,6 +148,15 @@ def test_search_scans(token, game_data):
     assert call(token, "search_scans", {"moon": True, "fits_me": True, "sort": "score"})["shown"] >= 0
     assert "Ungültige Filter" in call(token, "search_scans", {"rating": "toll"})
     assert "limit" in call(token, "search_scans", {"limit": 0})
+
+
+def test_search_scans_by_properties(token, game_data):
+    everything = call(token, "search_scans", {})["total"]
+    names = {n for p in call(token, "search_scans", {"limit": 100})["planets"] for n in property_names(p["specials"])}
+    name = sorted(names)[0]
+    having = call(token, "search_scans", {"must": [name]})["total"]
+    assert 0 < having and call(token, "search_scans", {"without": [name]})["total"] == everything - having
+    assert "Unbekannte Besonderheit: Glod" in call(token, "search_scans", {"must": ["Glod"]})
 
 
 def test_get_planet(token, game_data):

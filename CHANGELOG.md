@@ -26,6 +26,10 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ### Added
 
+- **Scan list:** two tick lists "Muss" and "Ohne" filter by special properties: only planets that
+  have all ticked ones, or none of them (e.g. Gold, but no Instabiler Kern). The lists come from the
+  stored scans and include the nebulae. They work with saved filters, the CSV export and the MCP
+  tool `search_scans`.
 - **Player activity:** iudb estimates from the rankings whether a player still plays (active,
   quiet, probably inactive). The player list shows it and can filter and sort by it, the player
   and alliance pages add the gain of the last 24 and 72 hours. `find_player` and the members in `get_alliance` show it with the gain

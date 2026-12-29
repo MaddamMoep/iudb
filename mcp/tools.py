@@ -38,7 +38,7 @@ from ingest.services import submit
 from logistics.booking import BookingError, book_claim, book_delivery
 from logistics.models import Offer, OfferClaim, OfferLine, Order, OrderLine
 from logistics.views import TRANSFER_PERIODS, period_start, transfer_rankings
-from scans.filters import SORTS, ScanFilterForm, UnscannedFilterForm
+from scans.filters import PROPERTY_FILTERS, SORTS, ScanFilterForm, UnscannedFilterForm
 from scans.models import Planet, ScanClaim
 from scans.queries import scanned_planets, unscanned_planets
 from scans.rating import rate, score_info
@@ -205,6 +205,16 @@ SCAN_FILTERS = {
     "grav_from": {"type": "number", "description": "Gravitation von"},
     "grav_to": {"type": "number", "description": "Gravitation bis"},
     "special": {"type": "string", "description": "Besonderheit enthält, z. B. Gold"},
+    "must": {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": 'Planet hat alle diese Besonderheiten oder Nebel, z. B. ["Gold", "Planetarer Ring"]',
+    },
+    "without": {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": 'Planet hat keine dieser Besonderheiten oder Nebel, z. B. ["Instabiler Kern", "Roter Nebel"]',
+    },
     "moon": {"type": "boolean", "description": "mit (true) oder ohne (false) Mond"},
     "max_age": {"type": "integer", "description": "Scan höchstens so viele Tage alt"},
     "occupancy": {
@@ -231,12 +241,19 @@ def search_scans(ctx: Context, args: dict) -> dict:
     for name, value in args.items():
         if name == "limit":
             continue
+        if name in PROPERTY_FILTERS:
+            data[name] = [str(v) for v in value] if isinstance(value, list) else [str(value)]
+            continue
         if isinstance(value, bool):
             value = ("1" if value else "0") if name == "moon" else ("on" if value else "")
         data[name] = str(value)
     form = ScanFilterForm(data, user=ctx.user)
     if not form.is_valid():
         raise _form_error(form)
+    unknown = [n for name in PROPERTY_FILTERS for n in form.cleaned_data[name] if n not in form.properties]
+    if unknown:
+        known = ", ".join(form.properties.names()) or "keine"
+        raise ToolError(f"Unbekannte Besonderheit: {', '.join(unknown)}. Bekannt: {known}.")
     planets = form.filter(scanned_planets())
     limit = _limit(args)
     rows = []

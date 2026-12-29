@@ -234,7 +234,8 @@ The game shows no date on these pages, so the time of pasting counts as the time
 observation. A paste never overrides data seen later (e.g. on `reparse`).
 
 Geo reports: special properties (e.g. "Gold", "Natürliche Quelle: 15 / h") are combined into
-"Natürliche Quelle (15 / h), Gold"; the scan list can filter on them.
+"Natürliche Quelle (15 / h), Gold"; the scan list can filter on them
+(`scans/properties.py` reads the names from this text).
 
 Not yet supported: messages other than geo, transport and ship transfer reports (stored as
 "unrecognized" so they can be parsed later).

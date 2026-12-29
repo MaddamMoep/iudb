@@ -37,6 +37,7 @@ border; keep that style for new status badges.
 | `.facts` / `.fact` (`.wide`) | small boxes with a label and a value | tech item page, planet page |
 | `.chips` / `.chip` | small tags, e.g. costs | tech tree |
 | `form.filters` | filter fields in one compact row inside a card; wrap a checkbox as `<label class="check">{{ field }} {{ field.label }}</label>`; a link at the end (e.g. "zurücksetzen") becomes a small pill on the right | scan list, players, tech tree |
+| `details.dropdown.ticks` | fold-out list of checkboxes inside `form.filters`; `data-ticks="<label>"` keeps the number in the summary | scan list ("Muss", "Ohne") |
 | `.tools-row` | row of small disclosures (`<details>` with a pill summary) and saved filters; an open one takes the full width | scan list |
 | `.admin-actions` | card with admin buttons of a detail page | pasted text |
 

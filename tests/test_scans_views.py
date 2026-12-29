@@ -9,7 +9,8 @@ from django.utils import timezone
 from core.models import SiteSettings
 from ingest.models import Paste
 from ingest.services import submit
-from scans.models import FilterPreset, Planet
+from scans.models import FilterPreset, GeoScan, Planet
+from scans.properties import property_names
 from scans.rating import gravity_note, rate, score_expression, score_info
 from tests.helpers import fixture_text
 from universe.models import SolarSystem
@@ -113,6 +114,79 @@ def test_filter_by_special_property(member_client, member):
     submit(fixture_text("geo_report_spring_2026-12-08.txt"), member)
     body = member_client.get(reverse("scan_list"), {"special": "gold"}).content.decode()
     assert "3:42:5" in body and "3:42:10" not in body
+
+
+# --- tick lists "Muss" and "Ohne" ---------------------------------------------------------------
+
+
+@pytest.fixture
+def properties(scans):
+    """Planets with known special properties; returns position -> coordinates."""
+    texts = [
+        "Gold, Planetarer Ring",
+        "Gold",
+        "Natürliche Quelle (7,5 / h), Instabiler Kern",
+        "Goldader",
+        "Keine weiteren besonderen Eigenschaften.",
+    ]
+    paste = Paste.objects.first()
+    coords = []
+    for position, text in enumerate(texts, start=1):
+        planet = Planet.objects.create(galaxy=8, system=20 + position, position=1)
+        GeoScan.objects.create(planet=planet, paste=paste, reported_at=timezone.now(), specials=text)
+        planet.refresh_latest()
+        coords.append(planet.coords)
+    SolarSystem.objects.create(galaxy=8, system=22, feature="Roter Nebel")
+    return coords
+
+
+def listed(client, **params):
+    return {p.coords for p in client.get(reverse("scan_list"), {"galaxy": 8, **params}).context["page"]}
+
+
+def test_property_names():
+    assert property_names("Natürliche Quelle (7,5 / h), Gold") == ["Natürliche Quelle", "Gold"]
+    assert property_names("Keine weiteren besonderen Eigenschaften.") == [] and property_names("") == []
+
+
+def test_must_and_without(member_client, properties):
+    ring, gold, spring, vein, nothing = properties
+    assert listed(member_client, must=["Gold"]) == {ring, gold}  # not "Goldader"
+    assert listed(member_client, must=["Gold", "Planetarer Ring"]) == {ring}
+    assert listed(member_client, must="Natürliche Quelle") == {spring}
+    assert listed(member_client, without=["Instabiler Kern", "Planetarer Ring"]) == {gold, vein, nothing}
+    assert listed(member_client, must=["Gold"], without=["Planetarer Ring"]) == {gold}
+    # the nebula of the system counts as well
+    assert listed(member_client, must=["Gold", "Roter Nebel"]) == {gold}
+    assert listed(member_client, without=["Roter Nebel"]) == {ring, spring, vein, nothing}
+    # a property nobody has any more
+    assert listed(member_client, must=["Weg"]) == set() and len(listed(member_client, without=["Weg"])) == 5
+
+
+def test_property_lists_on_the_page(member_client, properties):
+    response = member_client.get(reverse("scan_list"), {"must": ["Gold", "Planetarer Ring"], "sort": "score"})
+    body = response.content.decode()
+    names = [name for name, _ in response.context["form"].fields["must"].choices]
+    assert names == sorted(names[:-1], key=str.casefold) + ["Roter Nebel"]
+    assert {"Gold", "Natürliche Quelle", "Goldader"} <= set(names) and not any("(" in n or "Keine" in n for n in names)
+    assert "Muss (2)</summary>" in body and "Ohne</summary>" in body
+    assert body.count('name="must"') > len(names) and 'name="must" value="Gold"' in body
+    # sort links keep both values
+    assert "must=Gold&amp;must=Planetarer+Ring" in body
+    csv = member_client.get(reverse("scan_csv"), {"galaxy": 8, "must": ["Gold"], "without": ["Roter Nebel"]})
+    assert len(csv.content.decode("utf-8-sig").strip().splitlines()) == 2
+
+
+def test_property_filter_in_presets(member_client, member, properties):
+    data = {"name": "Kolonie", "must": ["Planetarer Ring", "Gold"], "without": "Instabiler Kern", "is_default": "on"}
+    member_client.post(reverse("scan_preset_save"), data)
+    preset = FilterPreset.objects.get(user=member)
+    assert preset.query == "must=Gold&must=Planetarer+Ring&without=Instabiler+Kern"
+    response = member_client.get(reverse("scan_list"), follow=True)
+    assert [p.coords for p in response.context["page"]] == [properties[0]]
+    assert response.context["current_preset"] == preset
+    member_client.post(reverse("scan_preset_save"), {"name": "Lang", "must": ["x" * 1600]})
+    assert not FilterPreset.objects.filter(name="Lang").exists()
 
 
 @pytest.fixture

@@ -88,7 +88,7 @@ class FilterPreset(models.Model):
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="scan_presets")
     name = models.CharField("Name", max_length=50)
-    query = models.CharField("Filter", max_length=500, blank=True)
+    query = models.CharField("Filter", max_length=1500, blank=True)
     is_default = models.BooleanField(
         "Standard", default=False, help_text="Wird geladen, wenn die Scanliste ohne Filter geöffnet wird."
     )

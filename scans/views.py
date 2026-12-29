@@ -366,6 +366,9 @@ def preset_save(request):
     if not form.is_valid():
         messages.error(request, "Bitte einen Namen für den Filter angeben.")
         return _back_to_list(query)
+    if len(query) > FilterPreset._meta.get_field("query").max_length:
+        messages.error(request, "Dieser Filter ist zu lang zum Speichern.")
+        return _back_to_list(query)
     name, is_default = form.cleaned_data["name"].strip(), form.cleaned_data["is_default"]
     with transaction.atomic():
         if is_default:

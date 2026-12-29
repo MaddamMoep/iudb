@@ -874,7 +874,7 @@ the database but are not shown. Open: show absences with orders and reservations
 
 ### Property filter "Muss" and "Ohne" in the scan list
 
-- **Status:** open
+- **Status:** done (2026-12-29)
 - **Source:** fork github.com/Frighty91/iudb (2026-12-27); maintainer, 2026-12-27
 - **Area:** `scans` (`ScanFilterForm` in `scans/filters.py`, scan list, saved filter presets)
 
@@ -900,6 +900,12 @@ Filtering must work on SQLite, PostgreSQL and MariaDB: the properties are stored
 geo scan, so a query per ticked property (`icontains` with AND for "Muss", `exclude` for
 "Ohne") is enough. If names can be part of another name, store the properties as a list instead
 and match them exactly.
+
+Done (2026-12-29): two fold-out tick lists in the filter panel, also in the CSV export, saved
+filters and the MCP tool `search_scans` (`must`, `without`). `scans/properties.py` reads the names
+from the stored scans and compares whole texts instead of `icontains`, so "Gold" does not match a
+longer name and no list column was needed. The nebula of the solar system is in the lists too.
+Homeworlds with the known default values have no known properties, so "Ohne" keeps them.
 
 Related, from the same fork: a hint on hover with what a property does in the game. iudb would
 need the game's texts first (from a copy of the game's help or the developer).

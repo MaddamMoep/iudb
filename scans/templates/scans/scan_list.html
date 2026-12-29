@@ -10,6 +10,16 @@
 <form id="scan-filter" method="get" class="filters"
       hx-get="{% url 'scan_list' %}" hx-target="#scan-table" hx-trigger="change, submit" hx-push-url="true">
   {% for field in form.panel_fields %}{% if field.widget_type == "checkbox" %}<label class="check">{{ field }} {{ field.label }}</label>{% else %}<label>{{ field.label }} {{ field }}</label>{% endif %}{% endfor %}
+  {% for field in form.property_fields %}
+  <details class="dropdown ticks" data-ticks="{{ field.label }}">
+    <summary title="{{ field.help_text }}">{{ field.label }}{% if field.value %} ({{ field.value|length }}){% endif %}</summary>
+    <ul aria-label="{{ field.label }}: {{ field.help_text }}">
+      <li class="muted"><small>{{ field.help_text }}</small></li>
+      {% for box in field %}<li><label class="check">{{ box.tag }} {{ box.choice_label }}</label></li>
+      {% empty %}<li class="muted"><small>Noch keine Besonderheiten bekannt.</small></li>{% endfor %}
+    </ul>
+  </details>
+  {% endfor %}
   {{ form.sort }}
   <a href="{% url 'scan_list' %}?{{ show_all }}" class="secondary">zurücksetzen</a>
 </form>
