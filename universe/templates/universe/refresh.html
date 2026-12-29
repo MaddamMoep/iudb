@@ -1,0 +1,37 @@
+{% extends "core/base.html" %}{% load iudb %}
+{% block title %}Systeme auffrischen · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Systeme auffrischen</h2>
+  {% include "universe/_subnav.html" with active="refresh" %}
+</div>
+<p class="muted"><small>Systeme in Sichtweite, deren Ansicht veraltet ist oder noch fehlt. Öffne sie im Spiel in der Galaxie: Mit dem Userscript kommt die Ansicht von selbst zu iudb, sonst füge sie ein. Danach verschwindet das System aus der Liste.</small></p>
+<form method="get" class="filters" hx-get="{% url 'system_refresh' %}" hx-target="#refresh" hx-select="#refresh" hx-swap="outerHTML" hx-trigger="change, submit" hx-push-url="true">
+  {% for field in form %}<label>{{ field.label }} {{ field }}</label>{% endfor %}
+  <noscript><button type="submit">Anzeigen</button></noscript>
+</form>
+<div id="refresh">
+{% if not found.in_sight %}
+<p>{% if whole_alliance %}iudb kennt noch keinen Planeten der Mitglieder.{% else %}iudb kennt noch keinen Planeten von dir. Füge die Systemansicht mit deinem Planeten ein oder öffne sie mit dem Userscript.{% endif %}</p>
+{% elif not found.systems %}
+<p>✓ Alle {{ found.in_sight }} Systeme in Sichtweite sind höchstens {{ days }} Tag{{ days|pluralize:"e" }} alt.</p>
+{% else %}
+<p><strong>{{ found.systems|length }}</strong> von {{ found.in_sight }} Systemen in Sichtweite sind älter als {{ days }} Tag{{ days|pluralize:"e" }} oder fehlen noch.</p>
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>System</th><th>Ansicht vom</th><th class="num">Besiedelt</th><th>{% if whole_alliance %}Sichtbar für{% else %}Sehen auch{% endif %}</th></tr></thead>
+  <tbody>
+  {% for s in found.systems %}
+    <tr>
+      <td><a href="{% url 'system_detail' s.galaxy s.system %}">{{ s.galaxy }}:{{ s.system }}</a>{% if s.stargate %} <span title="Sternentor">✦</span>{% endif %}</td>
+      <td>{% if s.scanned_at %}<span class="{{ s.scanned_at|age_class }}">{{ s.scanned_at|date:"d.m.y H:i" }}</span>{% else %}<span class="muted">noch nie</span>{% endif %}</td>
+      <td class="num">{{ s.colonies|default:"" }}</td>
+      <td>{% if s.others %}<small>{{ s.others|join:", " }}</small>{% elif not whole_alliance %}<span class="badge">nur du</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+</div>
+{% endblock %}

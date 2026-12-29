@@ -5,7 +5,7 @@
   <div>
     <p class="eyebrow">{% if alliance.alliance_tag %}[{{ alliance.alliance_tag }}] {% endif %}{{ alliance.alliance_name }}</p>
     <h1>Hallo {{ user.username }}</h1>
-    <p>{% if last_paste %}Zuletzt eingefügt vor {{ last_paste.submitted_at|timesince }}{% if last_paste.submitted_by %} von {{ last_paste.submitted_by }}{% endif %}.{% else %}Noch keine Daten: Füge die erste Spielseite ein.{% endif %}</p>
+    <p>{% if last_paste %}Zuletzt eingefügt vor {{ last_paste.submitted_at|timesince }}{% if last_paste.submitted_by %} von {{ last_paste.submitted_by }}{% endif %}.{% else %}Noch keine Daten: Füge die erste Spielseite ein.{% endif %}{% if stale_systems %} <a href="{% url 'system_refresh' %}">{{ stale_systems|de_number }} System{{ stale_systems|pluralize:"e" }} in deiner Sichtweite auffrischen</a>{% endif %}</p>
   </div>
   <div class="hero-actions">
     {% if user.can_submit %}<a href="{% url 'paste_new' %}" role="button">Bericht einfügen</a>{% endif %}

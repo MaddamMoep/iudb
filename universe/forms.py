@@ -47,6 +47,16 @@ class PlayerFilterForm(forms.Form):
         self.fields["alliance"].choices = [("", "alle")] + [(tag, f"[{tag}]") for tag in tags]
 
 
+class RefreshForm(forms.Form):
+    whom = forms.ChoiceField(
+        label="Sichtweite", required=False, choices=[("", "für mich"), ("alliance", "für die Allianz")]
+    )
+    days = forms.IntegerField(label="Älter als (Tage)", required=False, min_value=0, max_value=365)
+    sort = forms.ChoiceField(
+        label="Reihenfolge", required=False, choices=[("", "älteste zuerst"), ("system", "nach System")]
+    )
+
+
 class AllianceStatusForm(forms.ModelForm):
     class Meta:
         model = Alliance

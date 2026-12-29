@@ -1,5 +1,6 @@
 <nav class="subnav">
   <a href="{% url 'universe_overview' %}" {% if active == 'overview' %}aria-current="page"{% endif %}>Übersicht</a>
+  <a href="{% url 'system_refresh' %}" {% if active == 'refresh' %}aria-current="page"{% endif %}>Auffrischen</a>
   <a href="{% url 'player_list' %}" {% if active == 'players' %}aria-current="page"{% endif %}>Spieler</a>
   <a href="{% url 'alliance_list' %}" {% if active == 'alliances' %}aria-current="page"{% endif %}>Allianzen</a>
   <a href="{% url 'universe_statistics' %}" {% if active == 'statistics' %}aria-current="page"{% endif %}>Statistik</a>

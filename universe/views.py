@@ -21,7 +21,15 @@ from scans.queries import scannable_types
 from scans.rating import rate
 
 from .activity import activity_of
-from .forms import PLAYER_SORTS, STATUS_FILTER, AllianceStatusForm, PlayerFilterForm, PlayerMarkForm, ReservationForm
+from .forms import (
+    PLAYER_SORTS,
+    STATUS_FILTER,
+    AllianceStatusForm,
+    PlayerFilterForm,
+    PlayerMarkForm,
+    RefreshForm,
+    ReservationForm,
+)
 from .models import (
     Alliance,
     AllianceScore,
@@ -33,6 +41,7 @@ from .models import (
     Reservation,
     SolarSystem,
 )
+from .refresh import refresh_list
 from .reservations import ReservationError, may_change, release, reserve
 from .visibility import by_system, sights, visible, watchers
 
@@ -293,6 +302,22 @@ def member_planets(request):
     rows.sort(key=lambda row: (not row[1], row[0].username.lower()))
     total = sum(len(found) for _, found in rows)
     return render(request, "universe/member_planets.html", {"rows": rows, "total": total})
+
+
+def system_refresh(request):
+    """Systems in sight whose view is old or missing: opening them in the game brings iudb up to date."""
+    form = RefreshForm(request.GET or None)
+    data = form.cleaned_data if form.is_valid() else {}
+    days = data.get("days")
+    if days is None:
+        days = SiteSettings.load().scan_fresh_days
+    whole_alliance = data.get("whom") == "alliance"
+    found = refresh_list(request.user, days, whole_alliance)
+    if data.get("sort") == "system":
+        found.systems.sort(key=lambda s: (s.galaxy, s.system))
+    form.fields["days"].widget.attrs["placeholder"] = SiteSettings.load().scan_fresh_days
+    context = {"form": form, "found": found, "days": days, "whole_alliance": whole_alliance}
+    return render(request, "universe/refresh.html", context)
 
 
 def system_detail(request, galaxy, system):

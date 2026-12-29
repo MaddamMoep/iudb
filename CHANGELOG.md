@@ -30,6 +30,9 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   have all ticked ones, or none of them (e.g. Gold, but no Instabiler Kern). The lists come from the
   stored scans and include the nebulae. They work with saved filters, the CSV export and the MCP
   tool `search_scans`.
+- **Systems to refresh:** the new page "Auffrischen" under Universum lists the systems in a member's
+  (or the alliance's) visibility range whose system view is old or missing, oldest first, and who
+  else sees them. The start page shows how many there are.
 - **Visibility range:** iudb computes which systems the members see in the game, from their planets
   and active Sternwarten, telescopes and control centers. New filter "Sichtweite" (for me, for the
   alliance) in the scan list, the list without geo scan and the player list, a map colouring, the

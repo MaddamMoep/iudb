@@ -17,6 +17,7 @@ from scans.models import GeoScan, Planet
 from scans.queries import best_free_planets, rated_scans
 from techtree.models import OwnedTech, TechItem
 from universe.models import Alliance, Player, Reservation
+from universe.refresh import refresh_list
 
 from .forms import SiteSettingsForm
 from .metrics import render_metrics
@@ -40,7 +41,11 @@ def home(request):
     known = TechItem.objects.filter(is_placeholder=False).count()
     owned = OwnedTech.objects.filter(user=request.user).count()
     recent_pastes = list(Paste.objects.select_related("submitted_by").order_by("-submitted_at")[:8])
+    can_submit = request.user.can_submit
     context = {
+        "stale_systems": len(refresh_list(request.user, SiteSettings.load().scan_fresh_days).systems)
+        if can_submit
+        else 0,
         "acted_for_me": _acted_for(request),
         "planet_count": Planet.objects.count(),
         "geoscan_count": GeoScan.objects.surveyed().count(),

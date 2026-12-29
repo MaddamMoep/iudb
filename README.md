@@ -42,7 +42,7 @@ The user interface is in German, like the game. Code, comments and documentation
   listed per pasted text on a "Techtree-Änderungen" page.
 - **Universe:** paste galaxy maps, solar systems, rankings and the diplomacy page. Overview of
   all galaxies coloured by the age of the last system view, by scan progress (how many free
-  planets that can be scanned have a geo scan) or, as a political map, by diplomacy status, or by the members' visibility range, statistics per galaxy and alliance (coverage, colonies, shares), system
+  planets that can be scanned have a geo scan) or, as a political map, by diplomacy status, or by the members' visibility range, a list of systems in sight whose view is old or missing, statistics per galaxy and alliance (coverage, colonies, shares), system
   pages with owners, a player list (alliance, points, planets, last seen) and an alliance list
   with diplomacy colours (own, Bündnis, NAP, Krieg). Single players can be marked as Feind or Freund. Ownership changes are recorded. Members can **reserve free
   planets** ("bitte nicht besiedeln"); a reservation ends when it expires, is released or the

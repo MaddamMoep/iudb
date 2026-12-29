@@ -580,6 +580,49 @@ treasury, ship transfers (see below and Done), incoming deliveries:
     Check first whether the game's report tells a lasting hand-over from a loan for a mission,
     or uses a report type of its own; decide with the first real copy.
 
+### Joint defense against a visible attack
+
+- **Status:** idea (flight times possible now; the attack itself waits for a foreign fleet)
+- **Source:** maintainer, 2026-12-29
+- **Area:** `fleet`, later the military app; builds on "Coordinate attacks" (see "Military features")
+
+A member sees an attack coming. iudb works out who can help in time and with what, and the
+members agree on it in one place.
+
+Sketch:
+
+- **Attack:** target planet, arrival time, attacker and ships as far as the scanner shows them;
+  from `/fleet/planet-movements` or entered by hand.
+- **Who arrives in time:** for each member planet with suitable ships the flight time to the
+  target and the latest departure ("spätestens los um 18:42"), soonest deadline first. Too late
+  is shown as such. The slowest ship decides, so also which ships to leave behind.
+- **Joining in:** members promise ships ("ich schicke 20 X, Ankunft 19:55"); the page adds up
+  what is promised and what is on its way (`/fleet/flights`), so nobody helps twice or not at all.
+- **Is it enough:** attack and defense values of both sides, first as plain sums by weapon class
+  and armor, later a battle estimate.
+- **Alternatives:** if the defense does not hold: send ships and resources away in time.
+
+What is known (2026-12-29):
+
+- `/fleet/flights` has the exact departure and arrival; the same route with the same ship always takes
+  the same time. With the ships' speeds (`geschwindigkeit_sol`, `geschwindigkeit_gal`) the
+  formula can probably be derived from the stored flights (134 in production). That also gives
+  the flight time in the "Transportrechner" (see "Calculators").
+- `/fleet/planet-movements` has the warning time of the planet: 60 minutes without a scanner
+  building. Known civil flights within one system take over two hours. Per the maintainer this
+  is only the start: the fleet scanner building warns much earlier, and later ships are faster.
+  So compute with the warning time and the speeds of the actual buildings and ships.
+- The shipyard JSON has the fields for combat values (`kampfdaten`, `effektivitaet`), but only
+  civil ships so far.
+
+Open: the fields of a foreign fleet (are ships and mission visible?); whether a fleet can defend
+the planet of another member and how it is sent (station, hand over); the battle rules; how fast
+members see an alarm (iudb has no notifications yet, and the data only arrive while the
+attacked member has the game open).
+
+First step: derive the flight time formula, then a page "Wer kann bis wann dort sein?" for a planet and
+a time, which works without any attack data.
+
 ### Raids and raid statistics
 
 - **Status:** blocked (needs raid or combat reports from the game)
@@ -670,6 +713,19 @@ Open:
 - "orbitaler Galaxienscanner" (looks into neighbouring galaxies): computed from its description,
   no member has built one yet. Compare with a galaxy map once one exists.
 - Planets whose buildings are not known count with the base reach only.
+
+### Systems to refresh
+
+- **Status:** done (2026-12-29)
+- **Source:** follow-up of the visibility range, 2026-12-29
+- **Area:** `universe/refresh.py`, page `/universum/auffrischen/`, start page
+
+A list of the systems in sight whose system view is older than "frisch bis" (site setting, or a
+number of days on the page) or missing, so the members refresh them without all opening the same
+ones: oldest first or by number, with who else sees each system. iudb only lists them; members open them in the
+game themselves.
+
+Open: whether members should claim systems like geo scans, if two often open the same ones.
 
 ### MCP server: ask iudb from an AI assistant
 
