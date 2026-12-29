@@ -15,6 +15,7 @@
   {% if solar.feature %} · {% with nebula=solar.nebula %}{% if nebula %}<span class="badge nebula-{{ nebula.1 }}">{{ solar.feature }}</span>{% else %}{{ solar.feature }}{% endif %}{% endwith %}{% endif %}
   {% if solar.scanned_at %} · Systemansicht vom <span class="age-{{ age }}">{{ solar.scanned_at|date:"d.m.Y H:i" }}</span>{% if solar.scanned_by %} von {{ solar.scanned_by }}{% endif %}
   {% else %} · <span class="muted">noch keine Systemansicht eingefügt</span>{% endif %}
+  <br><small class="muted">{% if watchers %}In Sichtweite von {% for member in watchers %}{{ member.username }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}Für kein Mitglied in Sichtweite, soweit bekannt{% endif %}</small>
 </p>
 
 {% if not rows %}

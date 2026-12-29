@@ -624,7 +624,7 @@ paste without "Krieg"); whether several alliances fight together.
 Done 2026-12-29: marks "Feind" and "Freund" for single players (`Player.mark`, with note, who and
 when; admins, HP and HC, logged as `player.marked`), shown in the player list, on system, player
 and alliance pages and over MCP. The player list has links with counts per mark and diplomacy
-status. Not done: the planets within the visibility range, and marks on the political map.
+status, and filters by planets within the visibility range. Not done: marks on the political map.
 
 Ideas from the fork of Frighty91 (page "Krieg", reviewed 2026-12-26; maintainer, 2026-12-26),
 to rebuild for the first part:
@@ -651,20 +651,25 @@ permission switch of its own role system; iudb keeps its fixed roles.
 
 ### Visibility range
 
-- **Status:** idea (needs clarification)
+- **Status:** done (2026-12-29); galaxy scanner unchecked
 - **Source:** fork github.com/Frighty91/iudb (2026-12-16); maintainer, 2026-12-16
-- **Area:** `scans` (filter), `universe`, `techtree` (buildings)
+- **Area:** `universe/visibility.py`, `scans` (filters), map, system and player pages, MCP
 
-A filter "only what I can see" for geo scans and systems. In the game each Sternwarte gives
-"+4 Systeme in jede Richtung innerhalb derselben Galaxie" (building page, 2026-12-09), so the
-range belongs to each own planet in its own galaxy, not to one range across galaxies as in the
-fork (a free text "3:84 bis 3:110" in the profile). Per the maintainer, a kind of telescope
-that also looks into other galaxies is planned in the game but not implemented yet.
+Which systems the members see in the game, computed from their planets and buildings: ±5 systems
+around each planet, plus the reach of its active buildings (Sternwarte 4, orbitales Teleskop 5,
+Langstreckenteleskop 9, Tiefenraumteleskop 13, Kontrollzentrum 10; read from the tech tree), within
+the galaxy, without wrapping at its edge. The rule matches `is_visible` in the newest galaxy maps
+of all five members who sent one (2026-12-29), including one without any such building.
 
-Open: the base range without a Sternwarte; Sternwarten per planet (the building JSON only has
-the total over all planets, the building page shows the active planet); what the range
-affects in the game (galaxy view, geo scans, transports?). Wait for the telescope before
-modelling ranges across galaxies.
+Shown: filter "Sichtweite" (for me / for the alliance) in the scan list, the list without geo scan
+and the player list; map colouring "Sichtweite"; "In Sichtweite von …" on the system page; the
+range per planet on "Planeten der Mitglieder"; `visible` and `visible_to` over MCP.
+
+Open:
+
+- "orbitaler Galaxienscanner" (looks into neighbouring galaxies): computed from its description,
+  no member has built one yet. Compare with a galaxy map once one exists.
+- Planets whose buildings are not known count with the base reach only.
 
 ### MCP server: ask iudb from an AI assistant
 

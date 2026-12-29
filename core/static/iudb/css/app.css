@@ -377,6 +377,8 @@ a.sys:hover { border-color: #cfe0f5; text-decoration: none; }
 .sys.pol-war, .sys-sample.pol-war { background: color-mix(in srgb, var(--dip-war) 60%, #0d121b); }
 .sys.pol-neutral, .sys-sample.pol-neutral { background: #4a5163; }
 .map-mode { align-items: center; margin-bottom: 1rem; }
+.sys.see-me, .sys-sample.see-me { background: color-mix(in srgb, var(--dip-own) 55%, #0d121b); }
+.sys.see-alliance, .sys-sample.see-alliance { background: color-mix(in srgb, var(--dip-ally) 38%, #0d121b); }
 .sys-sample { display: inline-block; width: .9rem; height: .9rem; border-radius: .2rem; margin-right: .3rem; vertical-align: -2px; }
 .sys-sample.unknown { background: #0d121b; border: 1px solid #2a3344; } .sys-sample.known { background: #1f2a3c; }
 .sys-sample.age-fresh { background: #17442c; } .sys-sample.age-medium { background: #4d3f17; } .sys-sample.age-old { background: #4a1f1f; }

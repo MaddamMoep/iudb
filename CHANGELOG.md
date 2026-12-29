@@ -30,6 +30,11 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   have all ticked ones, or none of them (e.g. Gold, but no Instabiler Kern). The lists come from the
   stored scans and include the nebulae. They work with saved filters, the CSV export and the MCP
   tool `search_scans`.
+- **Visibility range:** iudb computes which systems the members see in the game, from their planets
+  and active Sternwarten, telescopes and control centers. New filter "Sichtweite" (for me, for the
+  alliance) in the scan list, the list without geo scan and the player list, a map colouring, the
+  range per planet on "Planeten der Mitglieder", and who sees a system on its page. The MCP tools
+  `search_scans` and `unscanned_planets` take `visible`, `solar_system` names `visible_to`.
 - **Enemies and friends:** admins, HP and HC can mark a single player as Feind or Freund with a note,
   apart from the diplomacy of the alliance. The mark shows in the player list, on system, player and
   alliance pages and in the MCP tools `find_player` and `solar_system`. The player list counts the

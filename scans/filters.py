@@ -8,6 +8,7 @@ from django.utils import timezone
 from core.models import SiteSettings
 from core.templatetags.iudb import de_amount
 from universe.models import Reservation
+from universe.visibility import visible
 
 from .models import Planet, ScanClaim
 from .properties import PropertyIndex
@@ -62,6 +63,8 @@ PLACEHOLDERS = {
 }
 
 
+VISIBLE_CHOICES = [("", "egal"), ("me", "für mich sichtbar"), ("alliance", "für die Allianz sichtbar")]
+
 # Fields with tick lists: several values each, shown as fold-out lists in the filter panel.
 PROPERTY_FILTERS = ("must", "without")
 
@@ -114,6 +117,7 @@ class ScanFilterForm(forms.Form):
             ("taken", "besiedelt"),
         ],
     )
+    visible = forms.ChoiceField(label="Sichtweite", required=False, choices=VISIBLE_CHOICES)
     fits_me = forms.BooleanField(label="für mich besiedelbar", required=False)
     sort = forms.ChoiceField(
         required=False,
@@ -206,6 +210,8 @@ class ScanFilterForm(forms.Form):
             since = timezone.now() - timedelta(days=data["max_age"])
             queryset = queryset.filter(latest_geoscan__reported_at__gte=since)
         queryset = self._filter_occupancy(queryset, data["occupancy"])
+        if data["visible"]:
+            queryset = queryset.filter(visible(data["visible"], self.user))
         if data["fits_me"] and self.user is not None and self.user.is_authenticated:
             queryset = self._filter_gravity(queryset, *self.user.gravity_range)
         order = SORTS.get(data.get("sort") or "life", SORTS["life"])
@@ -280,6 +286,7 @@ class UnscannedFilterForm(forms.Form):
     occupancy = forms.ChoiceField(
         label="Besiedlung", required=False, choices=ScanFilterForm.base_fields["occupancy"].choices
     )
+    visible = forms.ChoiceField(label="Sichtweite", required=False, choices=VISIBLE_CHOICES)
     claim = forms.ChoiceField(
         label="Übernahme",
         required=False,
@@ -303,6 +310,8 @@ class UnscannedFilterForm(forms.Form):
             if data["planet_type"]:
                 queryset = queryset.filter(planet_type=data["planet_type"])
             queryset = ScanFilterForm._filter_occupancy(queryset, data["occupancy"])
+            if data["visible"]:
+                queryset = queryset.filter(visible(data["visible"], self.user))
             if data["claim"]:
                 claimed = ScanClaim.objects.active()
                 if data["claim"] == "free":

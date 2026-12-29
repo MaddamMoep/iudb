@@ -33,6 +33,11 @@ class PlayerFilterForm(forms.Form):
     status = forms.ChoiceField(label="Diplomatie", required=False, choices=STATUS_FILTER)
     mark = forms.ChoiceField(label="Markierung", required=False, choices=MARK_FILTER)
     galaxy = forms.IntegerField(label="Planeten in Galaxie", required=False, min_value=0)
+    visible = forms.ChoiceField(
+        label="Planeten in Sichtweite",
+        required=False,
+        choices=[("", "egal"), ("me", "für mich sichtbar"), ("alliance", "für die Allianz sichtbar")],
+    )
     activity = forms.ChoiceField(label="Aktivität", required=False, choices=[("", "alle"), *LABELS.items()])
     sort = forms.ChoiceField(required=False, choices=[(key, key) for key in PLAYER_SORTS], widget=forms.HiddenInput)
 

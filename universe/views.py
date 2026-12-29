@@ -34,6 +34,7 @@ from .models import (
     SolarSystem,
 )
 from .reservations import ReservationError, may_change, release, reserve
+from .visibility import by_system, sights, visible, watchers
 
 
 def age_bucket(dt, site) -> str:
@@ -49,7 +50,7 @@ def age_bucket(dt, site) -> str:
 
 # Political map: a system takes the colour of its most important relation.
 POLITICAL_ORDER = ["war", "own", "ally", "nap", "neutral"]
-OVERVIEW_MODES = [("alter", "Alter"), ("scans", "Scanfortschritt"), ("politik", "Diplomatie")]
+OVERVIEW_MODES = [("alter", "Alter"), ("scans", "Scanfortschritt"), ("politik", "Diplomatie"), ("sicht", "Sichtweite")]
 
 
 def scan_progress():
@@ -113,13 +114,17 @@ def universe_overview(request):
     known = {g.number: g for g in Galaxy.objects.all()}
     # galaxies from the API list: only unlocked ones get a grid, locked ones are listed below
     galaxy_numbers = sorted({g for g, _ in systems} | set(planet_max) | {n for n, g in known.items() if g.unlocked})
+    sizes = {
+        galaxy: max(
+            [s for g, s in systems if g == galaxy]
+            + [planet_max.get(galaxy, 0), (known[galaxy].system_count or 0) if galaxy in known else 0]
+        )
+        for galaxy in galaxy_numbers
+    }
+    seen_by = by_system(sights(), sizes) if mode == "sicht" else {}
     galaxies = []
     for galaxy in galaxy_numbers:
-        info = known.get(galaxy)
-        top = max(
-            [s for g, s in systems if g == galaxy]
-            + [planet_max.get(galaxy, 0), (info.system_count or 0) if info else 0]
-        )
+        info, top = known.get(galaxy), sizes[galaxy]
         cells, counts = [], defaultdict(int)
         for number in range(1, top + 1):
             key = (galaxy, number)
@@ -138,6 +143,11 @@ def universe_overview(request):
             if mode == "scans":
                 state = scan_state(obj, progress.get(key))
                 counts[state.replace("-", "_")] += 1
+            names = seen_by.get(key, ())
+            if mode == "sicht":
+                state = "see-me" if request.user.username in names else "see-alliance" if names else "known"
+                counts[state.replace("-", "_")] += 1
+                counts["see_any"] += bool(names)
             cells.append(
                 {
                     "number": number,
@@ -149,6 +159,7 @@ def universe_overview(request):
                     "reserved": key in reserved,
                     "geo": key in geoscanned,
                     "progress": progress.get(key),
+                    "seen_by": sorted(names, key=str.lower),
                 }
             )
         galaxies.append({"number": galaxy, "cells": cells, "counts": counts, "size": top, "info": info})
@@ -274,6 +285,10 @@ def member_planets(request):
     planets = defaultdict(list)
     for occupation in occupations:
         planets[by_name[occupation.owner.name.lower()].pk].append(occupation)
+    found = {(s.galaxy, s.system, s.position): s for s in sights()}
+    for occupation in (o for owned in planets.values() for o in owned):
+        planet = occupation.planet
+        occupation.sight = found.get((planet.galaxy, planet.system, planet.position))
     rows = [(member, planets.get(member.pk, [])) for member in members]
     rows.sort(key=lambda row: (not row[1], row[0].username.lower()))
     total = sum(len(found) for _, found in rows)
@@ -326,6 +341,7 @@ def system_detail(request, galaxy, system):
         "rows": rows,
         "events": events,
         "age": age_bucket(solar.scanned_at, site) if solar else "",
+        "watchers": watchers(sights(), galaxy, system),
         "reserve_form": ReservationForm(can_choose_user=request.user.can_manage_members),
         "prev": system - 1 if system > 1 else None,
         "next": system + 1 if not known or system < known else None,
@@ -358,7 +374,7 @@ def _player_groups(own_tag) -> list[dict]:
     ]
 
 
-def _player_queryset(form, own_tag):
+def _player_queryset(form, own_tag, user):
     players = Player.objects.select_related("alliance").annotate(planet_count=Count("planets"))
     sort = "points"
     if form.is_valid():
@@ -374,6 +390,9 @@ def _player_queryset(form, own_tag):
             players = players.exclude(mark="") if data["mark"] == "any" else players.filter(mark=data["mark"])
         if data["galaxy"] is not None:
             players = players.filter(planets__planet__galaxy=data["galaxy"]).distinct()
+        if data["visible"]:
+            seen = Occupation.objects.filter(visible(data["visible"], user, prefix="planet__"), owner__isnull=False)
+            players = players.filter(pk__in=seen.values("owner_id"))
         sort = data.get("sort") or "points"
     order = PLAYER_SORTS.get(sort, PLAYER_SORTS["points"])
     # Names sort without regard to case: SQLite and PostgreSQL would put "hypa" after "Xer0o".
@@ -390,7 +409,7 @@ def _player_queryset(form, own_tag):
 def player_list(request):
     site = SiteSettings.load()
     form = PlayerFilterForm(request.GET or None)
-    players, sort = _player_queryset(form, site.alliance_tag)
+    players, sort = _player_queryset(form, site.alliance_tag, request.user)
     players = players.prefetch_related(
         Prefetch(
             "planets",

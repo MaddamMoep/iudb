@@ -5,10 +5,10 @@
   <h2>Planeten der Mitglieder</h2>
   <nav><a href="{% url 'member_list' %}">Mitglieder</a><a href="{% url 'member_buildings' %}">Gebäude der Mitglieder</a>{% if user.can_see_economy %}<a href="{% url 'member_ships' %}">Schiffe der Mitglieder</a>{% endif %}</nav>
 </div>
-<p class="muted"><small>{{ total }} Planeten aus den Systemansichten. Zugeordnet über den Spielnamen; ein Planet fehlt, solange sein System nicht eingefügt wurde.</small></p>
+<p class="muted"><small>{{ total }} Planeten aus den Systemansichten. Zugeordnet über den Spielnamen; ein Planet fehlt, solange sein System nicht eingefügt wurde. Sichtweite: 5 Systeme in jede Richtung, dazu die aktiven Sternwarten, Teleskope und das Kontrollzentrum.</small></p>
 <div class="overflow-auto">
 <table class="compact striped">
-  <thead><tr><th>Mitglied</th><th>Koordinaten</th><th>Name</th><th>Typ</th><th class="num">Punkte</th><th>gesehen</th></tr></thead>
+  <thead><tr><th>Mitglied</th><th>Koordinaten</th><th>Name</th><th>Typ</th><th>Sichtweite</th><th class="num">Punkte</th><th>gesehen</th></tr></thead>
   <tbody>
   {% for member, planets in rows %}
     {% for occupation in planets %}
@@ -17,11 +17,12 @@
       <td><a href="{{ occupation.planet.get_absolute_url }}">{{ occupation.planet.coords }}</a>{% if occupation.planet.coords == member.home_planet %} <small class="muted">Heimat</small>{% endif %}</td>
       <td>{{ occupation.planet_name }}</td>
       <td>{{ occupation.planet.planet_type|default:"–" }}</td>
+      <td>{% if occupation.sight %}{% for galaxy, first, last in occupation.sight.ranges %}<span>{{ galaxy }}:{{ first }} bis {{ last }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}{% if not occupation.sight.buildings_known %} <small class="muted" title="Gebäude dieses Planeten nicht bekannt, gerechnet ohne Sternwarten und Teleskope">mindestens</small>{% endif %}{% else %}–{% endif %}</td>
       <td class="num">{{ occupation.points|de_number }}</td>
       <td>{{ occupation.seen_at|date:"d.m.y" }}</td>
     </tr>
     {% empty %}
-    <tr class="muted"><td>{{ member.username }}</td><td colspan="5"><small>kein Planet bekannt</small></td></tr>
+    <tr class="muted"><td>{{ member.username }}</td><td colspan="6"><small>kein Planet bekannt</small></td></tr>
     {% endfor %}
   {% endfor %}
   </tbody>

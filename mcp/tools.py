@@ -50,6 +50,7 @@ from techtree.views import queue_state
 from universe.activity import ACTIVE, INACTIVE, QUIET, UNKNOWN, Activity, activity_of, newest_ranking
 from universe.models import Alliance, AllianceScore, Occupation, Player, PlayerScore, Reservation, SolarSystem
 from universe.reservations import ReservationError, may_change, release, reserve
+from universe.visibility import sights, watchers
 
 MAX_LIMIT = 50
 
@@ -223,6 +224,11 @@ SCAN_FILTERS = {
         "enum": ["free", "unreserved", "taken"],
         "description": "free: nicht besiedelt; unreserved: frei und nicht reserviert; taken: besiedelt",
     },
+    "visible": {
+        "type": "string",
+        "enum": ["me", "alliance"],
+        "description": "in Sichtweite: me: eines meiner Planeten; alliance: irgendeines Mitglieds",
+    },
     "fits_me": {"type": "boolean", "description": "nur Planeten, deren Gravitation ich besiedeln kann (Profil)"},
     "sort": {"type": "string", "enum": list(SORTS), "description": "Sortierung, Standard: life"},
     "limit": {"type": "integer", "description": f"höchstens so viele Treffer (Standard 20, max. {MAX_LIMIT})"},
@@ -327,6 +333,7 @@ def _scan_claim(planet) -> dict | None:
         "system_to": {"type": "integer", "description": "System bis"},
         "planet_type": {"type": "string", "description": "Planetentyp"},
         "occupancy": SCAN_FILTERS["occupancy"],
+        "visible": SCAN_FILTERS["visible"],
         "claim": {"type": "string", "enum": ["free", "mine"], "description": "Übernahme für eine Sondierung"},
         "near": {"type": "string", "description": "Koordinaten, z. B. 3:42:3; nur diese Galaxie, nach Abstand"},
         "limit": SCAN_FILTERS["limit"],
@@ -694,6 +701,7 @@ def solar_system(ctx: Context, args: dict) -> dict:
         "feature": (solar.feature or None) if solar else None,
         "stargate": bool(solar and solar.kind == "stargate"),
         "scanned_at": _date(solar.scanned_at) if solar else None,
+        "visible_to": [member.username for member in watchers(sights(), galaxy, system)],
         "positions": positions,
     }
 
