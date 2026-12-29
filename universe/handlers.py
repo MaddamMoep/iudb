@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import AuditEvent
-from ingest.handlers import Outcome, handles, refreshes
+from ingest.handlers import Outcome, handles, player_check, refreshes
 from scans.homeworld import apply_homeworld_values
 from scans.models import Planet
 
@@ -26,6 +26,19 @@ from .models import (
     Reservation,
     SolarSystem,
 )
+
+
+@player_check
+def _other_player(user, game_id: int) -> str:
+    """The username is the in-game name, and the ranking of the game API gives names their ids.
+
+    Without an id for the member's own name (no ranking yet, or renamed in the game since)
+    nothing is certain, so nothing is refused."""
+    own_id = Player.objects.filter(name__iexact=user.username).values_list("game_id", flat=True).first()
+    if own_id is None or own_id == game_id:
+        return ""
+    other = Player.objects.filter(game_id=game_id).values_list("name", flat=True).first()
+    return other or f"Spieler #{game_id}"
 
 
 def _newer(stored, when) -> bool:

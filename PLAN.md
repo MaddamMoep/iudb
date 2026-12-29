@@ -345,6 +345,9 @@ Done (2026-12-21):
 - An unchanged system counts as seen again when its stored view is older than 6 hours (2026-12-28,
   script 1.5.0, `SCRIPT_REPEAT_PATHS`, `@refreshes` in `ingest/handlers.py`), so the overview shows
   which systems are up to date. Only for the userscript: a paste by hand may be an old copy.
+- Pages of another player are refused (2026-12-29, script 1.6.0): two players shared a computer, and
+  the second one's pages were stored under the first one's name. See "Two players on one
+  computer" in `docs/parser.md`.
 - Planet status (`/planet`), fleet (`/fleet`, `/fleet/flights`) and fleet reports
   (`/messages/fleet-reports`, transports and ship transfers) added (2026-12-21, script 1.1.0;
   parsers in `ingest/parsers/api_player.py`). Private messages have other paths and stay out.
@@ -361,6 +364,9 @@ Done (2026-12-21):
 
 Open:
 
+- Two players on one computer: one token per game player in the script, so both can deliver.
+  Limits: text pages pasted by hand are not checked, and with two tabs of different players an old
+  tab may send pages without `playerId` under its earlier player.
 - Try it on phones: Violentmonkey (Firefox for Android) and the Safari app "Userscripts".
 - Test the new paths with the real game after the update (fleet reports page 2+, a colony,
   a partly delivered transport: `deliveryStatus` values other than `fully_delivered` are shown

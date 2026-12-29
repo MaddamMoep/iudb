@@ -19,7 +19,8 @@
 // Passive capture for iudb (design rule 8): forwards only what this tab loads anyway.
 // - No request to the game of its own, no clicks, no navigation.
 // - Only GET responses of the listed API paths; private messages, notepad and account stay in the game.
-// - Game cookies and passwords never leave the browser; iudb gets the response body and its URL.
+// - Game cookies and passwords never leave the browser; iudb gets the response body, its URL and the
+//   game id of the logged-in player, so pages of another player on the same computer are refused.
 (function () {
   "use strict";
 
@@ -83,7 +84,7 @@
   hook.remove();
 
   // --- runs in the userscript: queue, send, status badge ---------------------------------------
-  var state = { token: "", paused: false, blocked: false, sent: 0, message: "" };
+  var state = { token: "", paused: false, blocked: false, sent: 0, message: "", player: null, wrongPlayer: false };
   var lastText = {};  // URL -> last body sent, so a revisit with the same data sends nothing (but see repeatPaths)
   // URL -> time of the last send. The game reloads some views in the background (/research about
   // every 30 seconds, with a slightly different body each time); send each URL at most once per
@@ -96,23 +97,48 @@
   var busy = false;
   var badge = null;
 
+  // Another player logged in (or another token): forget what was sent and start over.
+  function startOver() {
+    lastText = {};
+    lastSent = {};
+    state.wrongPlayer = false;
+  }
+
+  function notePlayer(text) {
+    var id;
+    try { id = JSON.parse(text).playerId; } catch (error) { return; }
+    if (typeof id !== "number" || id === state.player) return;
+    if (state.player !== null) startOver();
+    state.player = id;
+    render();
+  }
+
+  function enqueue(item) {
+    item.player = state.player;
+    queue.push(item);
+    next();
+  }
+
   window.addEventListener("message", function (event) {
     var data = event.data;
     // Check the origin, not event.source: Tampermonkey's sandbox wraps `window` in a proxy, so
     // event.source (the page's window) never equals it there and every message was dropped.
     if (event.origin !== location.origin || !data || data.channel !== CHANNEL) return;
     if (typeof data.url !== "string" || typeof data.text !== "string" || !data.text.trim()) return;
+    var path = new URL(data.url).pathname;
+    var namesPlayer = CONFIG.playerPaths.indexOf(path) >= 0;
+    if (namesPlayer) notePlayer(data.text);  // also while paused or when the page is not sent again
     if (state.paused || state.blocked || !state.token) return;
     var now = Date.now();
-    var path = new URL(data.url).pathname;
     var recent = lastSent[data.url] && now - lastSent[data.url] < CONFIG.minInterval * 1000;
     if (lastText[data.url] === data.text) {
       if (recent || CONFIG.repeatPaths.indexOf(path) < 0) return;
     } else if (recent && CONFIG.instantPaths.indexOf(path) < 0) return;
     lastText[data.url] = data.text;
     lastSent[data.url] = now;
-    queue.push({ url: data.url, text: data.text });
-    next();
+    var item = { url: data.url, text: data.text };
+    if (namesPlayer || CONFIG.sharedPaths.indexOf(path) >= 0) enqueue(item);
+    else setTimeout(function () { enqueue(item); }, CONFIG.playerWait * 1000);  // until the player is known
   });
 
   function next() {
@@ -134,7 +160,12 @@
   function done(status, body, item) {
     var answer = {};
     try { answer = JSON.parse(body); } catch (error) { /* not JSON */ }
-    if (status >= 200 && status < 300) {
+    if (status >= 200 && status < 300 && answer.wrong_player) {
+      if (item.player === state.player) {
+        state.wrongPlayer = true;
+        state.message = answer.message;
+      }
+    } else if (status >= 200 && status < 300) {
       state.sent += 1;
       state.message = answer.message || "Gesendet.";
     } else {
@@ -157,6 +188,7 @@
     if (!state.token) { color = "#e04040"; text = "iudb: Schlüssel fehlt"; }
     else if (state.blocked) { color = "#e04040"; text = "iudb: gestoppt"; }
     else if (state.paused) { color = "#999999"; text = "iudb: Pause"; }
+    else if (state.wrongPlayer) { color = "#e0a030"; text = "iudb: anderer Spieler"; }
     else { color = "#40c040"; text = "iudb " + state.sent; }
     badge.dot.style.color = color;
     badge.text.textContent = text;
@@ -169,6 +201,7 @@
     if (value === null) return;
     state.token = value.trim();
     state.blocked = false;
+    startOver();
     state.message = state.token ? "Schlüssel gespeichert." : "Schlüssel entfernt.";
     setValue("token", state.token);
     render();

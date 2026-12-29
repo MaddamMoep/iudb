@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_not_required
+from django.core.cache import cache
 from django.core.exceptions import RequestDataTooBig
 from django.http import Http404, HttpResponse, JsonResponse
 from django.template.loader import render_to_string
@@ -26,6 +27,7 @@ from accounts.models import ApiToken, AuditEvent
 from core.models import SiteSettings
 from core.ratelimit import over_limit
 
+from .handlers import other_player
 from .parsers.api_player import CAPTURE_KEY
 from .services import submit
 
@@ -60,8 +62,20 @@ CAPTURE_PATHS = (
 # Responses that do not name their planet: stored together with the path and query they came
 # from (see ``ingest/parsers/api_player.py``, ``unwrap``). The response itself is kept as text.
 WITH_URL = ("/planet-buildings", "/fleet/planet-movements")
+# Responses with the id of the logged-in player ("playerId" at the top level). ``/planet`` comes
+# with almost every page, so the script knows the player for the other responses, too.
+PLAYER_PATHS = (
+    "/planet",
+    "/fleet",
+    "/fleet/flights",
+    "/shipyard",
+    "/planet/construction-status",
+    "/fleet/planet-movements",
+)
+# The same for every player: taken no matter who is logged in.
+SHARED_PATHS = ("/ranking/overview", "/galaxies", "/galaxy/systems", "/galaxy/system")
 # Bump when the script changes, so the userscript managers offer the update.
-SCRIPT_VERSION = "1.5.0"
+SCRIPT_VERSION = "1.6.0"
 # The script sends each URL at most once per this many seconds: the game reloads some views in
 # the background (/research about every 30 seconds) with a slightly different body each time.
 SCRIPT_MIN_INTERVAL = 600
@@ -71,6 +85,9 @@ SCRIPT_INSTANT_PATHS = ("/messages/fleet-reports", "/galaxy/system")
 # Paths whose unchanged body is sent again after SCRIPT_MIN_INTERVAL: iudb decides whether the
 # visit counts as a new observation (``handlers.refreshes``).
 SCRIPT_REPEAT_PATHS = ("/galaxy/system",)
+# Personal responses without a player id wait this many seconds, so that the player is known
+# when they load before ``/planet`` (first page, or another player logged in).
+SCRIPT_PLAYER_WAIT = 3
 SOURCE = "Userscript"
 
 
@@ -85,12 +102,39 @@ def _answer(code: int, message: str, **data) -> JsonResponse:
     return JsonResponse({"ok": 200 <= code < 300, "message": message, **data}, status=code)
 
 
+def _page_player(path: str, text: str, claimed) -> int | None:
+    """Game id of the player a response belongs to: from the response itself, else as the script
+    saw it in the same tab. None for shared pages and if unknown (e.g. older scripts)."""
+    if path in SHARED_PATHS:
+        return None
+    if path in PLAYER_PATHS:
+        try:
+            data = json.loads(text)
+        except ValueError:
+            data = None
+        if isinstance(data, dict) and type(data.get("playerId")) is int:
+            return data["playerId"]
+    return claimed if type(claimed) is int else None
+
+
+def _refuse_other_player(request, token: ApiToken, name: str) -> JsonResponse:
+    """Two players on one computer: the other one's pages must not become this member's data.
+
+    Nothing is stored, so the other player's own script can still deliver the same response.
+    Status 200, since the script would otherwise send the page again on every load."""
+    if cache.add(f"iudb-other-player:{token.pk}:{name}"[:200].replace(" ", "_"), 1, timeout=3600):
+        message = f"Userscript: Spielseiten von {name} abgelehnt, der Schlüssel gehört {token.user.username}"
+        AuditEvent.log(request, "capture.other_player", message, user=token.user)
+    message = f"Nicht gespeichert: Im Spiel ist {name} angemeldet, der Schlüssel gehört {token.user.username}."
+    return _answer(200, message, wrong_player=True)
+
+
 @login_not_required  # authenticated by the access token, not by the session
 @csrf_exempt  # no cookie is used, so there is nothing to forge
 @never_cache
 @require_POST
 def capture(request):
-    """Take one game API response from the userscript: JSON ``{"url": …, "text": …}``."""
+    """Take one game API response from the userscript: JSON ``{"url": …, "text": …, "player": …}``."""
     if not SiteSettings.load().allow_userscript:
         return _answer(403, "Das Userscript ist in iudb ausgeschaltet.", disabled=True)
     token = ApiToken.from_request(request)
@@ -115,6 +159,12 @@ def capture(request):
     page = urlsplit(url if isinstance(url, str) else "")
     if page.path not in CAPTURE_PATHS:
         return _answer(400, "Diese Spielseite nimmt iudb per Userscript nicht an.")
+
+    player_id = _page_player(page.path, text, payload.get("player"))
+    other = other_player(token.user, player_id) if player_id is not None else ""
+    if other:
+        token.touch_capture()  # the hook works
+        return _refuse_other_player(request, token, other)
 
     if page.path in WITH_URL:
         source_url = page.path + (f"?{page.query}" if page.query else "")
@@ -165,6 +215,9 @@ def userscript(request):
                 "minInterval": SCRIPT_MIN_INTERVAL,
                 "instantPaths": list(SCRIPT_INSTANT_PATHS),
                 "repeatPaths": list(SCRIPT_REPEAT_PATHS),
+                "playerPaths": list(PLAYER_PATHS),
+                "sharedPaths": list(SHARED_PATHS),
+                "playerWait": SCRIPT_PLAYER_WAIT,
             }
         ),
     }

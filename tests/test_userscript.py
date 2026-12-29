@@ -11,11 +11,18 @@ from django.utils import timezone
 
 from accounts.models import ApiToken, AuditEvent
 from core.models import SiteSettings
-from ingest.capture import CAPTURE_PATHS, SCRIPT_INSTANT_PATHS, SCRIPT_MIN_INTERVAL, game_hosts
+from ingest.capture import (
+    CAPTURE_PATHS,
+    PLAYER_PATHS,
+    SCRIPT_INSTANT_PATHS,
+    SCRIPT_MIN_INTERVAL,
+    SHARED_PATHS,
+    game_hosts,
+)
 from ingest.models import Paste
 from ingest.services import process, submit
 from scans.models import GeoScan
-from universe.models import Occupation, PlanetEvent, SolarSystem
+from universe.models import Occupation, PlanetEvent, Player, SolarSystem
 
 from .helpers import fixture_text
 
@@ -33,10 +40,10 @@ def _clear_rate_limit():
     cache.clear()
 
 
-def send(token, text, url=SYSTEM_URL, client=None):
+def send(token, text, url=SYSTEM_URL, client=None, **extra):
     client = client or Client(enforce_csrf_checks=True)
     headers = {"Authorization": f"Bearer {token}"} if token else {}
-    body = json.dumps({"url": url, "text": text})
+    body = json.dumps({"url": url, "text": text, **extra})
     return client.post(CAPTURE, body, content_type="application/json", headers=headers)
 
 
@@ -236,6 +243,57 @@ def test_capture_rate_limit(member, settings):
     _, plain = ApiToken.create(user=member, name="t")
     text = fixture_text(SYSTEM)
     assert [send(plain, text).status_code for _ in range(3)] == [200, 200, 429]
+
+
+# --- two players on one computer ---------------------------------------------------------------
+
+API = "https://api.iceuniverse.de"
+FLEET = "api_fleet_2026-12-21.json"  # "playerId": 1
+
+
+def test_pages_of_another_player_are_refused(member, make_user):
+    Player.objects.create(name="Mitglied", game_id=40)
+    Player.objects.create(name="Zweiter", game_id=1)
+    _, plain = ApiToken.create(user=member, name="t")
+    for _ in range(2):
+        response = send(plain, fixture_text(FLEET), url=f"{API}/fleet", player=40)  # the page itself counts
+        answer = response.json()
+        assert response.status_code == 200 and answer["wrong_player"] and "Zweiter" in answer["message"]
+    research = fixture_text("api_research_2026-12-10.json")
+    assert send(plain, research, url=f"{API}/research", player=1).json()["wrong_player"]
+    assert send(plain, research, url=f"{API}/research", player=77).json()["wrong_player"]
+    assert not Paste.objects.exists()
+    assert AuditEvent.objects.filter(action="capture.other_player", message__contains="Zweiter").count() == 1
+
+    # the other player's own script delivers the same page
+    _, other = ApiToken.create(user=make_user("zweiter"), name="t")
+    answer = send(other, fixture_text(FLEET), url=f"{API}/fleet").json()
+    assert "wrong_player" not in answer and Paste.objects.get().submitted_by.username == "zweiter"
+
+
+def test_own_and_shared_pages_are_taken(member):
+    Player.objects.create(name="Mitglied", game_id=1)
+    _, plain = ApiToken.create(user=member, name="t")
+    assert "wrong_player" not in send(plain, fixture_text(FLEET), url=f"{API}/fleet").json()
+    research = fixture_text("api_research_2026-12-10.json")
+    assert "wrong_player" not in send(plain, research, url=f"{API}/research", player=1).json()
+    assert "wrong_player" not in send(plain, fixture_text(SYSTEM), player=40).json()
+    assert Paste.objects.count() == 3
+
+
+@pytest.mark.parametrize("game_id", [None, "missing"])
+def test_unknown_own_id_refuses_nothing(member, game_id):
+    if game_id is None:
+        Player.objects.create(name="Mitglied")
+    Player.objects.create(name="Zweiter", game_id=1)
+    _, plain = ApiToken.create(user=member, name="t")
+    assert "wrong_player" not in send(plain, fixture_text(FLEET), url=f"{API}/fleet").json()
+    assert Paste.objects.count() == 1
+
+
+def test_player_and_shared_paths_are_captured():
+    assert set(PLAYER_PATHS) | set(SHARED_PATHS) <= set(CAPTURE_PATHS)
+    assert not set(PLAYER_PATHS) & set(SHARED_PATHS)
 
 
 # --- the userscript ----------------------------------------------------------------------------

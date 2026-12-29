@@ -99,6 +99,14 @@ What to copy (in-game menu names are German):
   Paths in `SCRIPT_INSTANT_PATHS` (fleet reports, single system) are not reloaded in the
   background: a changed body is sent at once, so a finished survey arrives on the next visit.
   Paths in `SCRIPT_REPEAT_PATHS` (single system) are sent again unchanged after the interval.
+  **Two players on one computer:** the token names the member, not who is logged in to the game.
+  The responses in `PLAYER_PATHS` name the logged-in player (`playerId`); the script remembers the
+  id and sends it with the other pages, which wait `SCRIPT_PLAYER_WAIT` seconds for it. iudb
+  compares it with the `Player.game_id` of the member's name (from the API ranking,
+  `@player_check` in `universe/handlers.py`) and refuses pages of another player without storing
+  them, except the pages that are the same for everyone (`SHARED_PATHS`). The badge then shows
+  "anderer Spieler", and the audit log gets `capture.other_player` at most once per hour. If the id
+  of the member's name is unknown, everything is accepted as before.
   A badge in the bottom left of the game shows the state; tapping it pauses. Admins can turn it
   off in the settings ("Userscript … erlauben"); the game URL there decides the `@match` hosts
   and the API host (`api.<game host>`). The game sets no Content Security Policy (checked
