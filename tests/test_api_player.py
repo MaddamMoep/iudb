@@ -178,6 +178,7 @@ def test_flights():
     assert (outbound["origin"], outbound["target"]) == ([3, 40, 3], [3, 44, 8])
     assert outbound["arrival_at"] == "2026-12-21T15:03:32+01:00"
     assert outbound["fuel"] == "40 Chemie" and outbound["crew"] == 15
+    assert outbound["cargo"] == [{"resource": "Energie", "amount": 1000}] and returning["cargo"] == []
     assert survey["mission"] == "Geosondierung" and survey["target"] == [3, 48, 2]
     # flying back: from the target of the transport to its origin
     assert returning["direction"] == "Rückflug"

@@ -31,7 +31,7 @@
 
 <div class="overflow-auto">
 <table class="compact striped">
-  <thead><tr><th>Posten</th><th class="num">bestellt</th><th class="num">geliefert</th><th class="num">offen</th><th></th></tr></thead>
+  <thead><tr><th>Posten</th><th class="num">bestellt</th><th class="num">geliefert</th><th class="num">offen</th>{% if shipments %}<th class="num">unterwegs</th>{% endif %}<th></th></tr></thead>
   <tbody>
   {% for line in lines %}
     <tr>
@@ -39,12 +39,22 @@
       <td class="num">{{ line.quantity|de_number }}</td>
       <td class="num">{{ line.delivered|de_number }}</td>
       <td class="num">{{ line.remaining|de_number }}</td>
+      {% if shipments %}<td class="num">{% if line.under_way %}{{ line.under_way|de_number }}{% endif %}</td>{% endif %}
       <td style="width: 25%"><div class="progress" title="{{ line.percent }} %"><span style="width: {{ line.percent }}%"></span></div></td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
+
+{% if shipments %}
+<h4>Unterwegs</h4>
+<ul>
+  {% for s in shipments %}<li>{{ s.flight.user }}: {% include "logistics/_cargo.html" with flight=s.flight %} · {% if s.flight.direction == "Entlädt" %}entlädt bis{% else %}Ankunft{% endif %} {{ s.flight.arrival_at|date:"d.m. H:i" }}</li>
+  {% endfor %}
+</ul>
+<p class="muted"><small>Aus den Flugaufträgen der Mitglieder. Was der Lieferant schon selbst eingetragen hat, steht zusätzlich unter „geliefert“. Der Transportbericht bucht die Lieferung nach der Ankunft.</small></p>
+{% endif %}
 
 {% if delivery_form %}
 <article>

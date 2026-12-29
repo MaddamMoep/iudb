@@ -14,6 +14,7 @@ from django.utils import timezone
 from accounts.models import Absence, ApiToken
 from core.models import SiteSettings
 from economy.models import TreasuryTransaction
+from fleet.models import Flight
 from ingest.services import submit
 from logistics.models import Offer, OfferClaim, OfferLine, Order, OrderLine
 from mcp.tools import TOOLS, Context, ToolError
@@ -222,6 +223,14 @@ def test_orders(token, member, make_user):
     assert len(mine) == 1 and mine[0]["purpose"] == "Ausbau Werft" and mine[0]["status"] == "offen"
     assert mine[0]["lines"] == [{"item": "Eisen", "quantity": 5000, "delivered": 0, "missing": 5000}]
     assert call(token, "orders", {"id": other.pk})["orders"][0]["target"] == "1:1:1"
+    assert mine[0]["under_way"] == []
+    arrival = timezone.now() + timedelta(hours=1)
+    values = {"mission": "Transport", "direction": "Hinflug", "arrival_at": arrival, "observed_at": timezone.now()}
+    cargo = [{"resource": "Eisen", "amount": 700}, {"resource": "Eis", "amount": 5}]
+    Flight.objects.create(user=member, origin="1:1:1", galaxy=3, system=42, position=3, cargo=cargo, **values)
+    (shipment,) = call(token, "orders", {"mine": True})["orders"][0]["under_way"]
+    assert shipment["member"] == member.username and shipment["items"] == {"Eisen": 700}
+    assert call(token, "member_ships")["flights"][0]["cargo"] == {"Eisen": 700, "Eis": 5}
     assert call(token, "orders", {"status": "done"})["total"] == 0
 
 

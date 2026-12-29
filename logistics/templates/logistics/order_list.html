@@ -24,7 +24,7 @@
       <td><a href="{% url 'system_detail' order.galaxy order.system %}">{{ order.coords }}</a></td>
       <td>{{ order.purpose }}{% if order.is_repeating %} <span class="badge" title="wird am {{ order.next_repeat_at|date:'d.m.' }} neu angelegt">↻ alle {{ order.repeat_days }} Tage</span>{% endif %}</td>
       <td><span class="badge priority-{{ order.priority }}">{{ order.get_priority_display }}</span></td>
-      <td>{% include "logistics/_lines.html" with lines=order.lines.all %}</td>
+      <td>{% include "logistics/_lines.html" with lines=order.lines.all %}{% if order.shipments %}<small class="muted" title="Lieferungen unterwegs">🚚 {{ order.shipments|length }} unterwegs, nächste Ankunft {{ order.shipments.0.flight.arrival_at|date:"d.m. H:i" }}</small>{% endif %}</td>
       <td>{{ order.created_at|date:"d.m. H:i" }}</td>
       {% if status != "open" %}<td>{{ order.get_status_display }}</td>{% endif %}
     </tr>

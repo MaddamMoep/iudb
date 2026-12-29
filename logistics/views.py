@@ -20,6 +20,7 @@ from .booking import BookingError, book_assignment, book_claim, book_delivery, f
 from .calculator import CARGO_CLASSES, LOADABLE, SPACE, plan, transporters
 from .forms import AssignForm, ClaimForm, DeliveryForm, OfferFilterForm, OfferForm, OrderFilterForm, OrderForm
 from .handlers import book_on_order, is_own, line_key, open_orders_for, unassigned
+from .incoming import shipments, shipments_by_order
 from .models import (
     Delivery,
     Offer,
@@ -56,8 +57,32 @@ def order_list(request):
     if mine:
         orders = orders.filter(requester=request.user)
     page = Paginator(orders, 50).get_page(request.GET.get("page"))
+    if request.user.can_see_economy:
+        under_way = shipments_by_order([order for order in page if order.is_open])
+        for order in page:
+            order.shipments = under_way.get(order.pk, [])
     context = {"form": form, "page": page, "status": status, "mine": mine}
     return render(request, "logistics/order_list.html", context)
+
+
+@economy_required
+def incoming_list(request):
+    """Transports and ship transfers of the members that are on their way."""
+    orders = Order.objects.filter(status=Order.Status.OPEN).prefetch_related(_lines_prefetch())
+    found = shipments(orders)
+    show = request.GET.get("nur", "")
+    if show == "an-mich":
+        found = [s for s in found if s.receiver.casefold() == request.user.username.casefold()]
+    elif show == "von-mir":
+        found = [s for s in found if s.flight.user_id == request.user.pk]
+    else:
+        show = ""
+    context = {
+        "shipments": found,
+        "show": show,
+        "choices": [("", "alle"), ("an-mich", "an mich"), ("von-mir", "von mir")],
+    }
+    return render(request, "logistics/incoming_list.html", context)
 
 
 @submit_required
@@ -159,9 +184,15 @@ def order_detail(request, pk):
     )
     lines = list(order.lines.all())
     deliveries = Delivery.objects.filter(line__order=order).select_related("supplier", "line__resource", "line__ship")
+    under_way = []
+    if order.is_open and request.user.can_see_economy:
+        under_way = shipments_by_order([order]).get(order.pk, [])
+        for line in lines:
+            line.under_way = sum(shipment.amount_for(line) for shipment in under_way)
     context = {
         "order": order,
         "lines": lines,
+        "shipments": under_way,
         "deliveries": deliveries,
         "delivery_form": DeliveryForm(lines=lines) if order.is_open and request.user.can_submit else None,
         "can_close": order.can_close(request.user),

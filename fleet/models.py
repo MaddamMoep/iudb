@@ -8,6 +8,8 @@ from django.utils import timezone
 GEO_SURVEY = "Geosondierung"
 OUTBOUND = "Hinflug"
 SCANNING = "Sondiert"
+UNLOADING = "Entlädt"
+DELIVERY_MISSIONS = ("Transport", "Schiffsübergabe")
 
 
 class FleetSnapshot(models.Model):
@@ -62,6 +64,10 @@ class FlightQuerySet(models.QuerySet):
         """Geo surveys on their way to the target or scanning there."""
         return self.filter(mission=GEO_SURVEY, direction__in=[OUTBOUND, SCANNING])
 
+    def deliveries(self):
+        """Transports and ship transfers on their way to the target or unloading there."""
+        return self.filter(mission__in=DELIVERY_MISSIONS, direction__in=[OUTBOUND, UNLOADING])
+
 
 class Flight(models.Model):
     """An active flight of a member from their fleet overview, e.g. a scout on a geo survey."""
@@ -77,6 +83,8 @@ class Flight(models.Model):
     ships = models.JSONField("Schiffe", default=list, blank=True)
     crew = models.PositiveIntegerField("Besatzung", null=True, blank=True)
     fuel = models.CharField("Treibstoffrest", max_length=100, blank=True)
+    # [{"resource": "Energie", "amount": 5000}]; only the game API names it, None = unknown
+    cargo = models.JSONField("Ladung", null=True, blank=True)
     scan_seconds = models.PositiveIntegerField("Sondierdauer (s)", null=True, blank=True)
     recall = models.CharField("Rückruf", max_length=200, blank=True)
     observed_at = models.DateTimeField("Stand")
@@ -106,6 +114,10 @@ class Flight(models.Model):
         if self.direction == OUTBOUND and self.scan_seconds:
             return self.arrival_at + timedelta(seconds=self.scan_seconds)
         return None
+
+    @property
+    def hands_over_ships(self) -> bool:
+        return self.mission == DELIVERY_MISSIONS[1]
 
     @property
     def ships_text(self):

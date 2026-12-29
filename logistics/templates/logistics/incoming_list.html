@@ -1,0 +1,31 @@
+{% extends "core/base.html" %}
+{% block title %}Unterwegs · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Lieferungen unterwegs</h2>
+  {% include "logistics/_subnav.html" with active="incoming" %}
+</div>
+<nav class="subnav" aria-label="Lieferungen filtern">
+  {% for key, label in choices %}<a href="?{% if key %}nur={{ key }}{% endif %}"{% if show == key %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+<p class="muted"><small>Transporte und Schiffsübergaben der Mitglieder, die noch nicht angekommen sind, aus ihren Flugaufträgen (Stand je Mitglied in der letzten Spalte). Die Ladung kennt iudb nur, wenn das Userscript die Flotte gesendet hat. Als Lieferung zählt ein Flug erst mit dem Transportbericht.</small></p>
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Ankunft</th><th>Von</th><th>An</th><th>Ziel</th><th>Ladung</th><th>Bestellung</th><th>Stand</th></tr></thead>
+  <tbody>
+  {% for s in shipments %}
+    <tr>
+      <td>{% if s.flight.direction == "Entlädt" %}entlädt bis {% endif %}{{ s.flight.arrival_at|date:"d.m. H:i" }}</td>
+      <td>{{ s.flight.user }} <small class="muted">{{ s.flight.origin }}</small></td>
+      <td>{% if s.is_internal %}<span class="muted">eigener Planet</span>{% elif s.receiver_url %}<a href="{{ s.receiver_url }}">{{ s.receiver }}</a>{% elif s.receiver %}{{ s.receiver }}{% else %}<span class="muted">unbekannt</span>{% endif %}</td>
+      <td><a href="{% url 'system_detail' s.flight.galaxy s.flight.system %}">{{ s.flight.target }}</a></td>
+      <td>{% include "logistics/_cargo.html" with flight=s.flight %}</td>
+      <td>{% for order in s.orders %}<a href="{{ order.get_absolute_url }}">#{{ order.pk }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+      <td>{{ s.flight.observed_at|date:"d.m. H:i" }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="muted">Keine Lieferungen unterwegs bekannt.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

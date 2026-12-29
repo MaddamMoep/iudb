@@ -23,6 +23,7 @@ urlpatterns = [
     path("angebote/<int:pk>/oeffnen/", views.offer_reopen, name="offer_reopen"),
     path("angebote/annahme/<int:pk>/loeschen/", views.claim_delete, name="claim_delete"),
     path("angebote/annahme/<int:pk>/verschickt/", views.claim_sent, name="claim_sent"),
+    path("unterwegs/", views.incoming_list, name="incoming_list"),
     path("rechner/", views.transport_calculator, name="transport_calculator"),
     path("transfers/", views.transfer_list, name="transfer_list"),
     path("transfers/schiffe/", views.ship_values, name="ship_values"),

@@ -30,6 +30,10 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   have all ticked ones, or none of them (e.g. Gold, but no Instabiler Kern). The lists come from the
   stored scans and include the nebulae. They work with saved filters, the CSV export and the MCP
   tool `search_scans`.
+- **Deliveries on their way:** the new page "Unterwegs" under Bestellungen lists the members'
+  transports and ship transfers that have not arrived yet, with cargo, receiver and arrival. Open
+  orders show what is on its way to them. The cargo comes from the userscript (`/fleet/flights`);
+  a flight only counts as a delivery once its transport report arrives.
 - **Player activity:** iudb estimates from the rankings whether a player still plays (active,
   quiet, probably inactive). The player list shows it and can filter and sort by it, the player
   and alliance pages add the gain of the last 24 and 72 hours. `find_player` and the members in `get_alliance` show it with the gain

@@ -325,7 +325,7 @@ class ApiFlightsParser(Parser):
 
     key = "api_flights"
     label = "Flugaufträge (JSON aus der Spiel-API, inoffiziell)"
-    version = 2
+    version = 3  # 2: recall, scan duration, end of each status; 3: cargo
 
     def recognize(self, text: str) -> float:
         data = load(text)
@@ -374,6 +374,7 @@ class ApiFlightsParser(Parser):
                     "ships": list(ships.values()),
                     "crew": crew or None,
                     "fuel": fuel_text,
+                    "cargo": _load(flight.get("cargo")),
                     "scan_seconds": _int(flight.get("scanDurationSeconds")),
                     "recall": _recall(flight.get("recallCommunication")),
                 }
@@ -391,6 +392,14 @@ class ApiFlightsParser(Parser):
         }
         result.records.append(ParsedRecord(kind="fleet_overview", label=f"Flugaufträge ({len(missions)})", data=record))
         return result
+
+
+def _load(cargo) -> list[dict] | None:
+    """What a flight carries now, in the order of the text pages; None if the response does not say."""
+    if not isinstance(cargo, dict):
+        return None
+    amounts = ((key, _int(cargo.get(key)) or 0) for key in CARGO_ORDER)
+    return [{"resource": RESOURCE_NAMES[key], "amount": amount} for key, amount in amounts if amount > 0]
 
 
 def _recall(value) -> str:

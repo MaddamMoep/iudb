@@ -43,7 +43,7 @@ Moved out of 0.4.0 on 2026-12-22, open until someone can test or the data exists
 ### 0.5.0: Complete the game data
 
 - Import JSON from the game API: finish the remaining responses
-- Economy and logistics: incoming deliveries (needs a real copy)
+- Economy and logistics: incoming deliveries (done)
 - Calculators (transporters for an amount done; ship class effectiveness waits for warships)
 - Alliance treasury in the transfer ranking (done)
 - Ship values in the transfer ranking (done)
@@ -539,17 +539,22 @@ the paste (`api_fleet_reports`), which gives the format once a survey fails.
 
 ### Economy and logistics
 
-- **Status:** open (incoming deliveries)
+- **Status:** done (incoming deliveries 2026-12-29); possible next steps below
 - **Source:** iwdb `m_ress`, `s_production`, `s_resskolo`, `m_bestellung*`, `m_handel_*`,
   `m_lieferung`, `m_kasse`, `m_transferliste`
 - **Area:** `economy`, `logistics`
 
 Done: orders (also recurring), offers ("Angebote", the trade ads; transport reports mark
 claims as sent; the provider can name the recipient, also after the report), production and resources, transfers with a weighted ranking, alliance
-treasury, ship transfers (see below and Done). Open:
+treasury, ship transfers (see below and Done), incoming deliveries:
 
-- Incoming deliveries *(GitHub)*: they could come from the fleet page ("Flotte"); its parser
-  exists, but no copy with a transport flight and its cargo yet.
+- Incoming deliveries *(GitHub)*: done (2026-12-29). `/fleet/flights` names the cargo
+  (`api_flights` version 3, `Flight.cargo`). Page "Unterwegs" under Bestellungen lists transports
+  and ship transfers on their way (`logistics/incoming.py`), with the open orders they bring
+  something for; orders show the amount under way. Same visibility as the flights on "Schiffe
+  der Mitglieder". Flights are only shown, never booked; the transport report does that. Open: a
+  text copy of the fleet page with a transport (its cargo is shown as unknown), a real ship
+  transfer in flight, and a hint on the start page for the receiver.
 - Ship transfers ("Schiffsübergabebericht"): done (2026-12-20) with the first real copy. The
   report is a message of its own ("Schiffe erfolgreich übergeben", ships with crew, plus the
   resources unloaded at the target, e.g. Bevölkerung); it does not tell a lasting hand-over from

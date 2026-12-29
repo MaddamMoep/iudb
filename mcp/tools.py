@@ -36,6 +36,7 @@ from fleet.models import FleetSnapshot, Flight, ShipOrder, Yard, surveys_by_coor
 from ingest.parsers.util import format_coords, parse_coords
 from ingest.services import submit
 from logistics.booking import BookingError, book_claim, book_delivery
+from logistics.incoming import shipments_by_order
 from logistics.models import Offer, OfferClaim, OfferLine, Order, OrderLine
 from logistics.views import TRANSFER_PERIODS, period_start, transfer_rankings
 from scans.filters import PROPERTY_FILTERS, SORTS, ScanFilterForm, UnscannedFilterForm
@@ -727,7 +728,8 @@ def absences(ctx: Context, args: dict) -> dict:
 @tool(
     "orders",
     "Bestellungen",
-    "Bestellungen von Rohstoffen und Schiffen mit dem, was noch fehlt. Standard: offene Bestellungen.",
+    "Bestellungen von Rohstoffen und Schiffen mit dem, was noch fehlt. under_way: laut Flugaufträgen "
+    "unterwegs, noch nicht als geliefert gezählt. Standard: offene Bestellungen.",
     {
         "status": {"type": "string", "enum": ["open", "done", "cancelled", "all"], "description": "Standard: open"},
         "mine": {"type": "boolean", "description": "nur meine Bestellungen"},
@@ -748,6 +750,8 @@ def orders(ctx: Context, args: dict) -> dict:
     if args.get("mine"):
         found = found.filter(requester=ctx.user)
     limit = _limit(args)
+    total, found = found.count(), list(found[:limit])
+    under_way = shipments_by_order([o for o in found if o.is_open]) if ctx.user.can_see_economy else {}
     rows = [
         {
             "id": order.pk,
@@ -769,10 +773,18 @@ def orders(ctx: Context, args: dict) -> dict:
                 }
                 for line in order.lines.all()
             ],
+            "under_way": [
+                {
+                    "member": s.flight.user.username,
+                    "arrival_at": _date(s.flight.arrival_at),
+                    "items": {str(line.item): n for line in order.lines.all() if (n := s.amount_for(line))},
+                }
+                for s in under_way.get(order.pk, [])
+            ],
         }
-        for order in found[:limit]
+        for order in found
     ]
-    return {"total": found.count(), "shown": len(rows), "orders": rows}
+    return {"total": total, "shown": len(rows), "orders": rows}
 
 
 @tool(
@@ -986,6 +998,7 @@ def member_ships(ctx: Context, args: dict) -> dict:
                 "survey_result_at": _date(f.result_at),
                 "recall": f.recall or None,
                 "ships": f.ships_text,
+                "cargo": None if f.cargo is None else {c["resource"]: c["amount"] for c in f.cargo},
             }
             for f in flights
         ],
