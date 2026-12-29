@@ -1,5 +1,6 @@
 """The shortcut for unchanged tech items gives the same result as processing every item."""
 
+import json
 from datetime import timedelta
 
 import pytest
@@ -123,16 +124,30 @@ def imported(member):
     return [submit(fixture_text(name), member).paste for name in (RESEARCH, BUILDINGS, ALTERNATIVES)]
 
 
+def _shortened(name: str) -> str:
+    """The first items of a list and the university, which the changes below use."""
+    data = json.loads(fixture_text(name))
+    for key in ("research", "buildings"):
+        if key in data:
+            data[key] = [e for i, e in enumerate(data[key]) if i < 40 or e["id"] == "universitaet"]
+    return json.dumps(data)
+
+
 @pytest.mark.django_db
-@pytest.mark.parametrize("change", CHANGES)
-def test_same_result_as_processing_every_item(imported, monkeypatch, change):
+def test_same_result_as_processing_every_item(member, monkeypatch):
+    """All changes on one import (importing is the slow part); each one is rolled back."""
     monkeypatch.setattr(unchanged, "MIN_RECORDS", 0)  # the third text has only six items
-    for paste in imported:
+    texts = [submit(_shortened(name), member).paste for name in (RESEARCH, BUILDINGS, ALTERNATIVES)]
+    before, different = _state(), []
+    for change, apply in CHANGES.items():
         with transaction.atomic():
-            CHANGES[change]()
-            expected = _outcome(paste, False, monkeypatch)
-            assert _outcome(paste, True, monkeypatch) == expected
+            apply()
+            assert change == "nothing" or _state() != before  # the change hits these items
+            for paste in texts:
+                if _outcome(paste, True, monkeypatch) != _outcome(paste, False, monkeypatch):
+                    different.append((change, paste.parser_key, paste.pk))
             transaction.set_rollback(True)
+    assert different == []
 
 
 @pytest.mark.django_db
