@@ -1126,6 +1126,33 @@ Released (2026-12-15): tag `v0.1.0`, GitHub pre-release with notes from the CHAN
 Release routine for later versions: bump `version` in `pyproject.toml`, add a CHANGELOG entry,
 wait for green CI, tag `vX.Y.Z`, create the GitHub release.
 
+### Move production to PostgreSQL
+
+- **Status:** in progress (tools done 2026-12-29, production not switched yet)
+- **Source:** maintainer, 2026-12-29
+- **Area:** `core/copydb.py`, `manage.py copy_database`, `docker/backup_postgres.sh`,
+  `compose.postgres-exporter.yaml`, `docs/operations.md`
+
+SQLite allows one writer at a time. On 2026-12-29 two requests in production failed with
+"database is locked", one of them a page from the userscript (500). The size (149 MB) is not a
+reason to switch.
+
+Rehearsed locally with the compose files: switch, dump, restore and the way back to SQLite; 46,377
+rows (synthetic, about the size of production) copied and compared in 29 seconds.
+
+Open: rehearsal with a production backup, then the switch. The monitoring side (backup step,
+exporter scrape, dashboard, runbook) is in the maintainer's monitoring repository.
+
+### Size of the stored results
+
+- **Status:** idea
+- **Source:** production check, 2026-12-29
+- **Area:** `ingest` (`Paste.result`), `manage.py cleanup`
+
+About 63 MB of the 149 MB are `Paste.result`, 48 MB of it from 994 `api_research` texts, more than
+their compressed raw texts (19 MB). The file grew from 7 to 149 MB in ten days. Shorten the result
+of texts with many unchanged records, or drop old results; `reparse` can rebuild them.
+
 ### Data growth and retention
 
 - **Status:** done (5b8e99f, deployed 2026-12-15)

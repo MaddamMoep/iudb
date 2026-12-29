@@ -1,0 +1,14 @@
+# Optional: database metrics (size, connections, pg_up) for Prometheus on 127.0.0.1:9189.
+# docker compose -f compose.yaml -f compose.postgres.yaml -f compose.postgres-exporter.yaml up -d
+services:
+  postgres_exporter:
+    image: prometheuscommunity/postgres-exporter:v0.20.1
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: postgresql://iudb:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD in .env setzen}@db:5432/iudb?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # Local only, without a login.
+      - "127.0.0.1:${IUDB_PG_EXPORTER_PORT:-9189}:9187"

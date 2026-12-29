@@ -34,6 +34,10 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   member did not claim it, also after the offer was marked as given away.
 - **System views:** a system opened in the game with the userscript counts as up to date again even
   if nothing changed, once its stored view is older than 6 hours. Userscript 1.5.0.
+- **Switching databases:** `manage.py copy_database` moves an installation from SQLite to
+  PostgreSQL (or any other way round) and compares every field afterwards. New are also
+  `docker/backup_postgres.sh` for daily dumps and the optional `compose.postgres-exporter.yaml`
+  for database metrics; see docs/operations.md.
 
 ### Fixed
 

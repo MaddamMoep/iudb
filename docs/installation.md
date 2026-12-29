@@ -60,7 +60,8 @@ docker compose -f compose.yaml -f compose.mariadb.yaml exec web python manage.py
 ```
 
 Tip: to avoid typing `-f …` every time, add e.g.
-`COMPOSE_FILE=compose.yaml:compose.postgres.yaml` to `.env`.
+`COMPOSE_FILE=compose.yaml:compose.postgres.yaml` to `.env`. To move an existing SQLite
+installation to PostgreSQL, see [operations.md](operations.md#switching-databases-eg-sqlite--postgresql).
 
 ### Using an existing database
 

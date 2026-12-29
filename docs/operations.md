@@ -92,10 +92,22 @@ docker compose cp web:/data/backups/ ./iudb-backups     # copy off the volume
 A backup file is a normal SQLite database. To restore, stop iudb, copy the file over
 `/data/iudb.sqlite3` (delete `iudb.sqlite3-wal` and `-shm` if present) and start again.
 
-**PostgreSQL:**
+**PostgreSQL:** `docker/backup_postgres.sh DIRECTORY [DAYS]` runs on the Docker host and writes
+`iudb-YYYY-MM-DD-HHMMSS.dump` (`pg_dump` custom format), then deletes dumps older than 14 days
+(or `DAYS`). `manage.py backup` refuses to run with PostgreSQL.
 
 ```bash
-docker compose -f compose.yaml -f compose.postgres.yaml exec db pg_dump -U iudb iudb > iudb-$(date +%F).sql
+docker/backup_postgres.sh ~/backup/iudb
+```
+
+To restore a dump (with `COMPOSE_FILE` set as described in [installation.md](installation.md)):
+
+```bash
+docker compose stop web
+docker compose exec -T db dropdb -U iudb --force iudb
+docker compose exec -T db createdb -U iudb iudb
+docker compose exec -T db pg_restore -U iudb -d iudb --exit-on-error < iudb-DATE.dump
+docker compose up -d
 ```
 
 **MariaDB:**
@@ -104,7 +116,7 @@ docker compose -f compose.yaml -f compose.postgres.yaml exec db pg_dump -U iudb 
 docker compose -f compose.yaml -f compose.mariadb.yaml exec db sh -c 'mariadb-dump -u iudb -p"$MARIADB_PASSWORD" iudb' > iudb-$(date +%F).sql
 ```
 
-**Database-independent** (also suitable for switching databases):
+**Database-independent** (JSON; to switch databases use `copy_database`, see below):
 
 ```bash
 docker compose exec web python manage.py dumpdata --natural-foreign --exclude contenttypes \
@@ -183,21 +195,65 @@ container name from `docker ps` or `docker compose -f /path/to/compose.yaml exec
 30 3 * * * docker exec iudb-web-1 python manage.py backup && docker exec iudb-web-1 python manage.py cleanup && docker exec iudb-web-1 python manage.py repeat_orders
 ```
 
-With PostgreSQL or MariaDB, replace `backup` by the dump commands above. The metrics
+With PostgreSQL, let the dump script take the place of `backup`:
+
+```cron
+30 3 * * * /opt/iudb/docker/backup_postgres.sh $HOME/backup/iudb && docker exec iudb-web-1 python manage.py cleanup && docker exec iudb-web-1 python manage.py repeat_orders
+```
+
+With MariaDB, use the dump command above. The metrics
 `iudb_database_bytes` and `iudb_last_backup_timestamp_seconds` (SQLite only) show growth and the
 age of the newest backup.
 
 ## Switching databases (e.g. SQLite → PostgreSQL)
 
-1. Export with `dumpdata` as above while the old database is still running.
-2. Switch to the new database (`compose.postgres.yaml` or `DATABASE_URL`) and start. The
-   migrations create the empty tables.
-3. Import:
+`manage.py copy_database SOURCE` copies every row of another database into the configured one
+and then compares each field. It runs in one transaction: if anything differs, the target stays
+as it was. The source is only read. Unlike `dumpdata`/`loaddata` it keeps the microseconds of
+timestamps, sessions (nobody has to log in again) and login logs. Both databases must have the
+same migrations, so switch without updating iudb at the same time.
+
+About 46,000 rows with 150 MB took half a minute. iudb is offline from step 2 to step 6; pages
+that members open in the game meanwhile are not captured by the userscript until they open them
+again.
+
+1. Try it first with a copy of a backup, on another machine or under another project name.
+2. Stop iudb and make a last backup. Copy it off the volume:
    ```bash
-   docker compose cp iudb-DATE.json web:/data/import.json
-   docker compose exec web python manage.py loaddata /data/import.json
+   docker compose stop web
+   docker compose run --rm web python manage.py backup
+   docker compose cp web:/data/backups/ ./iudb-backups
    ```
-4. Spot-check members, scans and the tech tree.
+3. Add to `.env` (the password becomes part of a URL: letters and digits only, e.g. from
+   `openssl rand -hex 24`):
+   ```
+   POSTGRES_PASSWORD=...
+   COMPOSE_FILE=compose.yaml:compose.postgres.yaml
+   ```
+4. Start only the database, then copy. The migrations create the empty tables:
+   ```bash
+   docker compose up -d --wait db
+   docker compose run --rm web python manage.py copy_database sqlite:////data/iudb.sqlite3
+   ```
+   Go on only if the last line says "keine Abweichung".
+5. Rename the old file, so nothing uses or backs it up by mistake:
+   ```bash
+   docker compose run --rm --entrypoint mv web /data/iudb.sqlite3 /data/iudb-vor-postgres.sqlite3
+   ```
+6. `docker compose up -d`, then check login, scans, tech tree and a page sent by the userscript.
+7. Change the daily cron job (see "Data growth and retention"): with PostgreSQL
+   `manage.py backup` fails, and everything after `&&` would no longer run.
+
+**Going back:** before step 6 remove the two lines from `.env` and rename the file back. Later,
+stop `web`, copy the data back into a SQLite file and only then change `.env`:
+
+```bash
+docker compose stop web
+docker compose run --rm -e DATABASE_URL=sqlite:////data/iudb.sqlite3 web \
+  python manage.py copy_database postgres://iudb:PASSWORD@db:5432/iudb
+```
+
+A target that already contains data is refused unless you add `--overwrite`.
 
 ## Monitoring
 
@@ -242,6 +298,10 @@ gunicorn workers and survive restarts:
 | `iudb_login_lockouts_active` | name/IP pairs currently locked out |
 | `iudb_database_bytes` | SQLite only: size of the database file including the WAL |
 | `iudb_last_backup_timestamp_seconds` | SQLite only: time of the newest file from `manage.py backup` |
+
+With PostgreSQL, add `compose.postgres-exporter.yaml` to `COMPOSE_FILE` for the size of the
+database, its connections and `pg_up`. The exporter listens on `127.0.0.1:9189`
+(`IUDB_PG_EXPORTER_PORT`).
 
 A rising `iudb_pastes{status="error"}` usually means the game changed a page and a parser needs
 an update (see [parser.md](parser.md)).

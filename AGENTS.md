@@ -32,7 +32,7 @@ When a docstring quotes game text, keep the quote in German, e.g.
 | Path | Contents |
 |---|---|
 | `config/` | settings (environment-based), URLs, WSGI; `settings_test.py` for pytest |
-| `core/` | site settings singleton, base layout, template tags, CSS, vendored JS, `cleanup` and `backup` |
+| `core/` | site settings singleton, base layout, template tags, CSS, vendored JS, `cleanup`, `backup` and `copy_database` |
 | `accounts/` | user model with roles admin/member/guest, invites, audit log, permissions |
 | `ingest/` | `Paste` model (raw text), parser registry, handler registry, paste views, `reparse` |
 | `ingest/parsers/` | one module per game page; shared helpers in `util.py` and `tech_common.py` |
