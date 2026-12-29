@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}
+{% block title %}{% if attack %}{{ attack.kind }} bearbeiten{% else %}Angriff oder Übung eintragen{% endif %} · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>{% if attack %}{{ attack.kind }} auf {{ attack.coords }} bearbeiten{% else %}Angriff oder Übung eintragen{% endif %}</h2>
+  <nav><a href="{% if attack %}{{ attack.get_absolute_url }}{% else %}{% url 'attack_list' %}{% endif %}">zurück</a></nav>
+</div>
+<p class="muted"><small>Alle Mitglieder sehen den Eintrag auf der Startseite und können Schiffe zusagen. Eine Übung läuft genauso ab, ist aber überall als Übung gekennzeichnet; niemand muss dafür im Spiel losfliegen.</small></p>
+<form method="post">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="grid">
+    <div>{{ form.target.as_field_group }}</div>
+    <div>{{ form.arrival_at.as_field_group }}</div>
+    <div>{{ form.attacker.as_field_group }}</div>
+  </div>
+  {{ form.note.as_field_group }}
+  <p>{{ form.is_drill }} {{ form.is_drill.label_tag }}</p>
+  <button type="submit">{% if attack %}Speichern{% else %}Eintragen{% endif %}</button>
+</form>
+{% endblock %}

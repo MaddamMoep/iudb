@@ -8,6 +8,15 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ## [Unreleased]
 
+### Added
+
+- **Joint defense:** the new page "Abwehr" (from "Anflüge" and "Schiffe der Mitglieder"): a member
+  enters an expected attack, or a drill to try it out, with planet, arrival, attacker and note. The
+  others promise ships from their planets, and iudb shows who has to leave by when and who is
+  already on the way. The start page reminds everyone and names the member's own latest departure.
+  An incoming fleet can be taken over with one click. New MCP tool `defense_plans`. Combat values
+  are not known yet, so iudb does not say whether the defense is enough.
+
 ## [0.5.0] - 2026-12-29
 
 ### Updating from 0.4.0

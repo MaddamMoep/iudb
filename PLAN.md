@@ -590,7 +590,8 @@ treasury, ship transfers (see below and Done), incoming deliveries:
 
 ### Joint defense against a visible attack
 
-- **Status:** in progress (flight times and the page "Anflüge" done 2026-12-29; the rest waits for a hostile fleet)
+- **Status:** in progress (flight times the page "Anflüge", attacks and drills
+  with promised ships done 2026-12-29; combat values wait for warships)
 - **Source:** maintainer, 2026-12-29
 - **Area:** `fleet`, later the military app; builds on "Coordinate attacks" (see "Military features")
 
@@ -634,6 +635,12 @@ Done 2026-12-29, first step: page "Wer kann bis wann dort sein?" (`/flotte/flugz
 der Mitglieder") lists the members' ships with flight time, arrival when starting now and the latest
 departure for a wanted arrival. It works without any attack data, also for deliveries. The first
 warship in a member's fleet, "Lionheart (Korvette)", has no known speed yet: open its page in the shipyard.
+
+Done 2026-12-29, second step: page "Abwehr" (`/flotte/abwehr/`, `fleet/defense.py`). A member enters
+an attack or a drill (`Attack`), by hand or from an incoming fleet; members promise ships per planet
+and type (`Pledge`), at most what iudb knows to be there and only if it arrives in time. The page
+sorts by latest departure, adds the promises up and marks those already flying (`/fleet/flights`).
+Drills make it testable without an attack.
 
 ### Raids and raid statistics
 

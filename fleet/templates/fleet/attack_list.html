@@ -1,0 +1,14 @@
+{% extends "core/base.html" %}
+{% block title %}Abwehr · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Gemeinsame Abwehr</h2>
+  <nav><a href="{% url 'incoming_fleets' %}">Anflüge</a><a href="{% url 'who_can_reach' %}">Flugzeiten</a><a href="{% url 'member_ships' %}">Schiffe der Mitglieder</a>{% if user.can_submit %}<a href="{% url 'attack_create' %}" role="button">Angriff oder Übung eintragen</a>{% endif %}</nav>
+</div>
+<p class="muted"><small>Ein Mitglied trägt einen erwarteten Angriff ein, die anderen sagen Schiffe zu, und iudb rechnet aus, wer wann spätestens losmuss. Zum Ausprobieren gibt es Übungen.</small></p>
+<h4>Offen</h4>
+{% include "fleet/_attack_table.html" with attacks=current empty="Zurzeit ist kein Angriff und keine Übung eingetragen." %}
+{% if past %}
+<details><summary>Vergangene und beendete</summary>{% include "fleet/_attack_table.html" with attacks=past %}</details>
+{% endif %}
+{% endblock %}

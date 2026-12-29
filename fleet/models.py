@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.urls import reverse
 from django.utils import timezone
 
 GEO_SURVEY = "Geosondierung"
@@ -298,6 +299,81 @@ class ForeignFleet(models.Model):
     def suspicious(self) -> bool:
         """Not from the own or an allied alliance."""
         return self.diplomacy not in ("own", "ally")
+
+
+class AttackQuerySet(models.QuerySet):
+    def open(self):
+        """Attacks still to come and not called off."""
+        return self.filter(closed_at__isnull=True, arrival_at__gt=timezone.now())
+
+
+class Attack(models.Model):
+    """An expected attack on a planet, entered by a member so that others can promise ships.
+
+    A drill works the same but is marked as such everywhere, so nobody takes it for real."""
+
+    galaxy = models.PositiveSmallIntegerField("Galaxie")
+    system = models.PositiveSmallIntegerField("System")
+    position = models.PositiveSmallIntegerField("Position")
+    arrival_at = models.DateTimeField("Ankunft", db_index=True)
+    attacker = models.CharField("Angreifer", max_length=100, blank=True)
+    note = models.CharField("Notiz", max_length=500, blank=True)
+    is_drill = models.BooleanField("Übung", default=False)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    created_at = models.DateTimeField("Eingetragen", auto_now_add=True)
+    closed_at = models.DateTimeField("Beendet", null=True, blank=True)
+
+    objects = AttackQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "Angriff"
+        verbose_name_plural = "Angriffe"
+        ordering = ["arrival_at", "pk"]
+
+    def __str__(self):
+        return f"{self.kind} {self.coords}"
+
+    def get_absolute_url(self):
+        return reverse("attack_detail", args=[self.pk])
+
+    @property
+    def kind(self):
+        return "Übung" if self.is_drill else "Angriff"
+
+    @property
+    def coords(self):
+        return f"{self.galaxy}:{self.system}:{self.position}"
+
+    @property
+    def target(self) -> tuple[int, int, int]:
+        return self.galaxy, self.system, self.position
+
+    @property
+    def is_open(self) -> bool:
+        return self.closed_at is None and self.arrival_at > timezone.now()
+
+
+class Pledge(models.Model):
+    """Ships a member promises to send against an attack, from one planet and of one type."""
+
+    attack = models.ForeignKey(Attack, on_delete=models.CASCADE, related_name="pledges")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    origin = models.CharField("Von", max_length=20)
+    ship = models.CharField("Schiff", max_length=150)
+    item = models.ForeignKey("techtree.TechItem", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    count = models.PositiveIntegerField("Anzahl")
+    updated_at = models.DateTimeField("Stand", auto_now=True)
+
+    class Meta:
+        verbose_name = "Schiffszusage"
+        verbose_name_plural = "Schiffszusagen"
+        ordering = ["user__username", "origin", "ship"]
+        constraints = [models.UniqueConstraint(fields=["attack", "user", "origin", "ship"], name="pledge_unique")]
+
+    def __str__(self):
+        return f"{self.user}: {self.count} × {self.ship}"
 
 
 def surveys_by_coords(coords) -> dict[tuple[int, int, int], list[Flight]]:

@@ -1,0 +1,19 @@
+{% if attacks %}
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Ankunft</th><th>Art</th><th>Ziel</th><th>Angreifer</th><th class="num">Zusagen</th><th>Eingetragen von</th></tr></thead>
+  <tbody>
+  {% for a in attacks %}
+    <tr>
+      <td><a href="{{ a.get_absolute_url }}">{{ a.arrival_at|date:"d.m. H:i" }}</a>{% if a.closed_at %} <small class="muted">beendet</small>{% endif %}</td>
+      <td>{% if a.is_drill %}Übung{% else %}<strong>Angriff</strong>{% endif %}</td>
+      <td>{{ a.coords }}</td>
+      <td>{{ a.attacker|default:"unbekannt" }}</td>
+      <td class="num">{{ a.pledge_count }}</td>
+      <td>{{ a.created_by.username|default:"–" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}<p class="muted">{{ empty }}</p>{% endif %}

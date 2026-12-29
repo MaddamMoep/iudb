@@ -1,0 +1,66 @@
+{% extends "core/base.html" %}{% load fleet %}
+{% block title %}{{ attack }} · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>{{ attack.kind }} auf {{ attack.coords }}</h2>
+  <nav><a href="{% url 'attack_list' %}">Alle Einträge</a><a href="{% url 'system_detail' attack.galaxy attack.system %}">System ansehen</a>{% if may_change and not attack.closed_at %}<a href="{% url 'attack_edit' attack.pk %}">bearbeiten</a>{% endif %}</nav>
+</div>
+{% if attack.is_drill %}<article class="flash flash-info"><strong>Das ist eine Übung.</strong> Es kommt kein Angriff, niemand muss im Spiel losfliegen.</article>{% endif %}
+<p>Ankunft <strong>{{ attack.arrival_at|date:"d.m.Y H:i" }} Uhr</strong>{% if attack.is_open %} (in {{ attack.arrival_at|timeuntil }}){% elif attack.closed_at %} (beendet am {{ attack.closed_at|date:"d.m. H:i" }}){% else %} (vorbei){% endif %} · Angreifer: {{ attack.attacker|default:"unbekannt" }}{% if attack.created_by %} · eingetragen von {{ attack.created_by.username }}{% endif %}</p>
+{% if attack.note %}<p>{{ attack.note }}</p>{% endif %}
+{% if may_change and attack.is_open %}<form method="post" action="{% url 'attack_close' attack.pk %}" class="inline-form">{% csrf_token %}<button type="submit" class="linklike">{{ attack.kind }} beenden</button></form>{% endif %}
+
+<h4>Zugesagt</h4>
+{% if states %}
+<p>{% for ship, count in totals %}{{ count }} × {{ ship }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Spätestens los</th><th>Mitglied</th><th>Von</th><th class="num">Anzahl</th><th>Schiff</th><th></th></tr></thead>
+  <tbody>
+  {% for s in states %}
+    <tr>
+      <td>{% if s.flight %}unterwegs, an {{ s.flight.arrival_at|date:"d.m. H:i" }}{% elif s.at_target %}schon dort{% elif not s.departure %}<span class="muted">Flugzeit unbekannt</span>{% elif s.departure < now and attack.is_open %}⚠ {{ s.departure|date:"d.m. H:i" }} <small>Startzeit vorbei</small>{% else %}<strong>{{ s.departure|date:"d.m. H:i" }}</strong>{% endif %}</td>
+      <td>{{ s.pledge.user.username }}</td>
+      <td>{{ s.pledge.origin }}</td>
+      <td class="num">{{ s.pledge.count }}</td>
+      <td>{{ s.pledge.ship }}</td>
+      <td>{% if attack.is_open and user.can_submit %}{% if s.pledge.user_id == user.pk or user.can_manage_members %}<form method="post" action="{% url 'pledge_delete' s.pledge.pk %}" class="inline-form">{% csrf_token %}<button type="submit" class="linklike">zurücknehmen</button></form>{% endif %}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted"><small>Eine gemischte Flotte fliegt so schnell wie ihr langsamstes Schiff; dann gilt die früheste Startzeit. „Unterwegs“ erkennt iudb, sobald das Mitglied im Spiel seine Flottenseite mit dem Userscript öffnet.</small></p>
+{% else %}<p class="muted">Noch keine Zusagen.</p>{% endif %}
+
+{% if flights %}
+<h4>Flüge der Mitglieder zum Ziel</h4>
+<ul>{% for f in flights %}<li>{{ f.user.username }} von {{ f.origin }}: {{ f.ships_text }} ({{ f.mission }}), an {{ f.arrival_at|date:"d.m. H:i" }}</li>{% endfor %}</ul>
+{% endif %}
+
+{% if attack.is_open %}
+<h4>Wer kann helfen?</h4>
+{% if rows %}
+<p class="muted"><small>Alle bekannten Schiffe der Mitglieder. Bei deinen eigenen kannst du eine Anzahl zusagen, 0 nimmt die Zusage zurück. Kampfwerte kennt iudb noch nicht; ob die Abwehr reicht, müsst ihr selbst einschätzen.</small></p>
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Spätestens los</th><th>Mitglied</th><th>Von</th><th>Schiff</th><th class="num">Vorhanden</th><th class="num">Zugesagt</th><th class="num">Flugzeit</th><th>Bestand vom</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr{% if row.too_late %} class="muted"{% endif %}>
+      <td>{% if not row.arrival %}{{ row.reason }}{% elif row.too_late %}zu spät{% elif not row.flight %}schon dort{% else %}<strong>{{ row.departure|date:"d.m. H:i" }}</strong>{% endif %}</td>
+      <td>{{ row.snapshot.user.username }}</td>
+      <td>{{ row.snapshot.coords }}{% if row.snapshot.planet_name %} <small class="muted">{{ row.snapshot.planet_name }}</small>{% endif %}</td>
+      <td>{{ row.ship }}</td>
+      <td class="num">{{ row.count }}</td>
+      <td class="num">{% if user.can_submit and row.snapshot.user_id == user.pk and not row.too_late %}<form method="post" action="{% url 'pledge_save' attack.pk %}" class="pledge">{% csrf_token %}<input type="hidden" name="origin" value="{{ row.snapshot.coords }}"><input type="hidden" name="ship" value="{{ row.ship }}"><input type="number" name="count" min="0" max="{{ row.count }}" value="{{ row.pledged }}" aria-label="Anzahl {{ row.ship }}"><button type="submit">zusagen</button></form>{% else %}{{ row.pledged|default:"" }}{% endif %}</td>
+      <td class="num">{% if row.flight %}{{ row.flight|flight_time }}{% else %}–{% endif %}</td>
+      <td><small class="muted">{{ row.snapshot.observed_at|date:"d.m. H:i" }}</small></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}<p class="muted">Noch keine Schiffe der Mitglieder bekannt.</p>{% endif %}
+{% endif %}
+{% endblock %}

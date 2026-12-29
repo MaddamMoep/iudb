@@ -1,10 +1,12 @@
 from django.contrib import admin
 
 from .models import (
+    Attack,
     FleetSnapshot,
     Flight,
     ForeignFleet,
     PlanetWatch,
+    Pledge,
     ShipOrder,
     ShipStock,
     ShipyardSnapshot,
@@ -74,3 +76,17 @@ class PlanetWatchAdmin(admin.ModelAdmin):
     search_fields = ["user__username", "planet_name"]
     raw_id_fields = ["paste"]
     inlines = [ForeignFleetInline]
+
+
+class PledgeInline(admin.TabularInline):
+    model = Pledge
+    extra = 0
+    raw_id_fields = ["user", "item"]
+
+
+@admin.register(Attack)
+class AttackAdmin(admin.ModelAdmin):
+    list_display = ["coords", "arrival_at", "is_drill", "attacker", "created_by", "closed_at"]
+    list_filter = ["is_drill"]
+    raw_id_fields = ["created_by"]
+    inlines = [PledgeInline]

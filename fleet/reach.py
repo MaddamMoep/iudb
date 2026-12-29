@@ -18,6 +18,8 @@ class Reach:
     reason: str = ""  # why there is no flight time
     arrival: datetime | None = None  # if it starts now
     departure: datetime | None = None  # latest start for the wanted arrival
+    item: object = None  # tech item of the ship
+    pledged: int = 0  # promised for an attack, see ``fleet.defense``
 
     @property
     def too_late(self) -> bool:
@@ -31,7 +33,7 @@ def reach(target: Coords, now: datetime, arrive_by: datetime | None = None) -> l
     for snapshot in snapshots.prefetch_related("ships__item"):
         origin = (snapshot.galaxy, snapshot.system, snapshot.position)
         for ship in snapshot.ships.all():
-            row = Reach(snapshot, ship.name, ship.count, None)
+            row = Reach(snapshot, ship.name, ship.count, None, item=ship.item)
             speed = speed_of(ship.name, ship.item)
             seconds = flight_seconds(origin, target, speed) if speed else None
             if speed is None:

@@ -17,6 +17,9 @@
 {% if threats %}
 <article class="flash flash-warning">⚠ Fremde Flotte im Anflug: {% for f in threats %}{{ f.watch.user.username }} {{ f.watch.coords }}, Ankunft {{ f.arrival_at|date:"d.m. H:i" }}{% if not forloop.last %}; {% endif %}{% endfor %}. <a href="{% url 'incoming_fleets' %}">Anflüge ansehen</a></article>
 {% endif %}
+{% for a in attacks %}
+<article class="flash {% if a.attack.is_drill %}flash-info{% else %}flash-warning{% endif %}">{% if a.attack.is_drill %}Übung: gedachter Angriff{% else %}⚠ Angriff{% endif %} auf {{ a.attack.coords }}, Ankunft {{ a.attack.arrival_at|date:"d.m. H:i" }}.{% if a.departure %} <strong>Deine zugesagten Schiffe {% if a.attack.is_drill %}müssten{% else %}müssen{% endif %} spätestens {{ a.departure|date:"d.m. H:i" }} los.</strong>{% elif a.pledged %} Du hast Schiffe zugesagt.{% endif %} <a href="{{ a.attack.get_absolute_url }}">{% if a.pledged %}Ansehen{% else %}Schiffe zusagen{% endif %}</a></article>
+{% endfor %}
 {% if acted_for_me %}
 <article class="flash flash-info">{% for event in acted_for_me %}{{ event.acting_admin|default:"Ein Admin" }} hat am {{ event.created_at|date:"d.m. \u\m H:i" }} Uhr in iudb für dich gehandelt.{% if not forloop.last %}<br>{% endif %}{% endfor %}</article>
 {% endif %}

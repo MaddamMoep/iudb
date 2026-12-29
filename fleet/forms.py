@@ -1,6 +1,9 @@
 from django import forms
+from django.utils import timezone
 
 from ingest.parsers.util import parse_coords
+
+from .models import Attack
 
 
 class ReachForm(forms.Form):
@@ -18,3 +21,49 @@ class ReachForm(forms.Form):
         if coords is None:
             raise forms.ValidationError("Bitte Koordinaten wie 3:42:3 angeben.")
         return coords
+
+
+class AttackForm(forms.ModelForm):
+    target = forms.CharField(
+        label="Angegriffener Planet", max_length=20, widget=forms.TextInput(attrs={"placeholder": "z. B. 3:42:3"})
+    )
+
+    class Meta:
+        model = Attack
+        fields = ["target", "arrival_at", "attacker", "note", "is_drill"]
+        labels = {
+            "arrival_at": "Ankunft des Angriffs",
+            "attacker": "Angreifer (falls bekannt)",
+            "is_drill": "Nur eine Übung",
+        }
+        widgets = {
+            "arrival_at": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
+            "note": forms.TextInput(attrs={"placeholder": "z. B. gemeldete Schiffe, Treffpunkt im Chat"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.fields["target"].initial = self.instance.coords
+
+    def clean_target(self):
+        coords = parse_coords(self.cleaned_data["target"])
+        if coords is None:
+            raise forms.ValidationError("Bitte Koordinaten wie 3:42:3 angeben.")
+        return coords
+
+    def clean_arrival_at(self):
+        arrival_at = self.cleaned_data["arrival_at"]
+        if arrival_at <= timezone.now():
+            raise forms.ValidationError("Die Ankunft muss in der Zukunft liegen.")
+        return arrival_at
+
+    def save(self, commit=True):
+        self.instance.galaxy, self.instance.system, self.instance.position = self.cleaned_data["target"]
+        return super().save(commit)
+
+
+class PledgeForm(forms.Form):
+    origin = forms.CharField(max_length=20)
+    ship = forms.CharField(max_length=150)
+    count = forms.IntegerField(min_value=0, max_value=1_000_000)

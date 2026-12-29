@@ -32,8 +32,9 @@ from economy.models import (
     member_totals,
     player_amounts,
 )
+from fleet.defense import flights_to, pledge_states
 from fleet.incoming import incoming
-from fleet.models import FleetSnapshot, Flight, PlanetWatch, ShipOrder, Yard, surveys_by_coords
+from fleet.models import Attack, FleetSnapshot, Flight, PlanetWatch, ShipOrder, Yard, surveys_by_coords
 from ingest.parsers.util import format_coords, parse_coords
 from ingest.services import submit
 from logistics.booking import BookingError, book_claim, book_delivery
@@ -980,6 +981,41 @@ def incoming_fleets(ctx: Context, args: dict) -> dict:
         ],
         "note": "Die Daten kommen nur, wenn das angeflogene Mitglied im Spiel seine Flottenseite öffnet.",
     }
+
+
+@tool(
+    "defense_plans",
+    "Gemeinsame Abwehr",
+    "Eingetragene Angriffe auf Planeten der Allianz und Übungen (drill: true, es kommt kein Angriff): Ziel, "
+    "Ankunft, Angreifer und die zugesagten Schiffe mit der spätesten Startzeit.",
+    {},
+)
+def defense_plans(ctx: Context, args: dict) -> dict:
+    _economy_allowed(ctx)
+    plans = []
+    for attack in Attack.objects.open():
+        plans.append(
+            {
+                "url": ctx.base_url(attack.get_absolute_url()),
+                "drill": attack.is_drill,
+                "target": attack.coords,
+                "arrival_at": _date(attack.arrival_at),
+                "attacker": attack.attacker or None,
+                "note": attack.note or None,
+                "pledges": [
+                    {
+                        "member": s.pledge.user.username,
+                        "from": s.pledge.origin,
+                        "ship": s.pledge.ship,
+                        "count": s.pledge.count,
+                        "leave_by": _date(s.departure),
+                        "under_way": s.flight is not None,
+                    }
+                    for s in pledge_states(attack, flights_to(attack))
+                ],
+            }
+        )
+    return {"url": ctx.base_url(reverse("attack_list")), "plans": plans}
 
 
 @tool(
