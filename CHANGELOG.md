@@ -29,7 +29,7 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 - With SQLite, run `VACUUM` once after that first run to shrink the file (docs/operations.md,
   "Data growth").
 - `IUDB_BACKUP_KEEP` now counts days: every backup run writes a file of its own.
-- Members with the userscript should update it (version 1.5.0) from the paste page.
+- Members with the userscript should update it (version 1.6.1) from the paste page.
 
 ### Added
 
@@ -111,6 +111,8 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 - **Geo scans:** a report copied without its heading is read from its line "Koordinaten: …"
   (parser version 7).
+- **Userscript:** pages of a player other than the owner of the access token are refused instead of
+  being stored for the wrong member (script 1.6.1).
 - **Economy page:** a copy without the sidebar is recognised. Its resources are only stored if the
   copy names the active planet or the member has a single one.
 - **Orders:** a transport between a member's own planets no longer counts as a delivery on their
