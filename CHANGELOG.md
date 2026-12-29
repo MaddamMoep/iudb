@@ -30,6 +30,9 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   have all ticked ones, or none of them (e.g. Gold, but no Instabiler Kern). The lists come from the
   stored scans and include the nebulae. They work with saved filters, the CSV export and the MCP
   tool `search_scans`.
+- **Flight times:** the new page "Wer kann bis wann dort sein?" (from "Schiffe der Mitglieder") computes for a
+  target planet how long the members' ships need, when they arrive if they start now and when they
+  must leave for a wanted arrival. Direct flights within a galaxy only.
 - **Systems to refresh:** the new page "Auffrischen" under Universum lists the systems in a member's
   (or the alliance's) visibility range whose system view is old or missing, oldest first, and who
   else sees them. The start page shows how many there are.

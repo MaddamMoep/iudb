@@ -1,0 +1,43 @@
+{% extends "core/base.html" %}{% load fleet %}
+{% block title %}Wer kann bis wann dort sein? · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Wer kann bis wann dort sein?</h2>
+  <nav><a href="{% url 'member_ships' %}">Schiffe der Mitglieder</a><a href="{% url 'member_planets' %}">Planeten der Mitglieder</a></nav>
+</div>
+<p class="muted"><small>Flugzeiten der Schiffe auf den Planeten der Mitglieder zu einem Ziel, für eine Lieferung oder um jemandem zu helfen. Berechnet für den direkten Flug mit 100 % Tempo; durch ein Sternentor kann es anders dauern. Eine gemischte Flotte fliegt so schnell wie ihr langsamstes Schiff.</small></p>
+<form method="get" class="filters">
+  {% for field in form %}<label>{{ field.label }} {{ field }}{{ field.errors }}</label>{% endfor %}
+  <button type="submit">Berechnen</button>
+</form>
+{% if target %}
+{% if rows %}
+<h4>Nach {{ target }}{% if arrive_by %}, Ankunft bis {{ arrive_by|date:"d.m. H:i" }} Uhr{% endif %}</h4>
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Mitglied</th><th>Von</th><th class="num">Anzahl</th><th>Schiff</th><th class="num">Flugzeit</th><th>Ankunft bei Start jetzt</th>{% if arrive_by %}<th>Spätestens los</th>{% endif %}<th>Bestand vom</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr{% if row.too_late or not row.arrival %} class="muted"{% endif %}>
+      <td>{{ row.snapshot.user.username }}</td>
+      <td>{{ row.snapshot.coords }}{% if row.snapshot.planet_name %} <small class="muted">{{ row.snapshot.planet_name }}</small>{% endif %}</td>
+      <td class="num">{{ row.count }}</td>
+      <td>{{ row.ship }}</td>
+      {% if row.arrival %}
+      <td class="num">{% if row.flight %}{{ row.flight|flight_time }}{% else %}schon dort{% endif %}</td>
+      <td>{{ row.arrival|date:"d.m. H:i" }}</td>
+      {% if arrive_by %}<td>{% if row.too_late %}zu spät{% else %}<strong>{{ row.departure|date:"d.m. H:i" }}</strong>{% endif %}</td>{% endif %}
+      {% else %}
+      <td colspan="{% if arrive_by %}3{% else %}2{% endif %}">{{ row.reason }}</td>
+      {% endif %}
+      <td><small>{{ row.snapshot.observed_at|date:"d.m. H:i" }}</small></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>Noch keine Schiffe der Mitglieder bekannt. Die Flottenübersicht aus dem Spiel einfügen oder mit dem Userscript öffnen.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

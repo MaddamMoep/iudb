@@ -1,8 +1,11 @@
 from django.shortcuts import render
+from django.utils import timezone
 
 from accounts.permissions import economy_required
 
+from .forms import ReachForm
 from .models import FleetSnapshot, Flight, ShipOrder, Yard
+from .reach import reach
 
 
 @economy_required
@@ -41,3 +44,18 @@ def member_ships(request):
         "yards": Yard.objects.filter(snapshot__user__is_active=True).select_related("snapshot__user", "building"),
     }
     return render(request, "fleet/member_ships.html", context)
+
+
+@economy_required
+def who_can_reach(request):
+    """Which ships of the members can be at a planet by when."""
+    form = ReachForm(request.GET or None)
+    context = {"form": form}
+    if form.is_valid():
+        target, arrive_by = form.cleaned_data["target"], form.cleaned_data["arrive_by"]
+        context |= {
+            "target": ":".join(map(str, target)),
+            "arrive_by": arrive_by,
+            "rows": reach(target, timezone.now(), arrive_by),
+        }
+    return render(request, "fleet/reach.html", context)

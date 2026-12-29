@@ -582,7 +582,7 @@ treasury, ship transfers (see below and Done), incoming deliveries:
 
 ### Joint defense against a visible attack
 
-- **Status:** idea (flight times possible now; the attack itself waits for a foreign fleet)
+- **Status:** in progress (flight times done 2026-12-29; the attack itself waits for a foreign fleet)
 - **Source:** maintainer, 2026-12-29
 - **Area:** `fleet`, later the military app; builds on "Coordinate attacks" (see "Military features")
 
@@ -604,10 +604,8 @@ Sketch:
 
 What is known (2026-12-29):
 
-- `/fleet/flights` has the exact departure and arrival; the same route with the same ship always takes
-  the same time. With the ships' speeds (`geschwindigkeit_sol`, `geschwindigkeit_gal`) the
-  formula can probably be derived from the stored flights (134 in production). That also gives
-  the flight time in the "Transportrechner" (see "Calculators").
+- Flight time: done, `fleet/flight_time.py` computes it from the ships' speeds. Derived from 285
+  member flights, at most 2 seconds off. Not known: flights through a stargate and to another galaxy.
 - `/fleet/planet-movements` has the warning time of the planet: 60 minutes without a scanner
   building. Known civil flights within one system take over two hours. Per the maintainer this
   is only the start: the fleet scanner building warns much earlier, and later ships are faster.
@@ -620,8 +618,10 @@ the planet of another member and how it is sent (station, hand over); the battle
 members see an alarm (iudb has no notifications yet, and the data only arrive while the
 attacked member has the game open).
 
-First step: derive the flight time formula, then a page "Wer kann bis wann dort sein?" for a planet and
-a time, which works without any attack data.
+Done 2026-12-29, first step: page "Wer kann bis wann dort sein?" (`/flotte/flugzeiten/`, from "Schiffe
+der Mitglieder") lists the members' ships with flight time, arrival when starting now and the latest
+departure for a wanted arrival. It works without any attack data, also for deliveries. The first
+warship in a member's fleet, "Lionheart (Korvette)", has no known speed yet: open its page in the shipyard.
 
 ### Raids and raid statistics
 
@@ -855,8 +855,8 @@ Open:
 
 - Effectiveness of ship classes: the shipyard JSON has `effektivitaet` and `kampfdaten`, but only
   for the civil ships so far.
-- Maybe: fuel (`verbrauch_chemische_elemente`) and flight time for a distance, once the formula is
-  known; the members' own ships from the fleet page next to the count needed.
+- Maybe: fuel (`verbrauch_chemische_elemente`) and flight time for a distance (the formula is known
+  since 2026-12-29, see "Joint defense against a visible attack"); the members' own ships from the fleet page next to the count needed.
 
 ### Sitter orders without logins
 
