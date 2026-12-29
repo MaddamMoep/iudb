@@ -41,6 +41,8 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ### Fixed
 
+- **Research and building lists** from the game are processed 8 to 20 times faster when little
+  has changed. This also avoids "database is locked" errors when several members send pages at once.
 - **Rankings:** a text copy of a ranking that is already stored no longer adds a second entry to
   the score history.
 - **Offers:** a claim made after the transport or ship transfer report was pasted never got the

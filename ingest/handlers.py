@@ -29,6 +29,7 @@ STATUS_LABELS = {
 
 _HANDLERS: dict[str, Callable] = {}
 _REFRESH_CHECKS: dict[str, Callable] = {}
+_UNCHANGED_CHECKS: dict[str, Callable] = {}
 
 
 def handles(kind: str):
@@ -57,3 +58,20 @@ def refreshes(kind: str):
 def needs_refresh(record) -> bool:
     check = _REFRESH_CHECKS.get(record.kind)
     return check is not None and check(record)
+
+
+def unchanged_check(kind: str):
+    """Register a check ``(records, paste, confirm) -> list[Outcome | None]`` for texts with many
+    records of a kind: an outcome for each record that already matches the database, None for the
+    others, which then go through the handler. It must give the same result as the handler. With
+    ``confirm`` it also stores that the matching ones were seen again."""
+
+    def decorator(func):
+        _UNCHANGED_CHECKS[kind] = func
+        return func
+
+    return decorator
+
+
+def get_unchanged_check(kind: str):
+    return _UNCHANGED_CHECKS.get(kind)

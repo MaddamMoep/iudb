@@ -18,6 +18,7 @@ from .models import (
     TechItem,
     TechItemRevision,
 )
+from .unchanged import apply_values, factor_values
 
 
 def _sync_owned(user, item, owned: bool | None, paste, count: int | None = None) -> None:
@@ -49,13 +50,7 @@ def _sync_cost_factor(user, item, factor: dict | None, paste) -> None:
     row = CostFactor.objects.filter(user=user, item=item).first()
     if row is not None and row.observed_at > paste.submitted_at:
         return
-    values = {
-        "government": (factor.get("government") or "")[:50],
-        "cost": float(factor.get("cost") or 1),
-        "time": float(factor.get("time") or 1),
-        "observed_at": paste.submitted_at,
-        "paste": paste,
-    }
+    values = {**factor_values(factor), "observed_at": paste.submitted_at, "paste": paste}
     if row is None:
         CostFactor.objects.create(user=user, item=item, **values)
     elif any(getattr(row, key) != value for key, value in values.items()):
@@ -206,33 +201,7 @@ def save_tech_item(record, paste):
     if item.is_placeholder and not created and item.slug not in TechItem.slug_candidates(name, kind):
         # placeholder named after the game id or an internal name ("universitaet")
         item.slug = TechItem.free_slug(name, kind)
-    if game_id:
-        item.game_id = game_id
-    item.name = name[:150]  # display name replaces e.g. the internal placeholder name "universitaet"
-    item.kind = data.get("kind") or item.kind
-    item.category = data.get("category") or item.category
-    item.description = data.get("description") or item.description
-    item.fp = data.get("fp") if data.get("fp") is not None else item.fp
-    # Observed costs (building list) never overwrite costs that are already known.
-    tentative = bool(data.get("costs_tentative"))
-    skip_costs = tentative and not created and item.costs.exists()
-    if not skip_costs:
-        item.duration = data.get("duration") or item.duration
-    item.effects = data.get("effects") or item.effects
-    attributes = dict(data.get("attributes") or {})
-    if attributes.get("limit_scope") == "Planet" and str(item.attributes.get("limit_scope", "")).startswith("Planet "):
-        # the page says "pro Planet"; only the game API knows "Planet mit Mond"
-        del attributes["limit_scope"]
-    item.attributes = {**item.attributes, **attributes}
-    if data.get("source") == "api":
-        item.attributes["api_import"] = True  # unofficial interface, shown on the detail page
-    else:
-        item.attributes.pop("api_import", None)
-    if data.get("costs") and not skip_costs:
-        if tentative:
-            item.attributes["costs_observed"] = True
-        else:
-            item.attributes.pop("costs_observed", None)
+    skip_costs = apply_values(item, data, has_costs=not created and item.costs.exists())
     item.is_placeholder = False
     item.source_paste = paste
     item.last_confirmed = timezone.now()

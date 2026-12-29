@@ -14,6 +14,10 @@ A parser recognizes a specific game page in pasted text and turns it into record
 4. For each `kind`, a **handler** in the responsible app stores the record
    (`scans/handlers.py`, `techtree/handlers.py`). Result: created, updated, unchanged or
    duplicate.
+   Texts with hundreds of records that rarely change (`tech_item`) have an **unchanged check**
+   as well (`@unchanged_check`, `techtree/unchanged.py`): it compares all records with the
+   database at once, and only the others reach the handler. It must agree with the handler;
+   `tests/test_unchanged_items.py` compares both.
 5. In addition, the sidebar block "PLANETENSTATUS" that almost every game page contains is
    read by `planet_status` and stored as the resources and production of the submitter's
    active planet (`economy/handlers.py`). A page without a parser of its own is recognized as

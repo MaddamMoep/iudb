@@ -1143,6 +1143,25 @@ rows (synthetic, about the size of production) copied and compared in 29 seconds
 Open: rehearsal with a production backup, then the switch. The monitoring side (backup step,
 exporter scrape, dashboard, runbook) is in the maintainer's monitoring repository.
 
+The rehearsal with a production backup on 2026-12-29 copied everything, but processing was three
+times slower than with SQLite: 13,500 single queries for one `api_research` text, 18 seconds.
+Fixed by the shortcut for unchanged tech items (`techtree/unchanged.py`, now 18 queries). In a
+load test (320 production texts in four processes) SQLite went from 302 s with 98 "database is
+locked" errors to 14 s without any; so check first whether the errors in production are gone,
+the switch may not be needed.
+
+Open for PostgreSQL: a ranking and a system view processed at the same time can deadlock on
+`universe_player` (once in the load test), because they save the players in different order.
+Handlers are idempotent, so `ingest/services.py` could try a record again.
+
+### Faster ranking import
+
+- **Status:** idea
+- **Source:** load test, 2026-12-29
+- **Area:** `universe/handlers.py`
+
+An `api_ranking` text still takes about 2,200 queries (1 s with SQLite, 3 s with PostgreSQL).
+
 ### Size of the stored results
 
 - **Status:** idea

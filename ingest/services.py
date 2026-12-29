@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from django.db import transaction
 from django.utils import timezone
 
-from .handlers import STATUS_LABELS, Outcome, get_handler, needs_refresh
+from .handlers import STATUS_LABELS, Outcome, get_handler, get_unchanged_check, needs_refresh
 from .models import Paste, normalize_text, text_hash
 from .parsers.base import detect, get_parser
 from .parsers.planet_status import status_record
@@ -95,17 +95,7 @@ def process(paste: Paste, parser_key: str | None = None) -> Paste:
 
     results = []
     errors = 0
-    for record in records:
-        handler = get_handler(record.kind)
-        if handler is None:
-            outcome = Outcome("skipped", f"Kein Handler für {record.kind}")
-        else:
-            try:
-                with transaction.atomic():
-                    outcome = handler(record, paste)
-            except Exception as exc:
-                log.exception("Handler %s fehlgeschlagen", record.kind)
-                outcome = Outcome("error", str(exc)[:200])
+    for record, outcome in zip(records, _store(records, paste), strict=True):
         if outcome.status == "error":
             errors += 1
         results.append(
@@ -132,6 +122,52 @@ def process(paste: Paste, parser_key: str | None = None) -> Paste:
         paste.message = " ".join(parsed.warnings)[:500]
     paste.save()
     return paste
+
+
+def _store(records: list, paste: Paste) -> list[Outcome]:
+    """Hand the records to their handlers; one outcome per record.
+
+    Records that already match the database are found all at once, for kinds with an unchanged
+    check. Processing the others may change what the matching ones refer to, so those are
+    checked again afterwards."""
+    outcomes = _unchanged(records, paste, confirm=False)
+    matching = [index for index, outcome in enumerate(outcomes) if outcome is not None]
+    for index, record in enumerate(records):
+        if outcomes[index] is None:
+            outcomes[index] = _handle(record, paste)
+    confirmed = _unchanged([records[index] for index in matching], paste, confirm=True)
+    for index, outcome in zip(matching, confirmed, strict=True):
+        outcomes[index] = outcome or _handle(records[index], paste)
+    return outcomes
+
+
+def _unchanged(records: list, paste: Paste, confirm: bool) -> list[Outcome | None]:
+    outcomes: list[Outcome | None] = [None] * len(records)
+    for kind in dict.fromkeys(record.kind for record in records):
+        check = get_unchanged_check(kind)
+        if check is None:
+            continue
+        indexes = [index for index, record in enumerate(records) if record.kind == kind]
+        try:
+            found = check([records[index] for index in indexes], paste, confirm)
+        except Exception:  # only a shortcut: the handler decides
+            log.exception("Vorabvergleich %s fehlgeschlagen", kind)
+            continue
+        for index, outcome in zip(indexes, found, strict=True):
+            outcomes[index] = outcome
+    return outcomes
+
+
+def _handle(record, paste: Paste) -> Outcome:
+    handler = get_handler(record.kind)
+    if handler is None:
+        return Outcome("skipped", f"Kein Handler für {record.kind}")
+    try:
+        with transaction.atomic():
+            return handler(record, paste)
+    except Exception as exc:
+        log.exception("Handler %s fehlgeschlagen", record.kind)
+        return Outcome("error", str(exc)[:200])
 
 
 def _count(result: list) -> dict[str, int]:
