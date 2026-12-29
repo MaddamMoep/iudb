@@ -42,19 +42,23 @@ Moved out of 0.4.0 on 2026-12-22, open until someone can test or the data exists
 
 ### 0.5.0: Complete the game data
 
-- Import JSON from the game API: finish the remaining responses
-- Economy and logistics: incoming deliveries (done)
-- Calculators (transporters for an amount done; ship class effectiveness waits for warships)
-- Alliance treasury in the transfer ranking (done)
-- Ship values in the transfer ranking (done)
-- Claim planets for a geo survey (done)
+Prepared 2026-12-29 as v0.5.0:
 
-### 0.6.0: Rating and range
+- Import JSON from the game API: the responses the game loads are read (done, new ones as they come)
+- Economy and logistics: incoming deliveries (done)
+- Calculators: transporters for an amount (done)
+- Alliance treasury and ship values in the transfer ranking (done)
+- Claim planets for a geo survey (done)
+- Taken from 0.6.0: visibility range, property filter "Muss" and "Ohne" (both done)
+- Added: systems to refresh, player activity, enemies and friends, acting for a member, flight times,
+  incoming fleets (done)
+
+### 0.6.0: Rating and defense
 
 - Review the geo scan rating: check the weights in the game, write the rules down
-- Visibility range, if the game's telescope is out by then (otherwise it moves to 1.x)
+- Joint defense against a visible attack: joining in, combat values
+- Calculators: ship class effectiveness, once the values of a warship are known
 - Wars and war statistics, first part: war overview from diplomacy and rankings
-- Property filter "Muss" and "Ohne" in the scan list
 
 ### 1.0.0: End of the alpha
 
@@ -274,7 +278,7 @@ Open:
   report). All were recognized except the ranking: `innerText` has its column headers in
   capitals by CSS ("RANG	SPIELER"); fixed (`highscore` version 3, fixture
   `highscore_players_innertext_2026-12-22.txt`). `innerText` also holds the entries of the planet
-  selector ("[2:99:3] Hiigara"), which gives the sidebar the coordinates of the active planet,
+  selector ("[3:42:3] Homeworld"), which gives the sidebar the coordinates of the active planet,
   and the userscript badge ("● iudb 5"), which no parser minds. The list of galaxies (Galaxie
   without a galaxy chosen) has no text parser; the userscript sends it as `api_galaxies`.
 - Fixed 2026-12-22, found on the way: text pages and the game API undid each other's values in
@@ -384,8 +388,8 @@ Open:
 
 ### More from the game API
 
-- **Status:** in progress (construction status and buildings per planet done 2026-12-23;
-  planet movements wait for a foreign fleet)
+- **Status:** done (construction status and buildings per planet 2026-12-23, ships in the queue
+  and foreign fleets 2026-12-29); a hostile fleet has not been seen yet
 - **Source:** network requests of the real game, 2026-12-22
 - **Area:** `ingest/parsers/api_player.py`, `techtree` or `economy`, `fleet`
 
@@ -408,12 +412,16 @@ waiting buildings, when slots free up), the planet page and the MCP tool `member
 `member_buildings`; the response names its planet only in the URL, so the endpoint stores it
 wrapped with the URL. `/fleet/planet-movements` is only counted: the sample had only own flights.
 
-Open:
+Done 2026-12-29:
 
-- Ships in the construction status: the list was empty; stored raw with a warning until a
-  sample shows its format.
-- Foreign fleets in `/fleet/planet-movements`: a warning names their fields when one comes;
-  then decide on a warning for the alliance.
+- Ships in the construction status: one entry per ship, finished ones drop out; grouped per order
+  on "Bauschleifen", the planet page and in `member_constructions`. The end of waiting ships is
+  computed from the build time of one ship.
+- Foreign fleets in `/fleet/planet-movements`: page "Anflüge" (`/flotte/anfluege/`), a note on the
+  start page for fleets from outside the own and allied alliances, MCP tool `incoming_fleets`.
+
+Open: every foreign fleet so far (86 entries) came from the own alliance. The codes of a hostile
+fleet are unknown; unknown ones are shown as they are, and new fields add a warning to the text.
 
 ### New fields from the game update of 2026-12-22
 
@@ -582,7 +590,7 @@ treasury, ship transfers (see below and Done), incoming deliveries:
 
 ### Joint defense against a visible attack
 
-- **Status:** in progress (flight times done 2026-12-29; the attack itself waits for a foreign fleet)
+- **Status:** in progress (flight times and the page "Anflüge" done 2026-12-29; the rest waits for a hostile fleet)
 - **Source:** maintainer, 2026-12-29
 - **Area:** `fleet`, later the military app; builds on "Coordinate attacks" (see "Military features")
 
@@ -613,7 +621,11 @@ What is known (2026-12-29):
 - The shipyard JSON has the fields for combat values (`kampfdaten`, `effektivitaet`), but only
   civil ships so far.
 
-Open: the fields of a foreign fleet (are ships and mission visible?); whether a fleet can defend
+- A foreign fleet names mission, origin and target planet, arrival and diplomacy ("own" for the
+  own alliance), but neither player nor ships. The owner follows from the origin planet.
+- Warning times seen: 60 minutes, 120 with one Flottenscanner, and 30 on some planets (reason unknown).
+
+Open: whether a hostile fleet shows more or less (ships, mission); whether a fleet can defend
 the planet of another member and how it is sent (station, hand over); the battle rules; how fast
 members see an alarm (iudb has no notifications yet, and the data only arrive while the
 attacked member has the game open).

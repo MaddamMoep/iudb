@@ -67,11 +67,12 @@ one named "MCP" can be revoked on its own) and sends it as `Authorization: Beare
 | `transfer_ranking` | the transfer page's rankings (sent, received, balance) for 7, 30, 90 days or all, with points, amounts, handed-over ships and treasury bookings; filter by player | `logistics.views.transfer_rankings` |
 | `alliance_treasury` | treasury balance and tax settings from the latest treasury page, deposits and payouts per member, recent bookings; filter by member | `economy.TreasurySnapshot`, `TreasuryTransaction` |
 | `member_buildings` | buildings of the active members: count on all planets or only "owned", and per planet where the userscript sent the planet's buildings; filter by building and member | `techtree.OwnedTech`, `techtree.PlanetBuilding` |
-| `member_constructions` | build queues of the members' planets: slots, free slots, buildings in construction and waiting, when the queue ends | `techtree.MemberPlanet`, `techtree.views.queue_state` |
+| `member_constructions` | build queues of the members' planets: slots, free slots, buildings in construction and waiting, when the queue ends, ship orders with the next and the last finish | `techtree.MemberPlanet`, `techtree.views.queue_state` |
+| `incoming_fleets` | fleets of other players on their way to the members' planets with arrival, origin, owner of the origin planet, mission and diplomacy (`suspicious`: not from the own or an allied alliance); warning time per planet | `fleet.incoming` |
 | `member_ships` | ships per member and planet from the fleet overview with totals (`can_scan` marks ships that can fly geo surveys), active flights (with `cargo`, `survey_result_at` and `recall`), open shipyard orders and shipyard slots; filter by member and ship | `fleet` |
 | `tech_plan` | the steps to a research, building or ship, with FP and costs using the member's government factor; what the member already owns is left out | `techtree.graph.plan_for` |
 
-`economy`, `member_ships`, `member_constructions`, `transfer_ranking` and `alliance_treasury` follow the pages: guests only see them if the setting "Gäste sehen
+`economy`, `member_ships`, `incoming_fleets`, `member_constructions`, `transfer_ranking` and `alliance_treasury` follow the pages: guests only see them if the setting "Gäste sehen
 Wirtschaftsdaten" is on (guests get no tokens today, so this is a safeguard).
 
 The activity is an estimate from the rankings, see [operations.md, "Player activity"](operations.md#player-activity).

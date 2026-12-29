@@ -5,11 +5,11 @@
   <h2>Bauschleifen der Mitglieder</h2>
   <nav><a href="{% url 'member_list' %}">Mitglieder</a><a href="{% url 'member_buildings' %}">Gebäude der Mitglieder</a>{% if user.can_see_economy %}<a href="{% url 'member_ships' %}">Schiffe der Mitglieder</a>{% endif %}</nav>
 </div>
-<p class="muted"><small>Was die Mitglieder auf ihren Planeten bauen, aus der Spiel-API: Das Userscript schickt die Bauschleifen aller Planeten mit, wenn ein Mitglied im Spiel seine Heimatwelt öffnet. „Frei“ zählt die Bauplätze ohne laufendes oder wartendes Gebäude.</small></p>
+<p class="muted"><small>Was die Mitglieder auf ihren Planeten bauen, aus der Spiel-API: Das Userscript schickt die Bauschleifen aller Planeten mit, wenn ein Mitglied im Spiel seine Heimatwelt öffnet. „Frei“ zählt die Bauplätze ohne laufendes oder wartendes Gebäude; Schiffe belegen Plätze in der Werft, keine Bauplätze. „ca.“: Das Spiel nennt nur das Ende der Schiffe im Bau, iudb rechnet die wartenden mit derselben Bauzeit dazu.</small></p>
 {% if rows %}
 <div class="overflow-auto">
 <table class="compact striped">
-  <thead><tr><th>Mitglied</th><th>Planet</th><th class="num">Plätze</th><th class="num">frei</th><th>Im Bau</th><th>Wartet</th><th>Schleife endet</th><th>Stand</th></tr></thead>
+  <thead><tr><th>Mitglied</th><th>Planet</th><th class="num">Plätze</th><th class="num">frei</th><th>Im Bau</th><th>Wartet</th><th>Schleife endet</th><th>Schiffe</th><th>Stand</th></tr></thead>
   <tbody>
   {% for row in rows %}
     <tr>
@@ -20,6 +20,7 @@
       <td>{% for c in row.running %}<div>{% if c.item %}<a href="{{ c.item.get_absolute_url }}">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}{% if c.level %} <small>Stufe {{ c.level }}</small>{% endif %} <small class="muted">bis {{ c.completes_at|date:"d.m. H:i" }}</small></div>{% empty %}<span class="muted">–</span>{% endfor %}</td>
       <td>{% for c in row.waiting %}<div>{{ c.name }}{% if c.level %} <small>Stufe {{ c.level }}</small>{% endif %} <small class="muted">ab {{ c.started_at|date:"d.m. H:i" }}</small></div>{% empty %}<span class="muted">–</span>{% endfor %}{% if row.finished %}<div><small class="muted">fertig: {% for c in row.finished %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</small></div>{% endif %}</td>
       <td>{% if row.queue_ends_at %}{{ row.queue_ends_at|date:"d.m. H:i" }}{% else %}<span class="muted">leer</span>{% endif %}</td>
+      <td>{% for s in row.ships %}{% include "techtree/_ship_order.html" %}{% empty %}<span class="muted">–</span>{% endfor %}</td>
       <td><small class="muted">{{ row.planet.queue_seen_at|date:"d.m. H:i" }}</small></td>
     </tr>
   {% endfor %}

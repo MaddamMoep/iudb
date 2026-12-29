@@ -231,6 +231,75 @@ class Yard(models.Model):
         return text[:1].upper() + text[1:]
 
 
+class PlanetWatch(models.Model):
+    """What the scanners of a member's planet report: warning time and fleets of other players.
+
+    Kept also without fleets, so that re-processing an older response does not bring back fleets
+    that a newer one no longer shows.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="planet_watches")
+    galaxy = models.PositiveSmallIntegerField("Galaxie")
+    system = models.PositiveSmallIntegerField("System")
+    position = models.PositiveSmallIntegerField("Position")
+    planet_name = models.CharField("Planet", max_length=100, blank=True)
+    warning_minutes = models.PositiveIntegerField("Vorwarnzeit (min)", null=True, blank=True)
+    scanners = models.PositiveIntegerField("Flottenscanner", null=True, blank=True)
+    observed_at = models.DateTimeField("Stand")
+    paste = models.ForeignKey("ingest.Paste", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        verbose_name = "Planetenüberwachung"
+        verbose_name_plural = "Planetenüberwachung"
+        ordering = ["user__username", "galaxy", "system", "position"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "galaxy", "system", "position"], name="planetwatch_unique")
+        ]
+
+    def __str__(self):
+        return f"{self.user}: {self.coords}"
+
+    @property
+    def coords(self):
+        return f"{self.galaxy}:{self.system}:{self.position}"
+
+
+# Diplomacy codes of the game API for a foreign fleet. Only "own" has been seen (2026-12-29); the
+# others are those of ``/alliances/diplomacy``.
+DIPLOMACY_LABELS = {"own": "eigene Allianz", "ally": "Bündnis", "nap": "Nichtangriffspakt", "war": "Krieg"}
+
+
+class ForeignFleet(models.Model):
+    """A fleet of another player at a member's planet, as the game shows it: without player and ships."""
+
+    watch = models.ForeignKey(PlanetWatch, on_delete=models.CASCADE, related_name="fleets")
+    origin = models.CharField("Herkunft", max_length=20, blank=True)
+    origin_name = models.CharField("Planet", max_length=100, blank=True)
+    mission = models.CharField("Auftrag", max_length=100, blank=True)
+    diplomacy = models.CharField("Diplomatie", max_length=30, blank=True)
+    incoming = models.BooleanField("Im Anflug", default=True)
+    unloading = models.BooleanField("Entlädt", default=False)
+    recalled = models.BooleanField("Zurückgerufen", default=False)
+    arrival_at = models.DateTimeField("Ankunft", db_index=True)
+
+    class Meta:
+        verbose_name = "Fremde Flotte"
+        verbose_name_plural = "Fremde Flotten"
+        ordering = ["arrival_at", "pk"]
+
+    def __str__(self):
+        return f"{self.mission} {self.origin} → {self.watch.coords}"
+
+    @property
+    def diplomacy_label(self):
+        return DIPLOMACY_LABELS.get(self.diplomacy, self.diplomacy or "unbekannt")
+
+    @property
+    def suspicious(self) -> bool:
+        """Not from the own or an allied alliance."""
+        return self.diplomacy not in ("own", "ally")
+
+
 def surveys_by_coords(coords) -> dict[tuple[int, int, int], list[Flight]]:
     """Active geo surveys to the given (galaxy, system, position) targets."""
     wanted = set(coords)

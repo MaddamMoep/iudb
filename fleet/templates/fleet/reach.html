@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head">
   <h2>Wer kann bis wann dort sein?</h2>
-  <nav><a href="{% url 'member_ships' %}">Schiffe der Mitglieder</a><a href="{% url 'member_planets' %}">Planeten der Mitglieder</a></nav>
+  <nav><a href="{% url 'member_ships' %}">Schiffe der Mitglieder</a><a href="{% url 'incoming_fleets' %}">Anflüge</a><a href="{% url 'member_planets' %}">Planeten der Mitglieder</a></nav>
 </div>
 <p class="muted"><small>Flugzeiten der Schiffe auf den Planeten der Mitglieder zu einem Ziel, für eine Lieferung oder um jemandem zu helfen. Berechnet für den direkten Flug mit 100 % Tempo; durch ein Sternentor kann es anders dauern. Eine gemischte Flotte fliegt so schnell wie ihr langsamstes Schiff.</small></p>
 <form method="get" class="filters">

@@ -19,6 +19,7 @@ MODULES = [
     "ingest.parsers.api_player",
     "ingest.parsers.api_alliance",
     "ingest.parsers.planet_status",
+    "ingest.parsers.economy_page",
     "ingest.parsers.transport_report",
     "ingest.parsers.ship_transfer_report",
     "ingest.parsers.alliance_treasury",

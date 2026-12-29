@@ -70,7 +70,8 @@
 <h4>Gebäude von {{ own.user }}</h4>
 {% if queue %}<p><small>Bauschleife ({{ own.slots|default:"?" }} Plätze, Stand {{ own.queue_seen_at|date:"d.m. H:i" }}):
   {% for c in queue.running %}{{ c.name }} bis {{ c.completes_at|date:"d.m. H:i" }}{% if not forloop.last %}, {% endif %}{% empty %}nichts im Bau{% endfor %}{% if queue.waiting %}; wartet: {% for c in queue.waiting %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.
-  {% if user.can_see_economy %}<a href="{% url 'member_constructions' %}">Alle Bauschleifen</a>{% endif %}</small></p>{% endif %}
+  {% if user.can_see_economy %}<a href="{% url 'member_constructions' %}">Alle Bauschleifen</a>{% endif %}</small></p>
+{% if queue.ships %}<div><small>Schiffe im Bau:</small>{% for s in queue.ships %}{% include "techtree/_ship_order.html" %}{% endfor %}</div>{% endif %}{% endif %}
 {% if own.buildings_seen_at %}
 <details>
   <summary>{{ own.buildings.all|length }} Gebäudearten <small class="muted">Stand {{ own.buildings_seen_at|date:"d.m. H:i" }}</small></summary>

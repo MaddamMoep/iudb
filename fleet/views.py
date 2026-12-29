@@ -4,7 +4,8 @@ from django.utils import timezone
 from accounts.permissions import economy_required
 
 from .forms import ReachForm
-from .models import FleetSnapshot, Flight, ShipOrder, Yard
+from .incoming import incoming
+from .models import FleetSnapshot, Flight, PlanetWatch, ShipOrder, Yard
 from .reach import reach
 
 
@@ -44,6 +45,16 @@ def member_ships(request):
         "yards": Yard.objects.filter(snapshot__user__is_active=True).select_related("snapshot__user", "building"),
     }
     return render(request, "fleet/member_ships.html", context)
+
+
+@economy_required
+def incoming_fleets(request):
+    """Foreign fleets on their way to the members' planets, and how early each planet sees them."""
+    context = {
+        "fleets": incoming(timezone.now()),
+        "watches": PlanetWatch.objects.filter(user__is_active=True).select_related("user"),
+    }
+    return render(request, "fleet/incoming_fleets.html", context)
 
 
 @economy_required

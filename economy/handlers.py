@@ -99,6 +99,8 @@ def _find_planet(data: dict, user, when) -> tuple[tuple | None, str, str]:
                 "seine Detailansicht oder die Flottenseite mit diesem Planeten ein."
             ),
         )
+    if len(data.get("planet_credits", [])) > 1:  # the economy page lists all of the member's planets
+        return None, "", "Aktiver Planet nicht erkannt; du hast mehrere Planeten."
     if len(planets) == 1 and known_before:
         ((coords, known),) = planets.items()
         return coords, known, "einziger bekannter Planet"
@@ -119,6 +121,11 @@ def save_planet_status(record, paste):
         coords, planet_name, how = _find_planet(data, paste.submitted_by, paste.submitted_at)
         if coords is None:
             return Outcome("skipped", how)
+    for row in data.get("planet_credits", []):
+        if row["name"].lower() == planet_name.lower() and "Credits" in data["resources"]:
+            details = {key: value for key, value in row.items() if key != "name"}
+            data = {**data, "resources": {**data["resources"]}}
+            data["resources"]["Credits"] = {**data["resources"]["Credits"], **details}
     population = data.get("population") or {}
     _, created = PlanetStatus.objects.update_or_create(
         paste=paste,

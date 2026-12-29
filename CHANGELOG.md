@@ -8,24 +8,40 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ## [Unreleased]
 
-### Updating
+## [0.5.0] - 2026-12-29
 
-- Run `manage.py reparse --parser api_system` and `manage.py reparse --parser galaxy_system` once
-  to correct homeworlds that are already known.
-- Run `manage.py reparse --parser alliance_treasury` once to link known treasury payouts to the
-  member who got the credits.
-- Run `manage.py reparse --parser api_ranking` once: it links known players to their id in the
-  game, so a renamed player keeps the score history.
-- Unchanged records are now stored as one line per text; a migration shortens the stored results.
+### Updating from 0.4.0
+
+- Migrations run on start as usual. One shortens the stored results of all texts, another takes
+  over the new default points for special properties where the old defaults were unchanged. Make a
+  backup first (`manage.py backup`).
+- Then run these once, in this order:
+  1. `manage.py reparse --outdated`: many parsers have a new version. This links players to their
+     id in the game, so renamed players keep their score history, and fills the alliances' score
+     history from stored rankings.
+  2. `manage.py reparse --parser api_system` and `manage.py reparse --parser alliance_treasury`:
+     correct known homeworlds and count treasury payouts for the member who got the credits.
+  3. `manage.py reparse`: reads texts that were not recognized so far.
 - `manage.py cleanup` now also repacks the pasted texts: it stores each one as its differences to a
   similar earlier text (about 10× smaller again). The first run takes about a minute per 8,000
   texts. The admin search no longer looks into the texts. Before going back to an older version,
   run `manage.py migrate ingest 0003`, which restores the full texts.
 - With SQLite, run `VACUUM` once after that first run to shrink the file (docs/operations.md,
   "Data growth").
+- `IUDB_BACKUP_KEEP` now counts days: every backup run writes a file of its own.
+- Members with the userscript should update it (version 1.5.0) from the paste page.
 
 ### Added
 
+- **Incoming fleets:** the new page "Anflüge" (from "Schiffe der Mitglieder") lists fleets of other
+  players on their way to the members' planets, with arrival, origin, the owner of that planet,
+  mission and diplomacy, and the warning time of each planet. Fleets from outside the own and
+  allied alliances show on the start page, with a link to who can help in time. The data come
+  with the userscript; the game names no ships. New MCP tool `incoming_fleets`. No hostile fleet has
+  been seen yet, so that part is untested with real data.
+- **Ships in the build queue:** "Bauschleifen der Mitglieder", the planet page and the MCP tool
+  `member_constructions` show the ship orders of each planet: how many are left, when the next one
+  is done and when all are (waiting ships estimated with the same build time).
 - **Scan list:** two tick lists "Muss" and "Ohne" filter by special properties: only planets that
   have all ticked ones, or none of them (e.g. Gold, but no Instabiler Kern). The lists come from the
   stored scans and include the nebulae. They work with saved filters, the CSV export and the MCP
@@ -68,6 +84,24 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   member did not claim it, also after the offer was marked as given away.
 - **System views:** a system opened in the game with the userscript counts as up to date again even
   if nothing changed, once its stored view is older than 6 hours. Userscript 1.5.0.
+- **Build queues and buildings per planet:** the new page "Bauschleifen der Mitglieder" shows build
+  slots, buildings in construction and when slots free up; "Gebäude der Mitglieder" and the planet
+  page show the buildings per planet. MCP tools `member_constructions` and `member_buildings`.
+- **Claiming surveys:** members mark a planet they are going to survey, so two do not fly to the same
+  one. Surveys on their way show as well, with the time of the result.
+- **Transport calculator:** how many transporters an amount needs, from the cargo capacities of the
+  known ships and the space each resource takes.
+- **Rating:** special properties and gravity count by the effects the game describes, with new
+  default thresholds for "sehr gut" and "mittel" (325 / 225); see docs/rating.md.
+- **Transfer rankings:** bookings of the alliance treasury count, and admins set on "Schiffe im
+  Ranking" how each ship type counts.
+- **Rankings:** the change since the previous ranking, and a score history for alliances.
+- **Economy:** credits per planet with tax and welfare; the credit balance counts once per member.
+- **Planet page:** start and current densities from the game API of an own planet.
+- **Tech tree:** required buildings that another building can stand in for ("oder").
+- **MCP tools** `solar_system`, `transfer_ranking` and `alliance_treasury`.
+- **Monitoring:** the footer and `iudb_info` name the commit, and `/metrics` reports when the
+  userscript last delivered a page.
 - **Switching databases:** `manage.py copy_database` moves an installation from SQLite to
   PostgreSQL (or any other way round) and compares every field afterwards. New are also
   `docker/backup_postgres.sh` for daily dumps and the optional `compose.postgres-exporter.yaml`
@@ -75,6 +109,12 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ### Fixed
 
+- **Geo scans:** a report copied without its heading is read from its line "Koordinaten: …"
+  (parser version 7).
+- **Economy page:** a copy without the sidebar is recognised. Its resources are only stored if the
+  copy names the active planet or the member has a single one.
+- **Orders:** a transport between a member's own planets no longer counts as a delivery on their
+  own order.
 - **Rankings** are processed 4 to 10 times faster.
 - **Research and building lists** from the game are processed 8 to 20 times faster when little
   has changed. This also avoids "database is locked" errors when several members send pages at once.
@@ -315,7 +355,8 @@ every pasted text raw and can parse it again after an update (`manage.py reparse
   lines, layout for phones.
 - **Documentation:** hosting guide for first-time operators, installation, operations, parsers.
 
-[Unreleased]: https://github.com/n4cer/iudb/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/n4cer/iudb/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/n4cer/iudb/releases/tag/v0.5.0
 [0.4.0]: https://github.com/n4cer/iudb/releases/tag/v0.4.0
 [0.3.0]: https://github.com/n4cer/iudb/releases/tag/v0.3.0
 [0.2.0]: https://github.com/n4cer/iudb/releases/tag/v0.2.0

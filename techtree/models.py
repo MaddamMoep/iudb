@@ -250,7 +250,8 @@ class MemberPlanet(models.Model):
     position = models.PositiveSmallIntegerField("Position", null=True, blank=True)
     slots = models.PositiveSmallIntegerField("Bauplätze", null=True, blank=True)
     queue_seen_at = models.DateTimeField("Bauschleife vom", null=True, blank=True)
-    queue_ships = models.JSONField("Schiffe in der Bauschleife (roh)", default=list, blank=True)
+    # one entry per order, see ``techtree.ship_queue``
+    queue_ships = models.JSONField("Schiffe in der Bauschleife", default=list, blank=True)
     buildings_seen_at = models.DateTimeField("Gebäude vom", null=True, blank=True)
 
     class Meta:

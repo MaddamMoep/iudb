@@ -12,7 +12,7 @@ from core.models import SiteSettings
 from economy.models import PlanetStatus, TreasuryTransaction
 from fleet.models import FleetSnapshot
 from ingest.models import Paste
-from ingest.parsers.base import detect
+from ingest.parsers.base import detect, get_parser
 from ingest.parsers.planet_status import parse_status
 from ingest.parsers.ship_transfer_report import ShipTransferReportParser
 from ingest.parsers.transport_report import TransportReportParser
@@ -1064,3 +1064,40 @@ def test_treasury_bookings_count_as_credits_in_the_rankings(member_client):
     assert "davon Allianzkasse: 574 Punkte" in content
     everything = member_client.get(reverse("transfer_list"), {"period": "all"}).context
     assert "SpielerC" in {row[0] for row in everything["senders"]}
+
+
+ECONOMY_PAGE = "economy_page_2026-12-29.txt"
+
+
+def test_economy_page_without_the_sidebar(member):
+    """Several planets, none named as the active one: recognised, but the stock cannot be assigned."""
+    member.home_planet = "3:42:3"
+    member.save()
+    text = fixture_text(ECONOMY_PAGE)
+    assert detect(text).key == "economy_page"
+    (record,) = get_parser("economy_page").parse(text).records
+    assert record.data["resources"]["Eisen"] == {"amount": 12862, "per_hour": 514}
+    assert record.data["resources"]["Eis"] == {"amount": 6760, "per_hour": 59.1}
+    assert len(record.data["resources"]) == 9  # eight and the credits
+    assert record.data["resources"]["Credits"]["amount"] == 28852
+    assert record.data["resources"]["Credits"]["player_per_hour"] == 41.07
+    home, colony, outpost = record.data["planet_credits"]
+    assert (home["tax_percent"], home["gross_per_hour"], home["welfare_per_hour"]) == (20, 54.52, 6.56)
+    assert colony["per_hour"] == -6.89
+    assert (outpost["gross_per_hour"], outpost["per_hour"]) == (None, 0)
+    result = submit(text, member).paste.result[-1]
+    assert result["status"] == "skipped" and "mehrere Planeten" in result["message"]
+    assert not PlanetStatus.objects.exists()
+
+
+def test_economy_page_with_its_heading(member):
+    submit(fixture_text(OVERVIEW), member)  # 3:42:3 "Homeworld"
+    submit("Wirtschaftsübersicht von Homeworld\n" + fixture_text(ECONOMY_PAGE), member)
+    status = PlanetStatus.objects.get(paste__parser_key="economy_page")
+    assert status.coords == "3:42:3" and status.resources["eisen"]["amount"] == 12862
+    credits = status.resources["credits"]
+    assert (credits["amount"], credits["per_hour"], credits["tax_percent"]) == (28852, 47.96, 20)
+
+
+def test_economy_page_with_the_sidebar_is_left_to_the_planet_status():
+    assert detect(fixture_text(COMPACT) + "\n" + fixture_text(ECONOMY_PAGE)).key == "planet_status"

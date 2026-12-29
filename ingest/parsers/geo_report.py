@@ -2,7 +2,8 @@
 
 In the game: Nachrichten → Flottenberichte → "Geologischer Sondierungsbericht: 3-42-3".
 Supports the format introduced on 2026-12-07 (with densities, gravity, moon and special
-properties). The older format is deliberately no longer supported.
+properties). The older format is deliberately no longer supported. A copy that starts below the
+heading is recognised by its line "Koordinaten: 3-42-3".
 
 The developer plans shareable survey reports. If they come with their own format (link or
 structured text), that format gets its own parser that yields the same ``geo_scan`` records.
@@ -33,6 +34,13 @@ HEADER_RE = re.compile(
     r"\[?(\d{1,2})\s*[:\-]\s*(\d{1,4})\s*[:\-]\s*(\d{1,2})\]?",
     re.IGNORECASE,
 )
+
+# A report copied without its heading still has its coordinates ("Koordinaten: 2-9-8") and densities.
+COORDS_LINE_RE = re.compile(
+    r"^[ \t]*Koordinaten[ \t]*:[ \t]*\[?(\d{1,2})[ \t]*[:\-][ \t]*(\d{1,4})[ \t]*[:\-][ \t]*(\d{1,2})\]?[ \t]*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+BODY_LABELS = ("Himmelskörper", "Eisendichte", "Chemiedichte", "Planeteneigenschaften")
 
 # End of a report, in case page navigation was copied after it.
 STOP_RE = re.compile(r"^(?:←\s*)?Zur(?:ück zur)? Übersicht|^Antworten$|^Löschen$|^Weiterleiten$", re.IGNORECASE)
@@ -110,8 +118,9 @@ def _parse_specials(lines: list[str], start: int) -> tuple[str, set[int]]:
 
 
 def _split_blocks(text: str):
-    """Split the text at every report heading. Returns (coordinates, block text)."""
-    matches = list(HEADER_RE.finditer(text))
+    """Split the text at every report heading, or at the coordinates of reports copied without
+    one. Returns (coordinates, block text)."""
+    matches = list(HEADER_RE.finditer(text)) or list(COORDS_LINE_RE.finditer(text))
     for index, match in enumerate(matches):
         end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
         coords = tuple(int(part) for part in match.groups())
@@ -201,11 +210,12 @@ def _parse_block(coords, block: str) -> ParsedRecord | None:
 class GeoReportParser(Parser):
     key = "geo_report"
     label = "Geologischer Sondierungsbericht"
-    version = 6
+    version = 7  # 7: reports copied without their heading
 
     def recognize(self, text: str) -> float:
         if not HEADER_RE.search(text):
-            return 0.0
+            complete = all(label in text for label in BODY_LABELS)
+            return 0.8 if complete and COORDS_LINE_RE.search(text) else 0.0
         hits = sum(1 for _, pattern, _ in FIELDS if re.search(pattern, text, re.IGNORECASE))
         return 0.9 if hits else 0.5
 

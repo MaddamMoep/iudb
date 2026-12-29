@@ -25,6 +25,7 @@ from .models import (
     TechItem,
     TechItemRevision,
 )
+from .ship_queue import ship_queue
 
 KIND_ORDER = {value: index for index, value in enumerate(TechItem.Kind.values)}
 
@@ -351,8 +352,8 @@ def member_buildings(request):
 
 
 def queue_state(planet: MemberPlanet, now) -> dict:
-    """The build queue of a planet at ``now``: running, waiting and finished entries, free slots
-    and when the next slot frees up."""
+    """The build queue of a planet at ``now``: running, waiting and finished entries, free slots,
+    when the queue ends, and the open ship orders (they take no building slots)."""
     entries = list(planet.constructions.all())
     running = [c for c in entries if (c.started_at is None or c.started_at <= now) and (c.completes_at or now) > now]
     waiting = [c for c in entries if c.started_at is not None and c.started_at > now]
@@ -366,6 +367,7 @@ def queue_state(planet: MemberPlanet, now) -> dict:
         "finished": finished,
         "free": free,
         "queue_ends_at": max(ends) if ends else None,
+        "ships": ship_queue(planet.queue_ships, now),
     }
 
 

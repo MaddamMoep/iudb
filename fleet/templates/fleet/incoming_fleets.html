@@ -1,0 +1,51 @@
+{% extends "core/base.html" %}
+{% block title %}Anflüge · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Anflüge fremder Flotten</h2>
+  <nav><a href="{% url 'member_ships' %}">Schiffe der Mitglieder</a><a href="{% url 'who_can_reach' %}">Flugzeiten</a></nav>
+</div>
+<p class="muted"><small>Flotten anderer Spieler auf dem Weg zu Planeten der Mitglieder. iudb erfährt davon nur, wenn das angeflogene Mitglied mit dem Userscript im Spiel die Flottenseite öffnet, und erst ab der Vorwarnzeit des Planeten. Das Spiel nennt weder Spieler noch Schiffe; den Besitzer liest iudb am Startplaneten ab. Hervorgehoben sind Flotten, die nicht aus der eigenen oder einer verbündeten Allianz kommen.</small></p>
+{% if fleets %}
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Ankunft</th><th>Ziel</th><th>Von</th><th>Besitzer</th><th>Auftrag</th><th>Diplomatie</th><th>Stand</th><th></th></tr></thead>
+  <tbody>
+  {% for f in fleets %}
+    <tr>
+      <td>{% if f.unloading %}entlädt bis {% endif %}{% if f.suspicious %}<strong>⚠ {{ f.arrival_at|date:"d.m. H:i" }}</strong>{% else %}{{ f.arrival_at|date:"d.m. H:i" }}{% endif %}</td>
+      <td>{{ f.watch.user.username }} <a href="{% url 'system_detail' f.watch.galaxy f.watch.system %}">{{ f.watch.coords }}</a>{% if f.watch.planet_name %} <small class="muted">{{ f.watch.planet_name }}</small>{% endif %}</td>
+      <td>{{ f.origin|default:"unbekannt" }}{% if f.origin_name %} <small class="muted">{{ f.origin_name }}</small>{% endif %}</td>
+      <td>{% if f.owner %}<a href="{{ f.owner.get_absolute_url }}">{{ f.owner.name }}</a>{% if f.owner.mark %} <small>({{ f.owner.get_mark_display }})</small>{% endif %}{% else %}<span class="muted">unbekannt</span>{% endif %}</td>
+      <td>{{ f.mission|default:"unbekannt" }}</td>
+      <td>{{ f.diplomacy_label }}</td>
+      <td><small class="muted">{{ f.watch.observed_at|date:"d.m. H:i" }}</small></td>
+      <td>{% if f.suspicious %}<a href="{% url 'who_can_reach' %}?target={{ f.watch.coords }}&amp;arrive_by={{ f.arrival_at|date:"Y-m-d\TH:i" }}">Wer kann helfen?</a>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>Zurzeit sind keine fremden Flotten im Anflug bekannt.</p>
+{% endif %}
+{% if watches %}
+<details>
+  <summary>Vorwarnzeit je Planet</summary>
+  <table class="compact striped">
+    <thead><tr><th>Mitglied</th><th>Planet</th><th class="num">Flottenscanner</th><th class="num">Vorwarnzeit</th><th>Stand</th></tr></thead>
+    <tbody>
+    {% for w in watches %}
+      <tr>
+        <td>{{ w.user.username }}</td>
+        <td>{{ w.coords }}{% if w.planet_name %} <small class="muted">{{ w.planet_name }}</small>{% endif %}</td>
+        <td class="num">{{ w.scanners|default_if_none:"–" }}</td>
+        <td class="num">{% if w.warning_minutes is None %}–{% else %}{{ w.warning_minutes }} min{% endif %}</td>
+        <td><small class="muted">{{ w.observed_at|date:"d.m. H:i" }}</small></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</details>
+{% endif %}
+{% endblock %}

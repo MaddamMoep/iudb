@@ -1,0 +1,63 @@
+💰 Gesamtwirtschaft
+
+Globaler Creditkontostand
+28.852,51 Cr
+Nettoertrag aller Planeten pro Stunde
++41,07 Cr/h
+PLANET	STEUERSATZ	EINNAHMEN/H	SOZIALKOSTEN/H	NETTO/H
+Homeworld	20 %	+54,52	−6,56	+47,96
+Colony	12 %	+1,26	−8,15	−6,89
+Outpost	5 %	–	–	0
+Stündliche Prognose der Planetenwirtschaft. Einzelbuchungen und Allianzabgaben sind nicht enthalten.
+
+🏗️ Gebäudeübersicht
+
+Gesamtgebäude
+216
+Aktiv
+216
+Deaktiviert
+0
+Im Bau
+2
+⛓️ Eisen
+12.862
++514/h
+🔩 Stahl
+3.581
++441/h
+🔷 VV4A
+201
+0/h
+🧪 Chemie
+19.119
++243/h
+🧊 Eis
+6.760
++59,1/h
+💧 Wasser
+621
++12,4/h
+⚡ Energie
+17.463
++848/h
+👥 Bevölkerung
+5.980
+0/h
+🪐 Planetenwerte
+
+Planetentyp
+Steinklumpen
+Lebensbedingungen
+100 %
+Gravitation
+1 g
+Mond
+Ja
+Eisendichte
+100 %
+Chemiedichte
+100 %
+Aktuelle Eisdichte
+98,39 %
+Eisdichteabbau: 1,61 Prozentpunkte

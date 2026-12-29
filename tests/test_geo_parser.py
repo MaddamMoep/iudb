@@ -136,3 +136,25 @@ def test_page_frame_glued_to_last_line_is_cut_off():
     assert by_position[3]["gravity"] == 1.99
     for data in by_position.values():
         assert data["extra"] == {}
+
+
+def test_report_copied_without_its_heading():
+    text = fixture_text("geo_report_no_heading_2026-12-24.txt")
+    assert detect(text).key == "geo_report"
+    (record,) = parse("geo_report_no_heading_2026-12-24.txt").records
+    data = record.data
+    assert (data["galaxy"], data["system"], data["position"]) == (2, 19, 8)
+    assert (data["life_conditions"], data["iron_density"], data["chem_density"], data["ice_density"]) == (
+        92,
+        104,
+        168,
+        47,
+    )
+    assert (data["gravity"], data["has_moon"]) == (2.46, False)
+    assert data["specials"] == "Asteroidengürtel, Planetarer Ring" and data["extra"] == {}
+    assert detect("Koordinaten: 2-19-8\nLebensbedingungen: i 92 %") is None
+
+
+def test_heading_wins_over_the_coordinates_line():
+    text = "Geologischer Sondierungsbericht: 2-19-8\n" + fixture_text("geo_report_no_heading_2026-12-24.txt")
+    assert len(GeoReportParser().parse(text).records) == 1

@@ -96,18 +96,25 @@ def test_planet_buildings_need_the_url():
     assert rows["energielager"]["level"] == 3
 
 
-def test_planet_movements_are_only_counted():
+def test_own_planet_movements_are_only_counted():
     text = wrapped(MOVEMENTS, "/fleet/planet-movements?planetId=27")
     assert detect(text).key == "api_planet_movements"
     result = ApiPlanetMovementsParser().parse(text)
-    assert result.records[0].data == {"coords": [3, 42, 3], "own": 6, "foreign": 0, "warning_minutes": 60}
+    assert result.records[0].data == {
+        "coords": [3, 42, 3],
+        "own": 6,
+        "foreign": [],
+        "warning_minutes": 60,
+        "scanners": 0,
+    }
     assert len(result.warnings) == 1  # only the note on the unofficial API
 
     data = json.loads(fixture_text(MOVEMENTS))
-    data["movements"].append({"own": False, "mission": "attack", "departure": "3-50-1"})
+    data["movements"].append({"own": False, "mission": "attack", "departure": "3-50-1", "shipCount": 7})
     result = ApiPlanetMovementsParser().parse(json.dumps(data))
-    assert result.records[0].data["foreign"] == 1
-    assert "1 fremde Flottenbewegungen zu 3-42-3" in result.warnings[-1] and "mission" in result.warnings[-1]
+    (foreign,) = result.records[0].data["foreign"]
+    assert (foreign["mission"], foreign["origin"], foreign["arrival_at"]) == ("attack", [3, 50, 1], None)
+    assert "neuen Feldern" in result.warnings[-1] and "shipCount" in result.warnings[-1]
 
 
 # --- userscript and handlers -------------------------------------------------------------------

@@ -318,6 +318,17 @@ def _first_seen(planet, buildings, when) -> list:
     return [previous.get(b["order_id"], when) if b["order_id"] else None for b in buildings]
 
 
+def _ship_orders(orders: list[dict]) -> list[dict]:
+    """The ship orders with the names of ship and yard as in the tech tree."""
+    named = []
+    for order in orders:
+        yard = _building(order["yard"], order["yard"].replace("_", " ")) if order["yard"] else None
+        yard_name = yard.name if yard else order["yard"].replace("_", " ").capitalize()
+        name = TechItem.find_ship(order["name"], order["game_id"])[0]
+        named.append({**order, "name": name, "yard_name": yard_name})
+    return named
+
+
 @handles("construction_status")
 def save_construction_status(record, paste):
     """Name, coordinates, slots and build queue of each own planet of the member. A planet's
@@ -326,7 +337,7 @@ def save_construction_status(record, paste):
     if user is None:
         return Outcome("skipped", "Ohne Mitglied nicht zuzuordnen.")
     when = paste.submitted_at
-    updated = building = 0
+    updated = building = ships = 0
     for entry in record.data["planets"]:
         planet, _ = MemberPlanet.objects.get_or_create(user=user, game_id=entry["game_id"])
         if planet.queue_seen_at and planet.queue_seen_at > when:
@@ -337,7 +348,7 @@ def save_construction_status(record, paste):
         if entry["slots"] is not None:
             planet.slots = entry["slots"]
         first_seen = _first_seen(planet, entry["buildings"], when)
-        planet.queue_seen_at, planet.queue_ships = when, entry["ships"]
+        planet.queue_seen_at, planet.queue_ships = when, _ship_orders(entry["ships"])
         planet.save()
         planet.constructions.all().delete()
         Construction.objects.bulk_create(
@@ -358,9 +369,11 @@ def save_construction_status(record, paste):
         )
         updated += 1
         building += len(entry["buildings"])
+        ships += sum(len(order["running"]) + order["waiting"] for order in entry["ships"])
     if not updated:
         return Outcome("unchanged", "Neuere Bauschleifen vorhanden.", reverse("member_constructions"))
-    return Outcome("updated", f"{updated} Planeten, {building} Gebäude im Bau", reverse("member_constructions"))
+    message = f"{updated} Planeten, {building} Gebäude und {ships} Schiffe im Bau"
+    return Outcome("updated", message, reverse("member_constructions"))
 
 
 @handles("planet_buildings")

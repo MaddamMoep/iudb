@@ -32,7 +32,8 @@ from economy.models import (
     member_totals,
     player_amounts,
 )
-from fleet.models import FleetSnapshot, Flight, ShipOrder, Yard, surveys_by_coords
+from fleet.incoming import incoming
+from fleet.models import FleetSnapshot, Flight, PlanetWatch, ShipOrder, Yard, surveys_by_coords
 from ingest.parsers.util import format_coords, parse_coords
 from ingest.services import submit
 from logistics.booking import BookingError, book_claim, book_delivery
@@ -945,6 +946,43 @@ def economy(ctx: Context, args: dict) -> dict:
 
 
 @tool(
+    "incoming_fleets",
+    "Anflüge",
+    "Fremde Flotten im Anflug auf Planeten der Mitglieder: Ziel, Ankunft, Herkunft mit Besitzer, Auftrag und "
+    "Diplomatie, dazu die Vorwarnzeit je Planet. suspicious: nicht von der eigenen oder einer verbündeten Allianz. "
+    "Schiffe nennt das Spiel nicht.",
+    {},
+)
+def incoming_fleets(ctx: Context, args: dict) -> dict:
+    _economy_allowed(ctx)
+    return {
+        "url": ctx.base_url(reverse("incoming_fleets")),
+        "fleets": [
+            {
+                "member": f.watch.user.username,
+                "target": f.watch.coords,
+                "planet_name": f.watch.planet_name or None,
+                "arrival_at": _date(f.arrival_at),
+                "from": f.origin or None,
+                "from_planet": f.origin_name or None,
+                "owner": f.owner.name if f.owner else None,
+                "mission": f.mission,
+                "unloading": f.unloading,
+                "diplomacy": f.diplomacy_label,
+                "suspicious": f.suspicious,
+                "seen_at": _date(f.watch.observed_at),
+            }
+            for f in incoming(timezone.now())
+        ],
+        "warning_times": [
+            {"member": w.user.username, "planet": w.coords, "minutes": w.warning_minutes, "scanners": w.scanners}
+            for w in PlanetWatch.objects.filter(user__is_active=True).select_related("user")
+        ],
+        "note": "Die Daten kommen nur, wenn das angeflogene Mitglied im Spiel seine Flottenseite öffnet.",
+    }
+
+
+@tool(
     "member_ships",
     "Schiffe der Mitglieder",
     "Schiffe der Mitglieder je Planet (aus der Flottenübersicht), laufende Flüge, offene Bauaufträge in der Werft "
@@ -1206,7 +1244,7 @@ def member_buildings(ctx: Context, args: dict) -> dict:
     "member_constructions",
     "Bauschleifen der Mitglieder",
     "Was die Mitglieder auf ihren Planeten bauen (Spiel-API, mit dem Userscript): je Planet Bauplätze, freie "
-    "Plätze, Gebäude im Bau mit Fertigstellung, wartende Gebäude und wann die Schleife endet.",
+    "Plätze, Gebäude im Bau mit Fertigstellung, wartende Gebäude, wann die Schleife endet, und Schiffe im Bau.",
     {"member": {"type": "string", "description": "nur dieses Mitglied (iudb-Name)"}},
 )
 def member_constructions(ctx: Context, args: dict) -> dict:
@@ -1239,6 +1277,20 @@ def member_constructions(ctx: Context, args: dict) -> dict:
                 "building": [entry(c) for c in state["running"]],
                 "waiting": [entry(c) for c in state["waiting"]],
                 "queue_ends_at": _date(state["queue_ends_at"]),
+                "ships": [
+                    {
+                        "ship": s.name,
+                        "shipyard": s.yard,
+                        "ordered": s.ordered,
+                        "done": s.done,
+                        "in_progress": s.running,
+                        "waiting": s.waiting,
+                        "next_finish_at": _date(s.next_at),
+                        "last_finish_at": _date(s.ends_at),
+                        "last_finish_estimated": s.estimated,
+                    }
+                    for s in state["ships"]
+                ],
                 "seen_at": _date(planet.queue_seen_at),
             }
         )

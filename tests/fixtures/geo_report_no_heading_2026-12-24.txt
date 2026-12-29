@@ -1,0 +1,24 @@
+Die Daten sind da. Die Steine verweigerten einen Kommentar.
+
+Koordinaten: 2-19-8
+
+Himmelskörper: Gesteinsplanet
+
+Lebensbedingungen: i 92 %
+
+Rohstoffdichten
+
+Eisendichte: i 104 %
+
+Chemiedichte: i 168 %
+
+Eisdichte: i 47 %
+
+Planeteneigenschaften
+
+Gravitation: i 2,46 g
+
+Mond vorhanden: i Nein
+
+Asteroidengürteli
+Planetarer Ringi

@@ -16,7 +16,7 @@ the userscript or copied from the browser's developer tools (as of 2026-12-21):
 - ``/planet-buildings?planetId=…``: every building of one planet -> ``planet_buildings``; the
   planet is only in the URL, so the userscript endpoint wraps the response with it (``unwrap``)
 - ``/fleet/planet-movements?planetId=…``: fleets moving to or from one planet ->
-  ``planet_movements`` (counted only; foreign fleets are not known yet)
+  ``planet_movements``: fleets of other players and the warning time
 
 The records have the same shape as those of the text parsers (``planet_status``,
 ``fleet_overview``, ``transport_report``, ``ship_transfer_report``), so the same handlers store
@@ -583,15 +583,54 @@ def _resources(values) -> dict[str, int]:
     return {RESOURCE_NAMES[k]: _int(v) for k, v in values.items() if k in RESOURCE_NAMES and _int(v)}
 
 
+def _ship_orders(units: list[dict]) -> list[dict]:
+    """The ship orders of one planet from its queue, which has one entry per ship.
+
+    Finished ships are no longer listed, so the order's quantity minus the listed ships is done.
+    ``running`` are the ends of the ships in production; a waiting ship has no times yet.
+    ``unit_seconds`` is the build time of one ship, None while nothing of the order runs."""
+    orders: dict[tuple, dict] = {}
+    for unit in units:
+        game_id = unit.get("shipId")
+        if not isinstance(game_id, str) or not game_id:
+            continue
+        key = (str(unit.get("orderId")), game_id)
+        order = orders.setdefault(
+            key,
+            {
+                "order_id": _int(unit.get("orderId")),
+                "game_id": game_id,
+                "name": str(unit.get("name") or _provisional_name(game_id))[:150],
+                "yard": str(unit.get("yardType") or "")[:100],
+                "ordered": _int(unit.get("orderQuantity")),
+                "running": [],
+                "waiting": 0,
+                "unit_seconds": None,
+            },
+        )
+        started, completes = _moment(unit.get("startedAt")), _moment(unit.get("completesAt"))
+        if completes is None:
+            order["waiting"] += 1
+            continue
+        order["running"].append(completes.isoformat())
+        if started is not None:
+            order["unit_seconds"] = int((completes - started).total_seconds())
+    for order in orders.values():
+        listed = len(order["running"]) + order["waiting"]
+        order["ordered"] = max(order["ordered"] or 0, listed)
+        order["done"] = order["ordered"] - listed
+    return list(orders.values())
+
+
 @register
 class ApiConstructionStatusParser(Parser):
     """The build queues of all own planets (``/planet/construction-status``, loaded with the
-    home world overview): per planet its id, name, coordinates, build slots and the buildings in
-    construction with start, end and the refund on cancelling."""
+    home world overview): per planet its id, name, coordinates, build slots, the buildings in
+    construction with start, end and the refund on cancelling, and the ship orders."""
 
     key = "api_construction_status"
     label = "Bauschleifen (JSON aus der Spiel-API, inoffiziell)"
-    version = 2  # 2: id of each order (2026-12-27)
+    version = 3  # 2: id of each order (2026-12-27); 3: ship orders (2026-12-29)
 
     def recognize(self, text: str) -> float:
         data = load(text)
@@ -623,12 +662,6 @@ class ApiConstructionStatusParser(Parser):
                         "refund": _resources(entry.get("refund")),
                     }
                 )
-            ships = _dicts(planet.get("ships"))
-            if ships:
-                result.warnings.append(
-                    f"{len(ships)} Schiffe in der Bauschleife von {planet.get('name') or game_id}: "
-                    "das Format ist noch unbekannt, sie werden nur roh gespeichert."
-                )
             planets.append(
                 {
                     "game_id": game_id,
@@ -636,12 +669,13 @@ class ApiConstructionStatusParser(Parser):
                     "coords": _coords(planet.get("coordinates")),
                     "slots": _int(planet.get("maxConstructionSlots")),
                     "buildings": buildings,
-                    "ships": ships,
+                    "ships": _ship_orders(_dicts(planet.get("ships"))),
                 }
             )
         if planets:
             count = sum(len(p["buildings"]) for p in planets)
-            label = f"Bauschleifen ({len(planets)} Planeten, {count} Gebäude im Bau)"
+            ships = sum(len(s["running"]) + s["waiting"] for p in planets for s in p["ships"])
+            label = f"Bauschleifen ({len(planets)} Planeten, {count} Gebäude und {ships} Schiffe im Bau)"
             result.records.append(ParsedRecord(kind="construction_status", label=label, data={"planets": planets}))
         return result
 
@@ -708,16 +742,41 @@ class ApiPlanetBuildingsParser(Parser):
         return result
 
 
+# The fields of a foreign fleet seen so far.
+MOVEMENT_FIELDS = frozenset(
+    "own status eventAt mission flightId recalled departure diplomacy direction returnLeg destination "
+    "launchOrigin departureName destinationName launchOriginName phaseStartedAt".split()
+)
+
+
+def _foreign_movement(movement: dict) -> dict:
+    mission = str(movement.get("mission") or "")
+    return {
+        "origin": _coords(movement.get("launchOrigin") or movement.get("departure")),
+        "origin_name": str(movement.get("launchOriginName") or movement.get("departureName") or "")[:100],
+        "target": _coords(movement.get("destination")),
+        "target_name": str(movement.get("destinationName") or "")[:100],
+        "mission": MISSIONS.get(mission, mission)[:100],
+        "diplomacy": str(movement.get("diplomacy") or "")[:30],
+        "incoming": movement.get("direction") != "outgoing" and movement.get("returnLeg") is not True,
+        "unloading": movement.get("status") == "unloading",
+        "recalled": movement.get("recalled") is True,
+        "arrival_at": _moment(movement.get("eventAt")),
+    }
+
+
 @register
 class ApiPlanetMovementsParser(Parser):
     """Fleets moving to or from one own planet (``/fleet/planet-movements?planetId=…``, loaded
-    with the fleet page), with the planet's warning time. Own flights are in ``/fleet/flights``
-    already; foreign fleets have not been seen yet (2026-12-23), so nothing is stored. A foreign
-    movement adds a warning, so its format becomes known."""
+    with the fleet page), with the planet's warning time. Own flights are only counted, they are
+    in ``/fleet/flights`` already. ``foreign`` lists the fleets of other players: origin, mission,
+    arrival and diplomacy; the game names neither player nor ships. Only fleets of the own
+    alliance (``diplomacy`` "own") have been seen so far (2026-12-29); other codes are kept as
+    they are, and fields never seen before add a warning."""
 
     key = "api_planet_movements"
     label = "Flottenbewegungen eines Planeten (JSON aus der Spiel-API, inoffiziell)"
-    version = 1
+    version = 2  # 2: foreign fleets with origin, arrival and mission (2026-12-29)
 
     def recognize(self, text: str) -> float:
         data, _ = unwrap(text)
@@ -730,17 +789,15 @@ class ApiPlanetMovementsParser(Parser):
         data, _ = unwrap(text)
         movements = _dicts((data or {}).get("movements"))
         foreign = [m for m in movements if m.get("own") is not True]
-        if foreign:
-            keys = sorted({key for m in foreign for key in m})
-            result.warnings.append(
-                f"{len(foreign)} fremde Flottenbewegungen zu {data.get('coordinate') or '?'}: noch nicht ausgewertet "
-                f"(Felder: {', '.join(keys)})."
-            )
+        unknown = sorted({key for m in foreign for key in m} - MOVEMENT_FIELDS)
+        if unknown:
+            result.warnings.append(f"Fremde Flotte mit neuen Feldern, noch nicht ausgewertet: {', '.join(unknown)}.")
         record = {
             "coords": _coords((data or {}).get("coordinate")),
             "own": len(movements) - len(foreign),
-            "foreign": len(foreign),
+            "foreign": [_foreign_movement(m) for m in foreign],
             "warning_minutes": _int((data or {}).get("warningMinutes")),
+            "scanners": _int((data or {}).get("scannerCount")),
         }
         label = f"Flottenbewegungen ({len(movements)}, davon {len(foreign)} fremde)"
         result.records.append(ParsedRecord(kind="planet_movements", label=label, data=record))

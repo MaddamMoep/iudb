@@ -6,7 +6,17 @@ from django.utils import timezone
 from ingest.handlers import Outcome, handles
 from techtree.models import TechItem
 
-from .models import FleetSnapshot, Flight, ShipOrder, ShipStock, ShipyardSnapshot, Yard, YardSnapshot
+from .models import (
+    FleetSnapshot,
+    Flight,
+    ForeignFleet,
+    PlanetWatch,
+    ShipOrder,
+    ShipStock,
+    ShipyardSnapshot,
+    Yard,
+    YardSnapshot,
+)
 
 
 def reference_time(stand: str, submitted_at: datetime) -> datetime:
@@ -308,9 +318,35 @@ def save_shipyard_slots(record, paste):
 
 @handles("planet_movements")
 def save_planet_movements(record, paste):
-    """Not stored yet: the own flights come from ``/fleet/flights``; foreign fleets have not been
-    seen, and the parser warns when one comes."""
-    data = record.data
-    return Outcome(
-        "skipped", f"Flottenbewegungen gezählt ({data['own']} eigene, {data['foreign']} fremde), nicht gespeichert."
+    """Replace the foreign fleets at one planet, unless a newer response is stored. The own
+    flights come from ``/fleet/flights``."""
+    user, data = paste.submitted_by, record.data
+    if user is None or not data["coords"]:
+        return Outcome("skipped", "Ohne Mitglied oder Planet nicht zuzuordnen.")
+    galaxy, system, position = data["coords"]
+    where = {"user": user, "galaxy": galaxy, "system": system, "position": position}
+    watch = PlanetWatch.objects.filter(**where).first() or PlanetWatch(**where)
+    if watch.observed_at and watch.observed_at > paste.submitted_at:
+        return Outcome("unchanged", "Neuere Flottenbewegungen vorhanden.", reverse("incoming_fleets"))
+    foreign = [f for f in data["foreign"] if f["arrival_at"]]
+    names = [f["target_name"] for f in foreign if f["target"] == data["coords"] and f["target_name"]]
+    watch.planet_name = names[0] if names else watch.planet_name
+    watch.warning_minutes, watch.scanners = data["warning_minutes"], data["scanners"]
+    watch.observed_at, watch.paste = paste.submitted_at, paste
+    watch.save()
+    watch.fleets.all().delete()
+    ForeignFleet.objects.bulk_create(
+        ForeignFleet(
+            watch=watch,
+            origin="{}:{}:{}".format(*f["origin"]) if f["origin"] else "",
+            origin_name=f["origin_name"],
+            mission=f["mission"],
+            diplomacy=f["diplomacy"],
+            incoming=f["incoming"],
+            unloading=f["unloading"],
+            recalled=f["recalled"],
+            arrival_at=f["arrival_at"],
+        )
+        for f in foreign
     )
+    return Outcome("updated", f"{watch.coords}: {len(foreign)} fremde Flotten", reverse("incoming_fleets"))

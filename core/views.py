@@ -11,6 +11,7 @@ from django.views.decorators.cache import never_cache
 
 from accounts.models import AuditEvent
 from accounts.permissions import admin_required
+from fleet.incoming import incoming
 from ingest.models import Paste
 from logistics.models import Order
 from scans.models import GeoScan, Planet
@@ -47,6 +48,7 @@ def home(request):
         if can_submit
         else 0,
         "acted_for_me": _acted_for(request),
+        "threats": [f for f in incoming(timezone.now()) if f.suspicious] if request.user.can_see_economy else [],
         "planet_count": Planet.objects.count(),
         "geoscan_count": GeoScan.objects.surveyed().count(),
         "geoscans_week": GeoScan.objects.surveyed()
