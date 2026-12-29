@@ -25,6 +25,8 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   The game's building list names the costs of the next level on the planet it was loaded for, so the
   stored costs changed with every list. The table "Ausbaustufen" still has all levels. After the
   update run `manage.py reparse --outdated` once.
+- **`reparse` with SQLite** no longer fails with "database is locked" when a member saves something
+  while more than 200 texts are processed.
 
 ## [0.5.0] - 2026-12-29
 

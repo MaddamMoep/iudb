@@ -6,8 +6,10 @@ from importlib import import_module
 
 import pytest
 from django.apps import apps
+from django.core.management import call_command
 from django.utils import timezone
 
+from ingest.management.commands import reparse
 from ingest.models import Paste
 from ingest.parsers.api_json import ApiBuildingsParser
 from ingest.parsers.building_info import BuildingInfoParser
@@ -154,3 +156,13 @@ def test_migration_takes_the_time_of_the_source_text(member):
     import_module("techtree.migrations.0011_item_dates_from_source").take_dates_from_source(apps, None)
     item.refresh_from_db()
     assert item.last_confirmed == paste.submitted_at and item.details_at is None
+
+
+@pytest.mark.django_db
+def test_reparse_reads_all_batches_in_order(monkeypatch):
+    texts = [Paste.objects.create(raw_text=f"Text {number}").pk for number in range(5)]
+    seen = []
+    monkeypatch.setattr(reparse, "BATCH", 2)
+    monkeypatch.setattr(reparse, "process", lambda paste: seen.append(paste.pk))
+    call_command("reparse", "--all")
+    assert seen == texts

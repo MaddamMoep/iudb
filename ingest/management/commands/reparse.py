@@ -1,8 +1,12 @@
+from itertools import batched
+
 from django.core.management.base import BaseCommand, CommandError
 
 from ingest.models import Paste
 from ingest.parsers.base import all_parsers, get_parser
 from ingest.services import process
+
+BATCH = 200
 
 
 class Command(BaseCommand):
@@ -44,8 +48,11 @@ class Command(BaseCommand):
             self.stdout.write(f"{total} Texte würden neu ausgewertet.")
             return
         stats: dict[str, int] = {}
-        for paste in pastes.select_related("text_base").iterator(chunk_size=200):
-            process(paste)
-            stats[paste.status] = stats.get(paste.status, 0) + 1
+        # Each batch is read completely before anything is written: while a query is still open,
+        # SQLite refuses every write once somebody else has saved something ("database is locked").
+        for ids in batched(list(pastes.values_list("pk", flat=True)), BATCH):
+            for paste in Paste.objects.filter(pk__in=ids).select_related("text_base").order_by("pk"):
+                process(paste)
+                stats[paste.status] = stats.get(paste.status, 0) + 1
         summary = ", ".join(f"{k}: {v}" for k, v in sorted(stats.items())) or "nichts zu tun"
         self.stdout.write(self.style.SUCCESS(f"{total} Texte neu ausgewertet ({summary})."))
