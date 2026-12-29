@@ -1156,11 +1156,13 @@ Handlers are idempotent, so `ingest/services.py` could try a record again.
 
 ### Faster ranking import
 
-- **Status:** idea
+- **Status:** done (2026-12-29, not deployed yet)
 - **Source:** load test, 2026-12-29
 - **Area:** `universe/handlers.py`
 
-An `api_ranking` text still takes about 2,200 queries (1 s with SQLite, 3 s with PostgreSQL).
+Players and alliances known under the same name are loaded and saved together; new, renamed and
+ambiguous ones still go one by one. With production data a new `api_ranking` text takes 58 instead
+of 3,765 queries (SQLite 1.3 → 0.3 s, PostgreSQL 4.2 → 0.5 s), with the same result.
 
 ### Size of the stored results
 

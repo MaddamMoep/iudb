@@ -41,6 +41,7 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ### Fixed
 
+- **Rankings** are processed 4 to 10 times faster.
 - **Research and building lists** from the game are processed 8 to 20 times faster when little
   has changed. This also avoids "database is locked" errors when several members send pages at once.
 - **Rankings:** a text copy of a ranking that is already stored no longer adds a second entry to

@@ -379,6 +379,107 @@ def _ranked_player(entry: dict, when) -> tuple[Player, bool]:
     return player, created
 
 
+def _by_exact(rows, attribute: str) -> dict:
+    """Rows by name or tag, without those that differ from another one only in case: lookups
+    ignore case, so which one is meant is left to the query."""
+    groups: dict[str, list] = {}
+    for row in rows:
+        groups.setdefault(getattr(row, attribute).lower(), []).append(row)
+    return {getattr(group[0], attribute): group[0] for group in groups.values() if len(group) == 1}
+
+
+class _PlayerRanking:
+    """Stores the entries of one player ranking.
+
+    Almost all players are known under the same name; they are loaded and saved together. New,
+    renamed and ambiguous ones go through ``_ranked_player`` one by one."""
+
+    FIELDS = {
+        "total": ("alliance", "alliance_rank", "alliance_updated_at", "rank", "rank_change", "ranking_updated_at"),
+    }
+    POINTS = {"total": "points", "building": "points_building", "research": "points_research"}
+
+    def __init__(self, category: str, when, partial: bool):
+        self.category, self.when, self.partial = category, when, partial
+        self.points_field = self.POINTS.get(category)
+        self.fields = [*self.FIELDS.get(category, ()), *([self.points_field] if self.points_field else [])]
+        self.alliances = _by_exact(Alliance.objects.all(), "tag") if category == "total" else {}
+        self.changed: dict[int, Player] = {}
+        self.new_scores: list[PlayerScore] = []
+        self._load()
+
+    def _load(self) -> None:
+        # Locked in a fixed order, so two rankings at once do not deadlock or overwrite each other.
+        players = Player.objects.select_for_update().order_by("pk").prefetch_related("alliance")
+        self.players = _by_exact(players, "name")
+        scores = PlayerScore.objects.filter(category=self.category, recorded_at=self.when)
+        self.scored = set(scores.values_list("player_id", flat=True))
+
+    def add(self, entry: dict) -> bool:
+        """Store an entry; whether the player is new."""
+        player = self.players.get(entry["name"][:50])
+        known = player is not None and entry.get("game_id") in (None, player.game_id)
+        if not known or entry.get("is_self"):
+            return self._add_single(entry)
+        if player.pk not in self.scored:
+            self.scored.add(player.pk)
+            self.new_scores.append(self._score(player, entry))
+        before = [getattr(player, Player._meta.get_field(name).attname) for name in self.fields]
+        self._apply(player, entry)
+        if before != [getattr(player, Player._meta.get_field(name).attname) for name in self.fields]:
+            self.changed[player.pk] = player
+        return False
+
+    def _add_single(self, entry: dict) -> bool:
+        self.save()  # what follows reads and changes players in the database
+        player, is_new = _ranked_player(entry, self.when)
+        if entry.get("is_self"):
+            _remove_marker_duplicate(entry["name"])
+        if not PlayerScore.objects.filter(player=player, category=self.category, recorded_at=self.when).exists():
+            self._score(player, entry).save()
+        self._apply(player, entry)
+        player.save()
+        self._load()
+        return is_new
+
+    def _score(self, player, entry: dict) -> PlayerScore:
+        return PlayerScore(
+            player=player,
+            category=self.category,
+            recorded_at=self.when,
+            points=entry["points"],
+            rank=entry["rank"],
+            rank_change=entry.get("rank_change"),
+            partial=self.partial,
+        )
+
+    def _apply(self, player, entry: dict) -> None:
+        """Set the player's current values unless they come from a newer ranking."""
+        if _newer(player.ranking_updated_at, self.when):
+            return
+        if self.category == "total":
+            player.set_alliance(self._alliance(entry["tag"]), entry["alliance_rank"], self.when)
+            player.rank = entry["rank"]
+            player.rank_change = entry.get("rank_change")
+            player.ranking_updated_at = self.when
+        if self.points_field:
+            setattr(player, self.points_field, entry["points"])
+
+    def _alliance(self, tag: str) -> Alliance | None:
+        if not tag:
+            return None
+        if tag not in self.alliances:
+            self.alliances[tag] = Alliance.by_tag(tag)
+        return self.alliances[tag]
+
+    def save(self) -> None:
+        # ignore_conflicts: another ranking of the same time may be processed right now
+        PlayerScore.objects.bulk_create(self.new_scores, ignore_conflicts=True)
+        if self.changed:
+            Player.objects.bulk_update(self.changed.values(), self.fields)
+        self.new_scores, self.changed = [], {}
+
+
 @handles("player_ranking")
 def save_player_ranking(record, paste):
     data = record.data
@@ -386,35 +487,10 @@ def save_player_ranking(record, paste):
     category = data["category"]
     if not data.get("ranked_at"):
         when = _same_ranking_time(category, data["players"], when)
-    partial = not data.get("complete", True)
-    points_field = {"total": "points", "building": "points_building", "research": "points_research"}.get(category)
-    created = updated = 0
-    for entry in data["players"]:
-        player, is_new = _ranked_player(entry, when)
-        created += is_new
-        if entry.get("is_self"):
-            _remove_marker_duplicate(entry["name"])
-        PlayerScore.objects.get_or_create(
-            player=player,
-            category=category,
-            recorded_at=when,
-            defaults={
-                "points": entry["points"],
-                "rank": entry["rank"],
-                "rank_change": entry.get("rank_change"),
-                "partial": partial,
-            },
-        )
-        if category == "total" and not _newer(player.ranking_updated_at, when):
-            alliance = Alliance.by_tag(entry["tag"]) if entry["tag"] else None
-            player.set_alliance(alliance, entry["alliance_rank"], when)
-            player.rank = entry["rank"]
-            player.rank_change = entry.get("rank_change")
-            player.ranking_updated_at = when
-        if points_field and not _newer(player.ranking_updated_at, when):
-            setattr(player, points_field, entry["points"])
-        player.save()
-        updated += 1
+    ranking = _PlayerRanking(category, when, partial=not data.get("complete", True))
+    created = sum(ranking.add(entry) for entry in data["players"])
+    ranking.save()
+    updated = len(data["players"])
     message = f"{updated} Spieler ({created} neu)"
     return Outcome("updated" if updated else "unchanged", message, reverse("player_list"))
 
@@ -425,20 +501,28 @@ def save_alliance_ranking(record, paste):
     when = _ranked_at(data, paste)
     if data["category"] != "total":
         return Outcome("skipped", "Nur die Gesamtwertung der Allianzen wird übernommen.", reverse("alliance_list"))
+    known = _by_exact(Alliance.objects.select_for_update().order_by("pk"), "tag")
+    scored = set(AllianceScore.objects.filter(recorded_at=when).values_list("alliance_id", flat=True))
+    scores, changed = [], {}
     count = 0
     for entry in data["alliances"]:
-        alliance = Alliance.by_tag(entry["tag"], entry["name"])
-        AllianceScore.objects.get_or_create(
-            alliance=alliance,
-            recorded_at=when,
-            defaults={
-                "points": entry["points"],
-                "avg_points": entry["avg_points"],
-                "member_count": entry["members"],
-                "rank": entry["rank"],
-                "rank_change": entry.get("rank_change"),
-            },
-        )
+        alliance = known.get(entry["tag"])
+        if alliance is None or (entry["name"] and alliance.name != entry["name"]):
+            alliance = Alliance.by_tag(entry["tag"], entry["name"])
+            alliance = changed.get(alliance.pk, alliance)
+        if alliance.pk not in scored:
+            scored.add(alliance.pk)
+            scores.append(
+                AllianceScore(
+                    alliance=alliance,
+                    recorded_at=when,
+                    points=entry["points"],
+                    avg_points=entry["avg_points"],
+                    member_count=entry["members"],
+                    rank=entry["rank"],
+                    rank_change=entry.get("rank_change"),
+                )
+            )
         if _newer(alliance.ranking_updated_at, when):
             continue
         alliance.member_count = entry["members"]
@@ -447,8 +531,12 @@ def save_alliance_ranking(record, paste):
         alliance.rank = entry["rank"]
         alliance.rank_change = entry.get("rank_change")
         alliance.ranking_updated_at = when
-        alliance.save()
+        changed[alliance.pk] = alliance
         count += 1
+    AllianceScore.objects.bulk_create(scores, ignore_conflicts=True)
+    fields = ["member_count", "points", "avg_points", "rank", "rank_change", "ranking_updated_at"]
+    if changed:
+        Alliance.objects.bulk_update(changed.values(), fields)
     return Outcome("updated" if count else "unchanged", f"{count} Allianzen", reverse("alliance_list"))
 
 
