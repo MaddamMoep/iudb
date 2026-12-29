@@ -1128,7 +1128,7 @@ wait for green CI, tag `vX.Y.Z`, create the GitHub release.
 
 ### Move production to PostgreSQL
 
-- **Status:** in progress (tools done 2026-12-29, production not switched yet)
+- **Status:** postponed (tools done 2026-12-29; production stays on SQLite, check again mid-January 2027)
 - **Source:** maintainer, 2026-12-29
 - **Area:** `core/copydb.py`, `manage.py copy_database`, `docker/backup_postgres.sh`,
   `compose.postgres-exporter.yaml`, `docs/operations.md`
@@ -1140,8 +1140,10 @@ reason to switch.
 Rehearsed locally with the compose files: switch, dump, restore and the way back to SQLite; 46,377
 rows (synthetic, about the size of production) copied and compared in 29 seconds.
 
-Open: rehearsal with a production backup, then the switch. The monitoring side (backup step,
-exporter scrape, dashboard, runbook) is in the maintainer's monitoring repository.
+The monitoring side (backup step, exporter scrape, dashboard, runbook) was prepared in the
+maintainer's monitoring repository and taken back on 2026-12-29. Before a switch, restore it
+there (revert the revert of `f390d9f`) and repeat the rehearsal, as results and texts are stored
+differently since.
 
 The rehearsal with a production backup on 2026-12-29 copied everything, but processing was three
 times slower than with SQLite: 13,500 single queries for one `api_research` text, 18 seconds.
@@ -1177,7 +1179,7 @@ reuses the space; `VACUUM` once shrinks the file (152 → 87 MB, done on product
 
 ### Size of the stored texts
 
-- **Status:** done (2026-12-29)
+- **Status:** done (e795573, deployed 2026-12-29)
 - **Source:** production check, 2026-12-29
 - **Area:** `ingest/textdelta.py`, `ingest/cleanup.py` (task `texts`), migration `ingest.0004`
 
