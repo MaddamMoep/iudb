@@ -75,7 +75,7 @@ PLAYER_PATHS = (
 # The same for every player: taken no matter who is logged in.
 SHARED_PATHS = ("/ranking/overview", "/galaxies", "/galaxy/systems", "/galaxy/system")
 # Bump when the script changes, so the userscript managers offer the update.
-SCRIPT_VERSION = "1.6.0"
+SCRIPT_VERSION = "1.6.1"
 # The script sends each URL at most once per this many seconds: the game reloads some views in
 # the background (/research about every 30 seconds) with a slightly different body each time.
 SCRIPT_MIN_INTERVAL = 600
@@ -118,9 +118,9 @@ def _page_player(path: str, text: str, claimed) -> int | None:
 
 
 def _refuse_other_player(request, token: ApiToken, name: str) -> JsonResponse:
-    """Two players on one computer: the other one's pages must not become this member's data.
+    """Personal pages of another player must not become this member's data.
 
-    Nothing is stored, so the other player's own script can still deliver the same response.
+    Nothing is stored, so the same response can still be stored for the player it belongs to.
     Status 200, since the script would otherwise send the page again on every load."""
     if cache.add(f"iudb-other-player:{token.pk}:{name}"[:200].replace(" ", "_"), 1, timeout=3600):
         message = f"Userscript: Spielseiten von {name} abgelehnt, der Schlüssel gehört {token.user.username}"

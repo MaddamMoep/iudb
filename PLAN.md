@@ -345,9 +345,8 @@ Done (2026-12-21):
 - An unchanged system counts as seen again when its stored view is older than 6 hours (2026-12-28,
   script 1.5.0, `SCRIPT_REPEAT_PATHS`, `@refreshes` in `ingest/handlers.py`), so the overview shows
   which systems are up to date. Only for the userscript: a paste by hand may be an old copy.
-- Pages of another player are refused (2026-12-29, script 1.6.0): two players shared a computer, and
-  the second one's pages were stored under the first one's name. See "Two players on one
-  computer" in `docs/parser.md`.
+- Personal pages are only stored if the player logged in to the game is the member the token
+  belongs to (2026-12-29, script 1.6.0); see `docs/parser.md`.
 - Planet status (`/planet`), fleet (`/fleet`, `/fleet/flights`) and fleet reports
   (`/messages/fleet-reports`, transports and ship transfers) added (2026-12-21, script 1.1.0;
   parsers in `ingest/parsers/api_player.py`). Private messages have other paths and stay out.
@@ -364,9 +363,8 @@ Done (2026-12-21):
 
 Open:
 
-- Two players on one computer: one token per game player in the script, so both can deliver.
-  Limits: text pages pasted by hand are not checked, and with two tabs of different players an old
-  tab may send pages without `playerId` under its earlier player.
+- Limits of the player check: text pages pasted by hand are not checked, and a tab left open after
+  a change of login may send pages without `playerId` under its earlier player.
 - Try it on phones: Violentmonkey (Firefox for Android) and the Safari app "Userscripts".
 - Test the new paths with the real game after the update (fleet reports page 2+, a colony,
   a partly delivered transport: `deliveryStatus` values other than `fully_delivered` are shown
@@ -798,6 +796,26 @@ Open:
 Members post tasks for colleagues ("Forschung X starten um …"), one-off or recurring, with a
 history of who did what. No game passwords are stored (design rule 8). Only useful if
 IceUniverse allows sitting; check the game rules first.
+
+### Pages captured during a sitter login
+
+- **Status:** idea; waits until the game has sitter logins
+- **Source:** maintainer, 2026-12-29
+- **Area:** `ingest` (`capture.py`), `accounts` (profile), `universe` (`@player_check`)
+
+While a member sits for another one, the userscript sends the other member's pages with the
+sitter's token. Today iudb refuses them if the game names the other player (`playerId`), so
+nothing is mixed up, but the other member's data gets old meanwhile. Idea: store such pages for
+the member they belong to and note who delivered them, if
+
+- that member has an active iudb account, and
+- has allowed this sitter in the profile, preferably with an end date. Without it the page is
+  refused as today; otherwise any token could store data in someone else's name.
+
+To check first, with the responses of `/planet` and `/research` from a sitter session: whose
+`playerId` the game sends, and whether it marks the session as sitting. If it sends the sitter's
+own id, the present check does not notice and the data would be mixed. Also read what the game
+rules allow while sitting. No game passwords or sitter logins are stored (design rule 8).
 
 ### Reset at round end
 

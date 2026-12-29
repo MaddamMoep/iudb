@@ -245,7 +245,7 @@ def test_capture_rate_limit(member, settings):
     assert [send(plain, text).status_code for _ in range(3)] == [200, 200, 429]
 
 
-# --- two players on one computer ---------------------------------------------------------------
+# --- player check ------------------------------------------------------------------------------
 
 API = "https://api.iceuniverse.de"
 FLEET = "api_fleet_2026-12-21.json"  # "playerId": 1
@@ -265,7 +265,7 @@ def test_pages_of_another_player_are_refused(member, make_user):
     assert not Paste.objects.exists()
     assert AuditEvent.objects.filter(action="capture.other_player", message__contains="Zweiter").count() == 1
 
-    # the other player's own script delivers the same page
+    # the same page is stored for the player it belongs to
     _, other = ApiToken.create(user=make_user("zweiter"), name="t")
     answer = send(other, fixture_text(FLEET), url=f"{API}/fleet").json()
     assert "wrong_player" not in answer and Paste.objects.get().submitted_by.username == "zweiter"

@@ -20,7 +20,7 @@
 // - No request to the game of its own, no clicks, no navigation.
 // - Only GET responses of the listed API paths; private messages, notepad and account stay in the game.
 // - Game cookies and passwords never leave the browser; iudb gets the response body, its URL and the
-//   game id of the logged-in player, so pages of another player on the same computer are refused.
+//   game id of the logged-in player, so iudb stores personal pages only for the member they belong to.
 (function () {
   "use strict";
 
