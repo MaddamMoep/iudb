@@ -10,6 +10,7 @@ no page with a CSRF token. Texts are stored as ``Paste`` like any other input.
 from __future__ import annotations
 
 import json
+import re
 from urllib.parse import urlsplit
 
 from django.conf import settings
@@ -75,7 +76,7 @@ PLAYER_PATHS = (
 # The same for every player: taken no matter who is logged in.
 SHARED_PATHS = ("/ranking/overview", "/galaxies", "/galaxy/systems", "/galaxy/system")
 # Bump when the script changes, so the userscript managers offer the update.
-SCRIPT_VERSION = "1.6.1"
+SCRIPT_VERSION = "1.7.0"
 # The script sends each URL at most once per this many seconds: the game reloads some views in
 # the background (/research about every 30 seconds) with a slightly different body each time.
 SCRIPT_MIN_INTERVAL = 600
@@ -100,6 +101,13 @@ def game_hosts(game_url: str) -> list[str]:
 
 def _answer(code: int, message: str, **data) -> JsonResponse:
     return JsonResponse({"ok": 200 <= code < 300, "message": message, **data}, status=code)
+
+
+def _script_version(claimed) -> str:
+    """The version the script reports; empty for scripts before 1.7.0 and for anything odd."""
+    if isinstance(claimed, str) and len(claimed) <= 20 and re.fullmatch(r"[0-9]+(\.[0-9]+)+", claimed):
+        return claimed
+    return ""
 
 
 def _page_player(path: str, text: str, claimed) -> int | None:
@@ -134,7 +142,8 @@ def _refuse_other_player(request, token: ApiToken, name: str) -> JsonResponse:
 @never_cache
 @require_POST
 def capture(request):
-    """Take one game API response from the userscript: JSON ``{"url": …, "text": …, "player": …}``."""
+    """Take one game API response from the userscript: JSON
+    ``{"url": …, "text": …, "player": …, "version": …}``."""
     if not SiteSettings.load().allow_userscript:
         return _answer(403, "Das Userscript ist in iudb ausgeschaltet.", disabled=True)
     token = ApiToken.from_request(request)
@@ -160,17 +169,18 @@ def capture(request):
     if page.path not in CAPTURE_PATHS:
         return _answer(400, "Diese Spielseite nimmt iudb per Userscript nicht an.")
 
+    version = _script_version(payload.get("version"))
     player_id = _page_player(page.path, text, payload.get("player"))
     other = other_player(token.user, player_id) if player_id is not None else ""
     if other:
-        token.touch_capture()  # the hook works
+        token.touch_capture(version)  # the hook works
         return _refuse_other_player(request, token, other)
 
     if page.path in WITH_URL:
         source_url = page.path + (f"?{page.query}" if page.query else "")
         text = json.dumps({CAPTURE_KEY: {"url": source_url}, "response": text}, ensure_ascii=False)
     result = submit(text, token.user, source=SOURCE, live=True)
-    token.touch_capture()  # also for known texts: the monitoring only asks whether the hook still works
+    token.touch_capture(version)  # also for known texts: the monitoring only asks whether the hook still works
     paste = result.paste
     if not result.already_known:
         AuditEvent.log(
@@ -208,6 +218,7 @@ def userscript(request):
         "script_url": script_url,
         "config": json.dumps(
             {
+                "version": SCRIPT_VERSION,
                 "captureUrl": request.build_absolute_uri(reverse("capture")),
                 "profileUrl": request.build_absolute_uri(reverse("profile")),
                 "hosts": hosts,

@@ -409,6 +409,8 @@ tr.dip-row.dip-war td:first-child { box-shadow: inset 3px 0 0 var(--dip-war); }
 .badge.activity-quiet { background: #5a4d1a; color: #f5e08a; }
 .badge.activity-probably_inactive { background: #5a1f22; color: #f5b0b2; }
 .badge.activity-unknown { background: #3a3f47; color: #d8dde4; }
+.badge.script-current { background: #1f5a33; color: #b4f0c8; }
+.badge.script-old { background: #5a4d1a; color: #f5e08a; }
 .gate-badge { background: #4d3f17; color: #f3d27a; }
 .sysnav { display: flex; gap: 1rem; font-size: .9rem; }
 details.reserve { margin: 0; }

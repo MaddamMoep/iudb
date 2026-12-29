@@ -16,6 +16,7 @@ from ingest.capture import (
     PLAYER_PATHS,
     SCRIPT_INSTANT_PATHS,
     SCRIPT_MIN_INTERVAL,
+    SCRIPT_VERSION,
     SHARED_PATHS,
     game_hosts,
 )
@@ -177,6 +178,37 @@ def test_capture_notes_the_time_for_the_monitoring(member, client, settings):
     assert "iudb_userscripts_active 1" in body
 
 
+def test_member_list_shows_the_script_version(member_client, member, make_user, guest):
+    def listing(client=member_client):
+        return client.get(reverse("member_list")).content.decode()
+
+    token, plain = ApiToken.create(user=member, name="t")
+    assert '<th title="Userscript' in listing() and "Zuletzt gesendet" not in listing()  # never delivered
+
+    send(plain, fixture_text(SYSTEM))  # scripts before 1.7.0 report no version
+    assert "≤ 1.6.1" in listing() and f"aktuell ist {SCRIPT_VERSION}" in listing()
+
+    send(plain, fixture_text(SYSTEM), version=SCRIPT_VERSION)  # noted at once after an update
+    assert f">{SCRIPT_VERSION}</span>" in listing() and "aktuell ist" not in listing()
+
+    guest_client = Client()
+    guest_client.force_login(guest)
+    assert "Zuletzt gesendet" not in listing(guest_client)
+
+    token.refresh_from_db()
+    token.revoked = True
+    token.save()
+    assert "Zuletzt gesendet" not in listing()
+
+
+@pytest.mark.parametrize("version", [None, 17, "<b>1</b>", "1." + "0" * 30, ["1.7.0"]])
+def test_odd_script_versions_are_ignored(member, version):
+    token, plain = ApiToken.create(user=member, name="t")
+    assert send(plain, fixture_text(SYSTEM), version=version).status_code == 200
+    token.refresh_from_db()
+    assert token.script_version == "" and token.last_capture_at is not None
+
+
 def test_capture_needs_a_valid_token(member, guest):
     text = fixture_text(SYSTEM)
     assert send("", text).status_code == 401
@@ -318,6 +350,7 @@ def test_userscript_is_served_without_login():
     assert "// @connect      testserver" in script
     assert '"captureUrl": "http://testserver/einfuegen/erfassen/"' in script
     assert '"api.iceuniverse.de"' in script
+    assert f"// @version      {SCRIPT_VERSION}" in script and f'"version": "{SCRIPT_VERSION}"' in script
     assert f'"minInterval": {SCRIPT_MIN_INTERVAL}' in script
     assert '"instantPaths": ["/messages/fleet-reports", "/galaxy/system"]' in script
     assert '"repeatPaths": ["/galaxy/system"]' in script

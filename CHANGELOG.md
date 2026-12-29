@@ -16,6 +16,9 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   already on the way. The start page reminds everyone and names the member's own latest departure.
   An incoming fleet can be taken over with one click. New MCP tool `defense_plans`. Combat values
   are not known yet, so iudb does not say whether the defense is enough.
+- **Userscript in the member list:** the new column "Script" shows who uses the userscript and in
+  which version; outdated versions are highlighted, the tooltip names the last delivery. The script
+  reports its version from 1.7.0 on, older ones appear as "≤ 1.6.1". Members should update it.
 
 ### Fixed
 

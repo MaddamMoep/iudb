@@ -381,7 +381,8 @@ Open:
 - Watch for a CSP or a client change that stops the hook. Since 2026-12-23 iudb notes the time of
   the last delivered page per token (`ApiToken.last_capture_at`, also for known texts) and reports
   it as `iudb_last_capture_timestamp_seconds` and `iudb_userscripts_active`; my-observability
-  alerts when nothing arrived for a day.
+  alerts when nothing arrived for a day. Since 2026-12-29 the script (1.7.0) also reports its
+  version (`ApiToken.script_version`), shown in the member list.
 - Optional: ask the game developer whether the game would rather offer something official
   (export or share links, an API key per player); that would replace the script (see "Fetch
   reports through official share links").

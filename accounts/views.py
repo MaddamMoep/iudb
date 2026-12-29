@@ -8,6 +8,9 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from core.models import SiteSettings
+from ingest.capture import SCRIPT_VERSION
+
 from . import acting
 from .forms import (
     AbsenceForm,
@@ -61,8 +64,6 @@ def profile(request):
 
 
 def _render_profile(request, *, form=None, token_form=None, new_token=""):
-    from core.models import SiteSettings
-
     site = SiteSettings.load()
     context = {
         "form": form or ProfileForm(instance=request.user),
@@ -116,13 +117,25 @@ def member_list(request):
     if show_absences:
         for absence in Absence.objects.not_over().order_by("start"):
             absences.setdefault(absence.user_id, absence)  # the next or current one per member
+    show_scripts = request.user.can_submit and SiteSettings.load().allow_userscript
+    scripts: dict[int, ApiToken] = {}
+    if show_scripts:
+        used = ApiToken.objects.filter(revoked=False, last_capture_at__isnull=False)
+        for token in used.order_by("last_capture_at"):
+            scripts[token.user_id] = token  # the token that delivered last wins
     today = timezone.localdate()
     for member in members:
         member.can_act_for = request.acting_admin is None and acting.can_act_for(request.user, member)
         member.editable = request.user.can_edit_member(member)
         member.absence = absences.get(member.pk)
+        member.script = scripts.get(member.pk)
         member.absent_now = bool(member.absence and member.absence.is_current(today))
-    context = {"members": members, "show_absences": show_absences}
+    context = {
+        "members": members,
+        "show_absences": show_absences,
+        "show_scripts": show_scripts,
+        "script_version": SCRIPT_VERSION,
+    }
     return render(request, "accounts/member_list.html", context)
 
 
