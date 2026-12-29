@@ -7,5 +7,11 @@
   {{ form.as_div }}
   <button type="submit">Speichern</button>
 </form>
+{% if can_reset_password %}
+<form method="post" action="{% url 'password_reset_create' member.pk %}" class="inline-form">{% csrf_token %}
+  <button type="submit" class="secondary">Link zum Zurücksetzen des Passworts erstellen</button>
+</form>
+<p class="muted"><small>Für ein Mitglied, das sein Passwort vergessen hat: Der Link ist 24 Stunden gültig und funktioniert einmal.</small></p>
+{% endif %}
 <p class="muted"><small>Gesperrte Konten können sich nicht mehr anmelden. Ihre eingefügten Daten bleiben erhalten. Der Rang wird beim nächsten Einfügen der Mitgliederseite wieder aus dem Spiel übernommen.</small></p>
 {% endblock %}

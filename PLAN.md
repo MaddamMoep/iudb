@@ -956,6 +956,18 @@ the database but are not shown. Open: show absences with orders and reservations
 
 ## Done
 
+### Password reset links from an admin
+
+- **Status:** done (2026-12-29)
+- **Source:** user, 2026-12-29 (a member forgot the password)
+- **Area:** `accounts` (`PasswordResetLink`, views `password_reset_create`, `password_reset`)
+
+iudb sends no e-mails, so an admin creates a one-time link on the member's edit page and passes it
+on (Discord, in-game message). Like invites only the token hash is stored; the link expires after
+24 hours, works once and a new one replaces an older one. Admins only (`admin_required`): taking
+over an account is technical administration, not member management; closed while acting for a
+member. The new password ends other sessions (Django's session hash) and lifts an axes lockout.
+
 ### Property filter "Muss" and "Ohne" in the scan list
 
 - **Status:** done (2026-12-29)

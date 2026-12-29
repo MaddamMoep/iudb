@@ -1,6 +1,8 @@
+from axes.utils import reset as reset_lockout
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_not_required
+from django.contrib.auth.forms import SetPasswordForm
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
@@ -18,7 +20,7 @@ from .forms import (
     ProfileForm,
     RegisterForm,
 )
-from .models import Absence, ApiToken, AuditEvent, Invite, User
+from .models import Absence, ApiToken, AuditEvent, Invite, PasswordResetLink, User
 from .permissions import admin_required, manager_required, submit_required
 
 RANK_ORDER = {User.GameRank.HP: 0, User.GameRank.HC: 1, User.GameRank.MEMBER: 2, "": 3}
@@ -177,6 +179,41 @@ def acting_stop(request):
     return redirect("member_list")
 
 
+@admin_required
+@require_POST
+def password_reset_create(request, pk):
+    """A one-time link for a member who forgot the password; shown once to the admin."""
+    member = get_object_or_404(User, pk=pk, is_active=True)
+    link, token = PasswordResetLink.create(user=member, created_by=request.user)
+    url = request.build_absolute_uri(reverse("password_reset", args=[token]))
+    AuditEvent.log(request, "password_reset.created", f"Link zum Zurücksetzen des Passworts für {member.username}")
+    return render(request, "accounts/password_reset_link.html", {"member": member, "link": link, "url": url})
+
+
+@login_not_required
+def password_reset(request, token):
+    """Set a new password with a link from an admin. The link works once."""
+    link = PasswordResetLink.find_valid(token)
+    if link is None:
+        return render(request, "accounts/password_reset_invalid.html", status=410)
+    form = SetPasswordForm(link.user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            link = PasswordResetLink.objects.select_for_update().select_related("user").get(pk=link.pk)
+            if not link.is_valid:
+                return render(request, "accounts/password_reset_invalid.html", status=410)
+            form.save()  # a new password hash ends the member's other sessions
+            link.used_at = timezone.now()
+            link.save(update_fields=["used_at"])
+        reset_lockout(username=link.user.username)
+        AuditEvent.log(
+            request, "password_reset.used", f"{link.user.username} hat ein neues Passwort gesetzt", user=link.user
+        )
+        messages.success(request, "Neues Passwort gespeichert. Du kannst dich jetzt anmelden.")
+        return redirect("login")
+    return render(request, "accounts/password_reset.html", {"form": form, "member": link.user, "link": link})
+
+
 @manager_required
 def member_edit(request, pk):
     member = get_object_or_404(User, pk=pk)
@@ -194,7 +231,11 @@ def member_edit(request, pk):
             AuditEvent.log(request, "member.changed", f"{member.username} geändert", data=changed)
         messages.success(request, f"{member.username} gespeichert.")
         return redirect("member_list")
-    return render(request, "accounts/member_edit.html", {"form": form, "member": member})
+    return render(
+        request,
+        "accounts/member_edit.html",
+        {"form": form, "member": member, "can_reset_password": request.user.is_alliance_admin and member.is_active},
+    )
 
 
 @manager_required

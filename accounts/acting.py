@@ -24,7 +24,15 @@ SESSION_KEY = "iudb_acting"
 DURATION = timedelta(hours=1)
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 # The member's own secrets and consents, by URL name; the Django admin (namespace) as well.
-BLOCKED = {"password_change", "token_create", "token_revoke", "oauth_authorize", "oauth_grant_revoke", "acting_start"}
+BLOCKED = {
+    "password_change",
+    "password_reset_create",
+    "token_create",
+    "token_revoke",
+    "oauth_authorize",
+    "oauth_grant_revoke",
+    "acting_start",
+}
 
 
 def can_act_for(admin: User, member: User) -> bool:

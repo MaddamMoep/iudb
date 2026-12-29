@@ -10,6 +10,12 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 
 ### Added
 
+- **Forgotten passwords:** an admin creates a link to reset a member's password on the member's
+  edit page and sends it to the member. The link is shown once, works once and for 24 hours; a new
+  link replaces an older one. Setting the new password ends the member's other sessions and lifts a
+  login lockout. Both steps are logged. HP and HC cannot create such links, and neither can an
+  admin acting for a member. Needs a migration.
+
 - **Joint defense:** the new page "Abwehr" (from "Anflüge" and "Schiffe der Mitglieder"): a member
   enters an expected attack, or a drill to try it out, with planet, arrival, attacker and note. The
   others promise ships from their planets, and iudb shows who has to leave by when and who is

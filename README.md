@@ -17,7 +17,8 @@ The user interface is in German, like the game. Code, comments and documentation
 ## Features
 
 - **Members:** access by invite link only; roles admin / member / guest (read-only); login
-  lockout after failed attempts; audit log of all important actions. Members set their play
+  lockout after failed attempts; one-time links from an admin to reset a forgotten password;
+  audit log of all important actions. Members set their play
   style (Buddler and its Chemie, Eisen and Eis-Wasser variants, Fleeter, Forscher, Händler,
   Monarch, Wandler) in the profile. Overviews of the members'
   known planets and of their buildings (count on all planets, from the building JSON, and per
