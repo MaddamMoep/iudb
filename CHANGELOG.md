@@ -16,6 +16,8 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   member who got the credits.
 - Run `manage.py reparse --parser api_ranking` once: it links known players to their id in the
   game, so a renamed player keeps the score history.
+- Unchanged records are now stored as one line per text; a migration shortens the stored results.
+  With SQLite, run `VACUUM` once afterwards to shrink the file (docs/operations.md, "Data growth").
 
 ### Added
 

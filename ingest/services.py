@@ -16,6 +16,8 @@ log = logging.getLogger(__name__)
 
 # Outcomes that mean a handler wrote something.
 CHANGED = {"created", "updated"}
+# More unchanged records than this are stored as one line with their number.
+UNCHANGED_LINES = 10
 
 
 @dataclass
@@ -109,7 +111,7 @@ def process(paste: Paste, parser_key: str | None = None) -> Paste:
             }
         )
 
-    paste.result = results
+    paste.result = summarize(results)
     paste.record_count = len(results)
     if not main_count:
         paste.status = Paste.Status.PARTIAL
@@ -170,9 +172,22 @@ def _handle(record, paste: Paste) -> Outcome:
         return Outcome("error", str(exc)[:200])
 
 
+def summarize(results: list[dict]) -> list[dict]:
+    """The result to store: many unchanged records become one last line with their ``count``.
+
+    The game's research and building lists have hundreds of them in every text; one line each
+    took more space than the texts. Everything with a message or a warning keeps its own line."""
+    plain = [e for e in results if e["status"] == "unchanged" and not e["message"] and not e["warnings"]]
+    if len(plain) <= UNCHANGED_LINES:
+        return results
+    line = {**plain[0], "label": f"{len(plain)} Einträge ohne Änderung", "url": "", "count": len(plain)}
+    dropped = {id(entry) for entry in plain}
+    return [entry for entry in results if id(entry) not in dropped] + [line]
+
+
 def _count(result: list) -> dict[str, int]:
     counts: dict[str, int] = {}
     for entry in result or []:
         label = entry.get("status_label", entry.get("status"))
-        counts[label] = counts.get(label, 0) + 1
+        counts[label] = counts.get(label, 0) + entry.get("count", 1)
     return counts

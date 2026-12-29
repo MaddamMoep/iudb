@@ -160,6 +160,9 @@ every member pastes API exports daily. All three databases cope with that easily
 - **Pasted texts are never deleted** (they are needed for `reparse`). Texts of 8 KB or more
   are stored zlib-compressed (about 10× smaller); this is transparent for parsers and pages.
   Admins can still delete single texts by hand.
+- **Results** (what a text created or changed, shown on its page) keep one line per record, but
+  more than 10 unchanged records are stored as a single line with their number. "Neu auswerten"
+  on the text's page or `reparse` creates the result again.
 - **`manage.py cleanup`** deletes data past its retention period. Run it daily:
 
   | Task | Default | Setting (days, `0` = keep forever) |

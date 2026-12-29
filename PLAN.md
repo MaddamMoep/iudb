@@ -1156,7 +1156,7 @@ Handlers are idempotent, so `ingest/services.py` could try a record again.
 
 ### Faster ranking import
 
-- **Status:** done (2026-12-29, not deployed yet)
+- **Status:** done (9bfabc2, deployed 2026-12-29)
 - **Source:** load test, 2026-12-29
 - **Area:** `universe/handlers.py`
 
@@ -1166,13 +1166,24 @@ of 3,765 queries (SQLite 1.3 → 0.3 s, PostgreSQL 4.2 → 0.5 s), with the same
 
 ### Size of the stored results
 
+- **Status:** done (2026-12-29)
+- **Source:** production check, 2026-12-29
+- **Area:** `ingest/services.py` (`summarize`), migration `ingest.0003`
+
+66 MB of the 151 MB were `Paste.result`, 63 MB of it 345,000 lines "unverändert" from research and
+building lists. More than 10 unchanged records are now one line with their number; the migration
+shortens the stored results the same way (66 → 3 MB, 4 s on a copy of the production data). SQLite
+reuses the space; `VACUUM` once shrinks the file (151 → 86 MB) and with it every backup.
+
+### Size of the stored texts
+
 - **Status:** idea
 - **Source:** production check, 2026-12-29
-- **Area:** `ingest` (`Paste.result`), `manage.py cleanup`
+- **Area:** `ingest` (`Paste.raw_text`), userscript
 
-About 63 MB of the 149 MB are `Paste.result`, 48 MB of it from 994 `api_research` texts, more than
-their compressed raw texts (19 MB). The file grew from 7 to 149 MB in ten days. Shorten the result
-of texts with many unchanged records, or drop old results; `reparse` can rebuild them.
+What still grows are the texts: about 7 MB a day compressed (almost all `api_buildings` and
+`api_research`) and 2 to 3 MB a day below the limit for compression (8 KB). Consecutive lists of
+the same member are nearly equal: research differs in 6 of 4,800 values, buildings in 1.4 %.
 
 ### Data growth and retention
 
