@@ -4,8 +4,8 @@ A parser recognizes a specific game page in pasted text and turns it into record
 
 ## What happens on paste
 
-1. The text is stored as a `Paste` (raw, with a hash; texts of 8 KB or more compressed, read them
-   through `Paste.raw_text`). An identical text is not stored twice (exception: system
+1. The text is stored as a `Paste` (raw, with a hash; texts of 8 KB or more compressed, later
+   only the differences to a similar text; read them through `Paste.raw_text`). An identical text is not stored twice (exception: system
    views from the userscript, see below); pasting it again processes
    the stored paste again. Handlers are idempotent, so this only restores what is missing, e.g.
    scans deleted since or records whose handler did not exist yet.

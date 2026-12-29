@@ -4,6 +4,8 @@ import zlib
 from django.conf import settings
 from django.db import models
 
+from .textdelta import decode
+
 
 def normalize_text(text: str) -> str:
     """Normalize line endings. Otherwise the raw text is left unchanged."""
@@ -28,13 +30,34 @@ def decompress_text(data) -> str:
     return zlib.decompress(bytes(data)).decode("utf-8")
 
 
+class TextBase(models.Model):
+    """A full text that similar pastes refer to: they store only their differences to it.
+
+    A copy of its own, not a paste, so deleting a paste never affects another one. Written and
+    removed only by ``ingest/cleanup.py``."""
+
+    text_zlib = models.BinaryField("Text (komprimiert)", editable=False)
+
+    class Meta:
+        verbose_name = "Grundtext"
+        verbose_name_plural = "Grundtexte"
+
+    def __str__(self):
+        return f"Grundtext #{self.pk}"
+
+    @property
+    def text(self) -> str:
+        return decompress_text(self.text_zlib)
+
+
 class Paste(models.Model):
     """A pasted text. Always stored raw so it can be re-parsed after parser changes
     (the game is in alpha).
 
     Read and write the text through ``raw_text``. Large texts are kept compressed in
     ``text_zlib`` (see ``COMPRESS_MIN_BYTES``), small ones as plain text in ``text_plain``;
-    ``save()`` decides. The text itself is never shortened or dropped.
+    ``save()`` decides. Later ``manage.py cleanup`` replaces both by the differences to a
+    ``text_base`` in ``text_zlib``. The text itself is never shortened or dropped.
     """
 
     class Status(models.TextChoices):
@@ -46,6 +69,10 @@ class Paste(models.Model):
 
     text_plain = models.TextField("Text", blank=True, db_column="raw_text")
     text_zlib = models.BinaryField("Text (komprimiert)", null=True, blank=True, editable=False)
+    # Set: text_zlib holds the differences to this text (see textdelta.py), not the text itself.
+    text_base = models.ForeignKey(
+        TextBase, on_delete=models.PROTECT, null=True, blank=True, editable=False, related_name="pastes"
+    )
     sha256 = models.CharField(max_length=64, db_index=True, editable=False)
     submitted_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="pastes"
@@ -83,12 +110,15 @@ class Paste(models.Model):
         if self.text_zlib is None:
             return self.text_plain
         if getattr(self, "_text_cache", None) is None:
-            self._text_cache = decompress_text(self.text_zlib)
+            if self.text_base_id is None:
+                self._text_cache = decompress_text(self.text_zlib)
+            else:
+                self._text_cache = decode(self.text_base.text, bytes(self.text_zlib))
         return self._text_cache
 
     @raw_text.setter
     def raw_text(self, value: str):
-        self.text_plain, self.text_zlib, self._text_cache = value, None, None
+        self.text_plain, self.text_zlib, self.text_base, self._text_cache = value, None, None, None
 
     @property
     def is_compressed(self) -> bool:

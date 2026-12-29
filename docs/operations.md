@@ -154,12 +154,16 @@ Text copies of the ranking have no id and are matched by name.
 ## Data growth and retention
 
 Growth comes mostly from the stored raw texts, above all the API JSON exports (80–330 KB each).
-For one alliance, expect roughly 100 MB a year with page copies and up to about 1 GB a year if
-every member pastes API exports daily. All three databases cope with that easily.
+With the userscript they came to about 10 MB a day for one alliance; stored as differences (see
+below) about 1 MB a day remains.
 
 - **Pasted texts are never deleted** (they are needed for `reparse`). Texts of 8 KB or more
-  are stored zlib-compressed (about 10× smaller); this is transparent for parsers and pages.
-  Admins can still delete single texts by hand.
+  are stored zlib-compressed at first (about 10× smaller). The daily `cleanup` (task `texts`)
+  then stores texts of 512 bytes or more as their differences to a similar earlier text of the
+  same member and page; each one is restored and compared before the old form is replaced. This
+  is transparent for parsers and pages, but the columns of `ingest_paste` are not readable as
+  text any more. Admins can still delete single texts by hand. A deleted text that served as
+  the base for others stays in `ingest_textbase` until none of them needs it.
 - **Results** (what a text created or changed, shown on its page) keep one line per record, but
   more than 10 unchanged records are stored as a single line with their number. "Neu auswerten"
   on the text's page or `reparse` creates the result again.
@@ -173,6 +177,7 @@ every member pastes API exports daily. All three databases cope with that easily
   | `planet_status`: planet status snapshots (one per paste with the status sidebar) | thinned to the day's last one per member and planet after 30 days | `IUDB_PLANET_STATUS_FULL_DAYS` |
   | `scores`: player and alliance score history | thinned to the day's last value after 30 days | `IUDB_SCORE_FULL_DAYS` |
   | `sessions`: expired sessions | always | – |
+  | `texts`: pasted texts, stored as differences (nothing is deleted) | always | – |
 
   `--dry-run` only counts, `--only audit scores` limits the tasks, `--list` shows them. Other
   apps add tasks in `<app>/cleanup.py` with `@cleanup_task` (see `core/cleanup.py`).
@@ -183,7 +188,7 @@ every member pastes API exports daily. All three databases cope with that easily
   until it is deleted in the app. Tech item revisions are only written when an item changes, so
   they grow with the game, not with the number of pastes.
 - SQLite reuses freed space but does not shrink the file. `VACUUM` only pays off after a large
-  deletion (`pragma freelist_count` shows the free pages). To shrink it, make a backup, then:
+  deletion or the first run of the `texts` task (`pragma freelist_count` shows the free pages). To shrink it, make a backup, then:
 
   ```bash
   docker compose stop web

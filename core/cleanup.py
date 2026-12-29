@@ -2,7 +2,8 @@
 
 Each app registers its own tasks in ``<app>/cleanup.py`` with ``@cleanup_task``; the command
 discovers these modules, so ``core`` knows no domain models. A task gets the current time and a
-dry-run flag and returns the number of rows it deleted (or would delete). Tasks must be safe to
+dry-run flag and returns the number of rows it deleted (or would delete); a task that does
+something else names it with ``done`` and ``planned``. Tasks must be safe to
 run repeatedly (the command runs daily).
 """
 
@@ -18,14 +19,16 @@ class CleanupTask:
     key: str
     label: str  # German, shown in the command output
     func: Callable[[datetime, bool], int]
+    done: str = "gelöscht"  # German, follows the number in the command output
+    planned: str = "würde löschen"  # the same for a dry run
 
 
 _TASKS: dict[str, CleanupTask] = {}
 
 
-def cleanup_task(key: str, label: str):
+def cleanup_task(key: str, label: str, **words: str):
     def decorator(func):
-        _TASKS[key] = CleanupTask(key, label, func)
+        _TASKS[key] = CleanupTask(key, label, func, **words)
         return func
 
     return decorator

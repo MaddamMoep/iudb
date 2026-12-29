@@ -7,10 +7,10 @@ from .models import Paste
 class PasteAdmin(admin.ModelAdmin):
     list_display = ["pk", "submitted_at", "submitted_by", "parser_key", "status", "record_count", "is_compressed"]
     list_filter = ["status", "parser_key"]
-    # The raw text is read-only; large texts are stored compressed and are not found by the search.
+    # The raw text is read-only; it is mostly stored compressed, so it cannot be searched.
     exclude = ["text_plain"]
     readonly_fields = ["raw_text", "sha256", "submitted_at", "processed_at", "result"]
-    search_fields = ["text_plain"]
+    search_fields = ["parser_key", "message", "submitted_by__username"]
 
     @admin.display(boolean=True, description="komprimiert")
     def is_compressed(self, obj):

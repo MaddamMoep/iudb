@@ -1166,24 +1166,32 @@ of 3,765 queries (SQLite 1.3 → 0.3 s, PostgreSQL 4.2 → 0.5 s), with the same
 
 ### Size of the stored results
 
-- **Status:** done (2026-12-29)
+- **Status:** done (fed313f, deployed 2026-12-29)
 - **Source:** production check, 2026-12-29
 - **Area:** `ingest/services.py` (`summarize`), migration `ingest.0003`
 
 66 MB of the 151 MB were `Paste.result`, 63 MB of it 345,000 lines "unverändert" from research and
 building lists. More than 10 unchanged records are now one line with their number; the migration
 shortens the stored results the same way (66 → 3 MB, 4 s on a copy of the production data). SQLite
-reuses the space; `VACUUM` once shrinks the file (151 → 86 MB) and with it every backup.
+reuses the space; `VACUUM` once shrinks the file (152 → 87 MB, done on production) and with it every backup.
 
 ### Size of the stored texts
 
-- **Status:** idea
+- **Status:** done (2026-12-29)
 - **Source:** production check, 2026-12-29
-- **Area:** `ingest` (`Paste.raw_text`), userscript
+- **Area:** `ingest/textdelta.py`, `ingest/cleanup.py` (task `texts`), migration `ingest.0004`
 
-What still grows are the texts: about 7 MB a day compressed (almost all `api_buildings` and
-`api_research`) and 2 to 3 MB a day below the limit for compression (8 KB). Consecutive lists of
-the same member are nearly equal: research differs in 6 of 4,800 values, buildings in 1.4 %.
+The texts grew by about 10 MB a day, although consecutive lists of a member are nearly equal
+(research differs in 6 of 4,800 values, buildings in 1.4 %). The daily `cleanup` now stores each
+text as its differences to an earlier one of the same member and page (`TextBase`). Pastes still
+arrive in full, and each repacked text is restored and compared first.
+
+Rehearsed on a copy of the production database: file 87 → 24 MB after `VACUUM`, all 8,873 texts
+equal, first run 62 s, reading a text 2 ms, way back to migration 0003 also without a difference.
+
+Tried on 8,873 production texts (64 MB): only compressing everything gives 50 MB, differences to
+one base per member and page 6.3 MB, trying five bases 6.5 MB. zlib with the base as dictionary
+does not help for the long lists, because its window is only 32 KB.
 
 ### Data growth and retention
 

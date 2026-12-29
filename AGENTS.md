@@ -48,8 +48,8 @@ When a docstring quotes game text, keep the quote in German, e.g.
 ## Core design rules
 
 1. **Store raw text first.** Every paste is saved as `Paste` before parsing. Parsers may fail or
-   change; `manage.py reparse` re-processes stored pastes. Never drop the raw text. Large texts are
-   stored compressed: always read and write `Paste.raw_text`, never the columns behind it.
+   change; `manage.py reparse` re-processes stored pastes. Never drop the raw text. Texts are
+   stored compressed or as differences to a similar one: always read and write `Paste.raw_text`, never the columns behind it.
 2. **Parsers are pure.** `recognize(text) -> float` and `parse(text) -> ParseResult` do not touch
    the database. Domain apps store records through handlers registered with
    `@handles(kind)` in `<app>/handlers.py`. `ingest` must not import domain models.

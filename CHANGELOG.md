@@ -17,7 +17,12 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 - Run `manage.py reparse --parser api_ranking` once: it links known players to their id in the
   game, so a renamed player keeps the score history.
 - Unchanged records are now stored as one line per text; a migration shortens the stored results.
-  With SQLite, run `VACUUM` once afterwards to shrink the file (docs/operations.md, "Data growth").
+- `manage.py cleanup` now also repacks the pasted texts: it stores each one as its differences to a
+  similar earlier text (about 10× smaller again). The first run takes about a minute per 8,000
+  texts. The admin search no longer looks into the texts. Before going back to an older version,
+  run `manage.py migrate ingest 0003`, which restores the full texts.
+- With SQLite, run `VACUUM` once after that first run to shrink the file (docs/operations.md,
+  "Data growth").
 
 ### Added
 

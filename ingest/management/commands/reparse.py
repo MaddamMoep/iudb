@@ -44,7 +44,7 @@ class Command(BaseCommand):
             self.stdout.write(f"{total} Texte würden neu ausgewertet.")
             return
         stats: dict[str, int] = {}
-        for paste in pastes.iterator(chunk_size=200):
+        for paste in pastes.select_related("text_base").iterator(chunk_size=200):
             process(paste)
             stats[paste.status] = stats.get(paste.status, 0) + 1
         summary = ", ".join(f"{k}: {v}" for k, v in sorted(stats.items())) or "nichts zu tun"
