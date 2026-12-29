@@ -817,6 +817,33 @@ To check first, with the responses of `/planet` and `/research` from a sitter se
 own id, the present check does not notice and the data would be mixed. Also read what the game
 rules allow while sitting. No game passwords or sitter logins are stored (design rule 8).
 
+### Admins act for another member
+
+- **Status:** idea
+- **Source:** maintainer, 2026-12-29
+- **Area:** `accounts` (middleware, member list, `AuditEvent`), `ingest` (`Paste`), base layout
+
+An admin switches to a member in iudb and then uses the site as that member: paste pages, create,
+confirm and close orders, enter deliveries. Useful for members who are away or need help. Only
+inside iudb; it has nothing to do with the login to the game.
+
+Sketch:
+
+- "Als … handeln" in the member list, for admins only (not HP/HC). The session keeps the admin's
+  login and stores the chosen member; a middleware after the authentication sets `request.user` to
+  the member and `request.acting_admin` to the admin, so the views need no change and the
+  member's rights apply. Checked on every request: the admin is still an admin.
+- A clear bar on every page, "Du handelst als …", with a button to switch back. It ends by itself
+  after a while (e.g. an hour) and on logout.
+- The audit log names both, also for start and end: `AuditEvent` gets a field for the acting
+  admin, filled in `AuditEvent.log`. `Paste` notes who really entered the text.
+- Not while switched: password, access tokens and OAuth consent of the member, the Django admin,
+  and switching to another admin.
+
+Open: whether the member is told (note on the profile or home page), and whether orders and
+deliveries show "eingetragen von …" to everyone. A smaller first step would be a field "Für
+Mitglied" on the paste form only.
+
 ### Reset at round end
 
 - **Status:** idea
