@@ -1,0 +1,25 @@
+{% extends "core/base.html" %}{% load iudb %}
+{% block title %}Bedarf für die Teamziele · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Bedarf für die Teamziele</h2>
+  <nav><a href="{% url 'team_goals' %}">Teamziele</a></nav>
+</div>
+<p class="muted">Was den Mitgliedern für ihre offenen Teamziele fehlt, mit allen Voraussetzungen; in Klammern der gesamte Bedarf. Bei Zielen für einzelne Mitglieder zählt nur, wer sie übernommen hat.</p>
+{% if need.rows %}
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Mitglied</th><th class="num">Schritte</th><th class="num">FP</th>{% for key, name in need.names %}<th class="num">{{ name }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for member, result, cells in need.rows %}
+    <tr><td>{{ member.username }}</td><td class="num">{{ result.step_count }}</td><td class="num">{% if result.fp %}{{ result.fp|de_number }}{% endif %}</td>{% for c in cells %}<td class="num">{% if c %}{% if c.missing is None %}?{% elif c.missing %}<strong>{{ c.missing|de_number }}</strong>{% else %}✓{% endif %} <small class="muted">({{ c.need|de_number }})</small>{% endif %}</td>{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><th>Fehlt zusammen</th><th></th><th></th>{% for amount in need.missing %}<th class="num">{{ amount|de_number }}</th>{% endfor %}</tr>
+  <tr><td>Bedarf zusammen</td><td></td><td></td>{% for amount in need.needed %}<td class="num">{{ amount|de_number }}</td>{% endfor %}</tr></tfoot>
+</table>
+</div>
+{% if need.without_stock %}<p class="muted"><small>? = Bestand unbekannt, in „Fehlt zusammen“ nicht enthalten: {% for member in need.without_stock %}{{ member.username }}{% if not forloop.last %}, {% endif %}{% endfor %}.</small></p>{% endif %}
+<p class="muted"><small>Überschüsse anderer Mitglieder sind nicht gegengerechnet; siehe <a href="{% url 'economy_overview' %}">Wirtschaft</a>.</small></p>
+{% else %}<p>Niemand hat gerade ein offenes Teamziel.</p>{% endif %}
+{% endblock %}

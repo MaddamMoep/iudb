@@ -20,7 +20,7 @@ from techtree.models import Cost, Resource, TechItem
 
 from .holdings import POPULATION, Holdings, Stock, holdings, place_key, stock
 from .models import BuildPlan, PlanGoal
-from .requirements import Requirements
+from .requirements import Requirements, TechRules
 
 
 def has_levels(item: TechItem) -> bool:
@@ -64,6 +64,7 @@ class GoalState:
 
 @dataclass
 class ResourceRow:
+    key: str
     name: str
     need: int
     have: float | None
@@ -206,7 +207,7 @@ def _count_goal(state: GoalState, have: Holdings, planned: dict[str, Counter]) -
     state.missing = max(goal.amount - state.have - state.running - state.covered, 0)
 
 
-def _notes(state: GoalState, have: Holdings, plan: BuildPlan) -> None:
+def _notes(state: GoalState, have: Holdings, from_scratch: bool) -> None:
     goal, item = state.goal, state.goal.item
     attributes = item.attributes or {}
     limit = attributes.get("limit")
@@ -217,7 +218,7 @@ def _notes(state: GoalState, have: Holdings, plan: BuildPlan) -> None:
         and (goal.planet or attributes.get("limit_scope") == "Spieler")
     ):
         state.notes.append(f"Das Spiel erlaubt höchstens {limit} pro {attributes.get('limit_scope') or 'Planet'}.")
-    if plan.from_scratch or state.done or item.kind not in (TechItem.Kind.BUILDING, TechItem.Kind.DEFENSE):
+    if from_scratch or state.done or item.kind not in (TechItem.Kind.BUILDING, TechItem.Kind.DEFENSE):
         return
     place = place_key(goal.planet)
     if place and place not in have.at and (have.at or item.pk in have.owned):
@@ -231,18 +232,33 @@ def _best_place(item_id: int, there: Requirements, have: Holdings) -> str:
     return min(sorted(have.at), key=lambda place: len(there.missing(item_id, place)), default="")
 
 
+def progress(have: Holdings, goal: PlanGoal) -> GoalState:
+    """How far a single goal is, without steps and costs."""
+    state = GoalState(goal, levels=has_levels(goal.item))
+    _count_goal(state, have, defaultdict(Counter))
+    return state
+
+
 def evaluate(plan: BuildPlan, now: datetime) -> Evaluation:
     goals = list(plan.goals.select_related("item"))
-    have = Holdings() if plan.from_scratch else holdings(plan.user, now)
+    if plan.from_scratch:
+        return evaluate_goals(None, goals, Holdings())
+    return evaluate_goals(plan.user, goals, holdings(plan.user, now))
+
+
+def evaluate_goals(user, goals: list[PlanGoal], have: Holdings, rules: TechRules | None = None) -> Evaluation:
+    """``user`` None: a new start, with neutral costs and without stock."""
+    from_scratch = user is None
+    rules = rules or TechRules()
     result = Evaluation()
     finished = {place: set(+counts) for place, counts in have.at.items()}
     for goal in goals:
         if goal.done_at:  # done by hand counts as there for the other goals as well
             finished.setdefault(place_key(goal.planet), set()).add(goal.item_id)
-    by_planet = plan.from_scratch or bool(have.at)
-    now_there = Requirements(finished, have.owned, by_planet)
+    by_planet = from_scratch or bool(have.at)
+    now_there = Requirements(rules, finished, have.owned, by_planet)
     # what is being built needs no step any more, and later goals build on earlier ones
-    then_there = Requirements(finished, have.owned, by_planet)
+    then_there = Requirements(rules, finished, have.owned, by_planet)
     for place, counts in have.running.items():
         then_there.add(place, set(counts))
 
@@ -251,7 +267,7 @@ def evaluate(plan: BuildPlan, now: datetime) -> Evaluation:
     for goal in goals:
         state = GoalState(goal, levels=has_levels(goal.item))
         _count_goal(state, have, planned)
-        _notes(state, have, plan)
+        _notes(state, have, from_scratch)
         result.goals.append(state)
         if state.done:
             state.missing = 0
@@ -270,7 +286,7 @@ def evaluate(plan: BuildPlan, now: datetime) -> Evaluation:
     item_ids = {pk for state, ids in needed for pk in ids | {state.goal.item_id}}
     items = TechItem.objects.in_bulk(item_ids)
     order, result.cycle = topological(item_ids)
-    prices = _Prices(item_ids, {} if plan.from_scratch else factors_for(plan.user, item_ids))
+    prices = _Prices(item_ids, {} if from_scratch else factors_for(user, item_ids))
     names = dict(Resource.objects.values_list("key", "name"))
     names.setdefault(POPULATION, "Bevölkerung")
     totals: Counter = Counter()
@@ -291,12 +307,12 @@ def evaluate(plan: BuildPlan, now: datetime) -> Evaluation:
             if step.unknown and step.item not in result.unknown:
                 result.unknown.append(step.item)
 
-    if not plan.from_scratch:
-        result.stock = stock(plan.user)
-        result.rate = PlanetStatus.research_rate(plan.user)
+    if not from_scratch:
+        result.stock = stock(user)
+        result.rate = PlanetStatus.research_rate(user)
     known = result.stock.planets > 0
     for key, name in names.items():
         if totals[key]:
             have_now = result.stock.amounts.get(key, 0) if known else None
-            result.resources.append(ResourceRow(name, totals[key], have_now, result.stock.per_hour.get(key)))
+            result.resources.append(ResourceRow(key, name, totals[key], have_now, result.stock.per_hour.get(key)))
     return result

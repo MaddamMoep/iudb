@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -58,10 +58,24 @@ def _planet_counts(planet: MemberPlanet, now: datetime) -> tuple[Counter, Counte
 
 
 def holdings(user, now: datetime) -> Holdings:
-    result = Holdings()
-    marks = list(OwnedTech.objects.filter(user=user))
-    result.owned = {mark.item_id for mark in marks}
-    planets = list(MemberPlanet.objects.filter(user=user).prefetch_related("buildings", "constructions"))
+    return holdings_of([user], now)[user.pk]
+
+
+def holdings_of(users, now: datetime) -> dict[int, Holdings]:
+    """Holdings by user id, loaded with the same few queries for any number of members."""
+    marks, planets, ships = defaultdict(list), defaultdict(list), defaultdict(list)
+    for mark in OwnedTech.objects.filter(user__in=users):
+        marks[mark.user_id].append(mark)
+    for planet in MemberPlanet.objects.filter(user__in=users).prefetch_related("buildings", "constructions"):
+        planets[planet.user_id].append(planet)
+    stocks = ShipStock.objects.filter(snapshot__user__in=users, item__isnull=False).select_related("snapshot")
+    for ship in stocks:
+        ships[ship.snapshot.user_id].append(ship)
+    return {user.pk: _holdings(marks[user.pk], planets[user.pk], ships[user.pk], now) for user in users}
+
+
+def _holdings(marks: list, planets: list, ships: list, now: datetime) -> Holdings:
+    result = Holdings(owned={mark.item_id for mark in marks})
     summed = Counter()
     for planet in planets:
         done, running = _planet_counts(planet, now)
@@ -87,7 +101,7 @@ def holdings(user, now: datetime) -> Holdings:
     if complete_since is not None:
         result.counted |= set(summed)
 
-    for ship in ShipStock.objects.filter(snapshot__user=user, item__isnull=False).select_related("snapshot"):
+    for ship in ships:
         result.ships_at.setdefault(ship.snapshot.coords, Counter())[ship.item_id] += ship.count
     return result
 

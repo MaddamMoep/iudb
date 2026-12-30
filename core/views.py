@@ -15,6 +15,7 @@ from fleet.defense import alerts
 from fleet.incoming import incoming
 from ingest.models import Paste
 from logistics.models import Order
+from planning.team import open_goals_of
 from scans.models import GeoScan, Planet
 from scans.queries import best_free_planets, rated_scans
 from techtree.models import OwnedTech, TechItem
@@ -51,6 +52,7 @@ def home(request):
         "acted_for_me": _acted_for(request),
         "threats": [f for f in incoming(timezone.now()) if f.suspicious] if request.user.can_see_economy else [],
         "attacks": alerts(request.user) if request.user.can_see_economy else [],
+        "team_goals": open_goals_of(request.user, timezone.now()) if can_submit else [],
         "planet_count": Planet.objects.count(),
         "geoscan_count": GeoScan.objects.surveyed().count(),
         "geoscans_week": GeoScan.objects.surveyed()

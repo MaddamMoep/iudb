@@ -926,8 +926,7 @@ Open:
 
 ### Build planner for members and the alliance
 
-- **Status:** in progress (step 1 done 2026-12-30; step 2 possible with the stored data; step 3 needs
-  more game formulas)
+- **Status:** in progress (steps 1 and 2 done 2026-12-30; step 3 needs more game formulas)
 - **Source:** alliance member, 2026-12-30, with a spreadsheet planner of the old game
 - **Area:** `planning`, on top of `techtree` (path planner), `economy`, `logistics`
 
@@ -968,6 +967,14 @@ except for research and for buildings allowed once per player. A goal without a 
 for the planet where the least is missing; without buildings per planet (userscript) a building
 counts wherever it is. The path planner still counts buildings on any planet.
 
+Done 2026-12-30, step 2: page "Teamziele" (`/ausbauplan/team/`, `planning/team.py`). Admins, HP and HC set
+goals for all members or for a number of them, with date and note; members take one on or are assigned
+(the select shows the play style). Progress of everyone as a matrix, visible to all members but not to
+guests; members without pasted pages can tick a goal off. Each member sees what they lack for their
+own goals; admins, HP and HC see it for everyone ("Bedarf aller"). "Fehlendes bestellen" on a plan and
+on the team page opens the order form prefilled, nothing is ordered without the member. The need
+covers team goals only, not the personal plans, since several plans of a member may be alternatives.
+
 Known: base costs, build times, production, operating costs, maximum counts and requirements come
 from the game API; the spreadsheet values compared (mines, steel works, houses, labs, solar)
 match the game except one (iron of "kleiner Eisenminenkomplex": 200 there, 370 in the game).
@@ -986,7 +993,8 @@ Decided (maintainer, 2026-12-30): a new start without any planet data must be pl
 spreadsheet. Personal plans are visible to their owner and from HC upwards (HC, HP; admins as in
 `manager_required`), not to other members.
 
-Open: who may set team goals (proposal: the same group).
+Open: whether HC should set team goals as well (built as proposed: admins, HP and HC); whether surplus
+of other members should be set against the shortages.
 
 ### Sitter orders without logins
 

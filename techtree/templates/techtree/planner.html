@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head">
   <h2>Pfadplaner</h2>
-  <nav><a href="{% url 'tech_list' %}">Liste</a><a href="{% url 'tech_graph' %}">Karte</a>{% if user.can_submit %}<a href="{% url 'plan_list' %}">Ausbaupläne</a>{% endif %}</nav>
+  <nav><a href="{% url 'tech_list' %}">Liste</a><a href="{% url 'tech_graph' %}">Karte</a>{% if user.can_submit %}<a href="{% url 'plan_list' %}">Ausbaupläne</a><a href="{% url 'team_goals' %}">Teamziele</a>{% endif %}</nav>
 </div>
 <form method="get">
   <fieldset role="group">

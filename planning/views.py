@@ -9,12 +9,14 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.permissions import submit_required
+from logistics.models import Order
 from techtree.models import MemberPlanet, TechItem
 from techtree.views import group_items, queue_state
 
 from .evaluate import evaluate
 from .forms import GoalForm, NewGoalForm, PlanForm
 from .models import BuildPlan, PlanGoal
+from .orders import order_url
 
 MAX_PLANS = 20
 MAX_GOALS = 60
@@ -45,9 +47,12 @@ def _planets(user):
 @submit_required
 def plan_list(request):
     """The member's own plans; admins, HP and HC also see those of the others. ``?ziel=<slug>``
-    (from the path planner) offers to put that item on one of the plans."""
+    (from the path planner or a team goal, there with ``anzahl``) offers to put it on one of the plans."""
     target = TechItem.objects.filter(slug=request.GET.get("ziel", ""), is_placeholder=False).first()
-    query = f"?{urlencode({'ziel': target.slug})}" if target else ""
+    query = ""
+    if target:
+        amount = {"anzahl": request.GET["anzahl"]} if request.GET.get("anzahl", "").isdecimal() else {}
+        query = f"?{urlencode({'ziel': target.slug} | amount)}"
     plans = BuildPlan.objects.annotate(goal_count=Count("goals"))
     own = list(plans.filter(user=request.user))
     form = PlanForm(request.POST or None)
@@ -87,6 +92,10 @@ def plan_detail(request, pk):
         items = TechItem.objects.filter(is_placeholder=False).order_by("kind", "category", "name")
         context["target_groups"] = group_items(items, set())
         context["selected"] = request.GET.get("ziel", "")
+        amount = request.GET.get("anzahl", "")
+        context["amount"] = amount if amount.isdecimal() else 1
+        context["order_url"] = order_url(result, plan.name)
+        context["open_orders"] = Order.objects.filter(requester=request.user, status=Order.Status.OPEN).count()
     return render(request, "planning/plan_detail.html", context)
 
 

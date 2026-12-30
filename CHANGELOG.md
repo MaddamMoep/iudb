@@ -21,6 +21,12 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   prerequisites, leaves out what is there or under construction, and sums costs, research points and
   build time, next to stock and production of all planets. Goals are ticked off by the pasted pages or by
   hand. A plan marked "Neustart" starts from nothing. Only the member, HC, HP and admins see a plan.
+- **Team goals:** the new page "Teamziele" (from "Planer"). Admins, HP and HC set a goal for all members or
+  for a number of them ("2 members with a shipyard"), with a date. Members take one on or are assigned;
+  everyone sees who is how far, and the start page lists the member's own open goals. The page shows
+  which resources are missing, for admins, HP and HC for all members together.
+- **Order what is missing:** a build plan and the team goals open a new order with the missing
+  resources filled in.
 - **Userscript in the member list:** the new column "Script" shows who uses the userscript and in
   which version; outdated versions are highlighted, the tooltip names the last delivery. The script
   reports its version from 1.7.0 on, older ones appear as "≤ 1.6.1". Members should update it.

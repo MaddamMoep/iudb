@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head">
   <h2>Ausbaupläne</h2>
-  <nav><a href="{% url 'planner' %}">Pfadplaner</a><a href="{% url 'plan_list' %}" aria-current="page">Ausbaupläne</a></nav>
+  <nav><a href="{% url 'planner' %}">Pfadplaner</a><a href="{% url 'plan_list' %}" aria-current="page">Ausbaupläne</a><a href="{% url 'team_goals' %}">Teamziele</a></nav>
 </div>
 <p class="muted">Sammle mehrere Ziele in einer Reihenfolge, z. B. „Forschung X“ und danach „3 × Gebäude Y auf 3:42:3“. iudb ergänzt fehlende Voraussetzungen, rechnet Kosten und Forschungspunkte zusammen und hakt ab, was deine eingefügten Seiten als fertig zeigen.</p>
 {% if target %}<article class="flash flash-info">{% if own %}Wähle den Plan, in den „{{ target.name }}“ soll, oder lege einen neuen an.{% else %}Lege zuerst einen Plan an, dann kannst du „{{ target.name }}“ hinzufügen.{% endif %}</article>{% endif %}

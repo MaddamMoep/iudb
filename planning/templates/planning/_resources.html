@@ -1,0 +1,15 @@
+{% load iudb %}{% if result.resources %}
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Rohstoff</th><th class="num">Bedarf</th>{% if result.stock.planets %}<th class="num">Bestand</th><th class="num">Fehlt</th><th class="num">pro Stunde</th><th>Produziert in etwa</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for r in result.resources %}
+    <tr><td>{{ r.name }}</td><td class="num">{{ r.need|de_number }}</td>{% if result.stock.planets %}<td class="num">{{ r.have|de_number }}</td><td class="num">{% if r.missing %}<strong>{{ r.missing|de_number }}</strong>{% else %}–{% endif %}</td><td class="num">{% if r.per_hour is not None %}{{ r.per_hour|de_number }}{% endif %}</td><td>{% if not r.missing %}✓ reicht{% elif r.hours %}{{ r.hours|hours_text }}{% elif r.per_hour is not None %}<span class="muted">nicht durch eigene Produktion</span>{% else %}<span class="muted">unbekannt</span>{% endif %}</td>{% endif %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if result.stock.planets %}<p class="muted"><small>Bestand und Produktion {% if result.stock.planets == 1 %}des einen bekannten Planeten, Stand{% else %}aller {{ result.stock.planets }} bekannten Planeten zusammen, ältester Stand{% endif %} vom {{ result.stock.oldest|date:"d.m.Y H:i" }}. Ob die Rohstoffe auf dem richtigen Planeten liegen und ins Lager passen, prüft iudb nicht.</small></p>
+{% elif not neutral %}<p class="muted"><small>Bestand unbekannt: Mit eingefügten Planetenseiten zeigt iudb auch, was noch fehlt.</small></p>{% endif %}
+{% if order_url %}<p><a href="{{ order_url }}" role="button" class="secondary">Fehlendes bestellen</a>{% if open_orders %} <small class="muted">Du hast schon {{ open_orders }} offene Bestellung{{ open_orders|pluralize:"en" }}.</small>{% endif %}</p>{% endif %}
+{% endif %}

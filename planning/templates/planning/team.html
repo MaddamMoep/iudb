@@ -1,0 +1,65 @@
+{% extends "core/base.html" %}{% load iudb %}
+{% block title %}Teamziele · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Teamziele</h2>
+  <nav><a href="{% url 'planner' %}">Pfadplaner</a><a href="{% url 'plan_list' %}">Ausbaupläne</a><a href="{% url 'team_goals' %}" aria-current="page">Teamziele</a>{% if user.can_manage_members %}<a href="{% url 'team_need' %}">Bedarf aller</a><a href="{% url 'team_goal_create' %}" role="button">Neues Teamziel</a>{% endif %}</nav>
+</div>
+<p class="muted">Was die Allianz gemeinsam erreichen will. Den Fortschritt liest iudb aus den eingefügten Seiten der Mitglieder; du kannst ein Ziel auch von Hand abhaken. Anlegen und andere einteilen können Admins, HP und HC.</p>
+{% for state, me in mine %}
+<section class="team-goal" id="ziel-{{ state.goal.pk }}">
+  <div class="plan-goal">
+    <div><strong>{% include "planning/_goal_title.html" with goal=state.goal levels=me.state.levels %}</strong>
+      <small class="muted">{% if state.goal.wanted %}{{ state.goal.wanted }} Mitglied{{ state.goal.wanted|pluralize:"er" }}{% else %}alle Mitglieder{% endif %}{% if state.goal.due %} · bis {{ state.goal.due|date:"d.m.Y" }}{% endif %}</small>{% if state.overdue %} <small>⚠ überfällig</small>{% endif %}</div>
+    <div class="plan-actions">
+      {% if not me.done %}<a href="{% url 'plan_list' %}?ziel={{ state.goal.item.slug }}&amp;anzahl={{ state.goal.amount }}">in meinen Plan</a>{% endif %}
+      {% if user.can_manage_members %}<a href="{% url 'team_goal_edit' state.goal.pk %}">ändern</a>
+      <form method="post" action="{% url 'team_goal_close' state.goal.pk %}">{% csrf_token %}<button type="submit" class="linklike">abschließen</button></form>{% endif %}
+    </div>
+  </div>
+  {% if state.goal.note %}<p>{{ state.goal.note }}</p>{% endif %}
+  <div class="progress"><span style="width: {{ state.percent }}%"></span></div>
+  <p>{% if state.reached %}✓ erreicht: {% endif %}{{ state.done_count }} von {{ state.wanted }} haben es{% if state.open_places %} · <strong>noch {{ state.open_places }} gesucht</strong>{% endif %}</p>
+  {% if state.goal.wanted %}
+  <div>Übernommen von: {% for m in state.assigned %}{{ m.user.username }}{% if m.done %} ✓{% endif %}{% if user.can_manage_members and m.user.pk != user.pk %} <form method="post" action="{% url 'team_goal_assign' state.goal.pk %}" class="inline-form">{% csrf_token %}<input type="hidden" name="mitglied" value="{{ m.user.pk }}"><input type="hidden" name="weg" value="1"><button type="submit" class="linklike" aria-label="{{ m.user.username }} entfernen" title="entfernen">✕</button></form>{% endif %}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">niemandem</span>{% endfor %}</div>
+  {% endif %}
+  <div class="plan-actions">
+    {% if state.goal.wanted %}{% if me.assignment %}<form method="post" action="{% url 'team_goal_assign' state.goal.pk %}">{% csrf_token %}<input type="hidden" name="weg" value="1"><button type="submit" class="linklike">doch nicht übernehmen</button></form>{% elif not me.done %}<form method="post" action="{% url 'team_goal_assign' state.goal.pk %}">{% csrf_token %}<button type="submit" class="linklike">ich übernehme das</button></form>{% endif %}{% endif %}
+    {% if me.assignment.done_at %}<form method="post" action="{% url 'team_goal_done' state.goal.pk %}">{% csrf_token %}<button type="submit" class="linklike">mein Häkchen zurücknehmen</button></form>{% elif not me.done %}{% if me.assignment or not state.goal.wanted %}<form method="post" action="{% url 'team_goal_done' state.goal.pk %}">{% csrf_token %}<button type="submit" class="linklike">für mich abhaken</button></form>{% endif %}{% endif %}
+  </div>
+  {% if user.can_manage_members and state.goal.wanted %}
+  <form method="post" action="{% url 'team_goal_assign' state.goal.pk %}" class="assign">
+    {% csrf_token %}
+    <select name="mitglied" required aria-label="Mitglied einteilen"><option value="">Mitglied einteilen …</option>{% for m in state.members %}{% if not m.assignment and not m.done %}<option value="{{ m.user.pk }}">{{ m.user.username }}{% if m.user.play_style %} ({{ m.user.get_play_style_display }}){% endif %}{% if m.state.have %} – hat {{ m.state.have }}{% endif %}</option>{% endif %}{% endfor %}</select>
+    <button type="submit">einteilen</button>
+  </form>
+  {% endif %}
+</section>
+{% empty %}<p>Noch keine offenen Teamziele.</p>{% endfor %}
+
+{% if result %}
+<h4>Was dir für deine offenen Teamziele fehlt</h4>
+<p class="muted"><small>{{ result.step_count }} Schritte mit allen Voraussetzungen{% if result.fp %}, {{ result.fp|de_number }} FP{% if result.research_hours %} ({{ result.research_hours|hours_text }}){% endif %}{% endif %}{% if result.build_hours %}, {{ result.build_hours|hours_text }} Bauzeit nacheinander{% endif %}. Die einzelnen Schritte siehst du, wenn du ein Ziel in deinen Plan übernimmst.</small></p>
+{% include "planning/_resources.html" %}
+{% endif %}
+
+{% if states %}
+<h4>Wer ist wie weit?</h4>
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Mitglied</th>{% for s in states %}<th>{{ s.goal.item.name }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for member, cells in matrix %}
+    <tr><td>{{ member.username }}</td>{% for c in cells %}<td>{% if c.done %}✓{% if c.assignment.done_at %} <small class="muted">von Hand</small>{% endif %}{% elif c.state.goal.item.kind == "research" %}<span class="muted">–</span>{% else %}{{ c.state.have|de_number }}/{{ c.state.goal.amount|de_number }}{% if c.state.running %} <small class="muted">+{{ c.state.running }} im Bau</small>{% endif %}{% endif %}{% if c.assignment and not c.done %} <small title="hat das Ziel übernommen">übernommen</small>{% endif %}</td>{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted"><small>Wer seine Gebäude- und Forschungsseiten nicht einfügt, steht hier zu niedrig. Bei Gebäuden mit Stufen zählt der Planet mit der höchsten Stufe, sonst die Anzahl auf allen Planeten.</small></p>
+{% endif %}
+
+{% if closed %}
+<h4>Abgeschlossen</h4>
+<ul>{% for goal in closed %}<li>{{ goal.item.name }} <small class="muted">am {{ goal.closed_at|date:"d.m.Y" }}</small></li>{% endfor %}</ul>
+{% endif %}
+{% endblock %}

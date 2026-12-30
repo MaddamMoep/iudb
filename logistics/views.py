@@ -18,7 +18,16 @@ from techtree.models import Resource, TechItem
 
 from .booking import BookingError, book_assignment, book_claim, book_delivery, form_messages
 from .calculator import CARGO_CLASSES, LOADABLE, SPACE, plan, transporters
-from .forms import AssignForm, ClaimForm, DeliveryForm, OfferFilterForm, OfferForm, OrderFilterForm, OrderForm
+from .forms import (
+    AssignForm,
+    ClaimForm,
+    DeliveryForm,
+    OfferFilterForm,
+    OfferForm,
+    OrderFilterForm,
+    OrderForm,
+    orderable_resources,
+)
 from .handlers import book_on_order, is_own, line_key, open_orders_for, unassigned
 from .incoming import shipments, shipments_by_order
 from .models import (
@@ -85,12 +94,27 @@ def incoming_list(request):
     return render(request, "logistics/incoming_list.html", context)
 
 
+def _wanted_items(params) -> dict:
+    """Prefilled order from a link, e.g. what a build plan is short of: ``?eisen=500&zweck=…&ziel=3:42:3``."""
+    initial = {}
+    if parse_coords(params.get("ziel", "")):
+        initial["target"] = params["ziel"][:20]
+    if params.get("zweck"):
+        initial["purpose"] = params["zweck"][:100]
+    for resource in orderable_resources():
+        amount = params.get(resource.key, "")
+        if amount.isdecimal() and len(amount) <= 15:
+            initial[f"res_{resource.pk}"] = int(amount)
+    return initial
+
+
 @submit_required
 def order_create(request):
     initial = {}
     home = parse_coords(request.user.home_planet)
     if home:
         initial["target"] = "{}:{}:{}".format(*home)
+    initial |= _wanted_items(request.GET)
     form = OrderForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         galaxy, system, position = form.cleaned_data["target"]

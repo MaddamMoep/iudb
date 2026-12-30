@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head">
   <h2>{{ plan.name }}{% if not may_change %} <small class="muted">von {{ plan.user.username }}</small>{% endif %}</h2>
-  <nav><a href="{% url 'plan_list' %}">Alle Pläne</a><a href="{% url 'planner' %}">Pfadplaner</a>{% if may_change %}<a href="{% url 'plan_edit' plan.pk %}">bearbeiten</a>{% endif %}</nav>
+  <nav><a href="{% url 'plan_list' %}">Alle Pläne</a><a href="{% url 'team_goals' %}">Teamziele</a><a href="{% url 'planner' %}">Pfadplaner</a>{% if may_change %}<a href="{% url 'plan_edit' plan.pk %}">bearbeiten</a>{% endif %}</nav>
 </div>
 {% if plan.from_scratch %}<p class="muted">Neustart: ab null geplant, mit neutralen Kosten. Vorhandenes und Vorräte zählen nicht; hake Ziele von Hand ab.</p>{% endif %}
 {% if result.cycle %}<article class="flash flash-warning">Im Techtree gibt es einen Kreis. Die Reihenfolge ist deshalb nicht ganz sicher.</article>{% endif %}
@@ -68,15 +68,10 @@
   {% csrf_token %}
   <label>Neues Ziel
     <select name="item" required>
-      <option value="">Ziel wählen …</option>
-      {% for group in target_groups %}
-      <optgroup label="{{ group.kind|kind_icon }} {{ group.label }}">
-        {% for category in group.categories %}{% for t in category.items %}<option value="{{ t.slug }}"{% if selected == t.slug %} selected{% endif %}>{{ t.name }}{% if t.category %} ({{ t.category }}){% endif %}</option>{% endfor %}{% endfor %}
-      </optgroup>
-      {% endfor %}
+      {% include "planning/_targets.html" %}
     </select>
   </label>
-  <label>Anzahl oder Stufe <input type="number" name="amount" min="1" max="100000" value="1" required></label>
+  <label>Anzahl oder Stufe <input type="number" name="amount" min="1" max="100000" value="{{ amount|default:1 }}" required></label>
   <label>Planet <input type="text" name="planet" maxlength="100" list="eigene-planeten" placeholder="egal"></label>
   <button type="submit">Hinzufügen</button>
 </form>
@@ -84,21 +79,8 @@
 <p class="muted"><small>Die Anzahl ist die gewünschte Gesamtzahl, nicht der Zubau; bei Gebäuden mit Stufen (z. B. Lager) ist sie die Stufe. Bei Forschungen zählen Anzahl und Planet nicht. Vorausgesetzte Gebäude müssen auf demselben Planeten stehen; ohne Planet rechnet iudb mit dem, auf dem am wenigsten fehlt.</small></p>
 {% endif %}
 
-{% if result.resources %}
-<h4>Rohstoffe für alles Offene</h4>
-<div class="overflow-auto">
-<table class="compact striped">
-  <thead><tr><th>Rohstoff</th><th class="num">Bedarf</th>{% if result.stock.planets %}<th class="num">Bestand</th><th class="num">Fehlt</th><th class="num">pro Stunde</th><th>Produziert in etwa</th>{% endif %}</tr></thead>
-  <tbody>
-  {% for r in result.resources %}
-    <tr><td>{{ r.name }}</td><td class="num">{{ r.need|de_number }}</td>{% if result.stock.planets %}<td class="num">{{ r.have|de_number }}</td><td class="num">{% if r.missing %}<strong>{{ r.missing|de_number }}</strong>{% else %}–{% endif %}</td><td class="num">{% if r.per_hour is not None %}{{ r.per_hour|de_number }}{% endif %}</td><td>{% if not r.missing %}✓ reicht{% elif r.hours %}{{ r.hours|hours_text }}{% elif r.per_hour is not None %}<span class="muted">nicht durch eigene Produktion</span>{% else %}<span class="muted">unbekannt</span>{% endif %}</td>{% endif %}</tr>
-  {% endfor %}
-  </tbody>
-</table>
-</div>
-{% if result.stock.planets %}<p class="muted"><small>Bestand und Produktion {% if result.stock.planets == 1 %}des einen bekannten Planeten, Stand{% else %}aller {{ result.stock.planets }} bekannten Planeten zusammen, ältester Stand{% endif %} vom {{ result.stock.oldest|date:"d.m.Y H:i" }}. Ob die Rohstoffe auf dem richtigen Planeten liegen und ins Lager passen, prüft iudb nicht.</small></p>
-{% elif not plan.from_scratch %}<p class="muted"><small>Füge deine Planetenseiten ein, dann zeigt iudb auch Bestand und was noch fehlt.</small></p>{% endif %}
-{% endif %}
+{% if result.resources %}<h4>Rohstoffe für alles Offene</h4>{% endif %}
+{% include "planning/_resources.html" with neutral=plan.from_scratch %}
 
 {% if queues %}
 <h4>Bauplätze</h4>
