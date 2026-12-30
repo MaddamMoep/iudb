@@ -40,7 +40,7 @@ SLED = Speed(400, 3000)
 )
 def test_like_the_game(speed, systems, positions, seconds):
     there = flight_seconds((3, 50, 2), (3, 50 + systems, 2 + positions), speed)
-    assert abs(there - seconds) <= (0 if systems == 0 else 2)
+    assert there == seconds
     assert flight_seconds((3, 50 + systems, 2 + positions), (3, 50, 2), speed) == there
 
 

@@ -617,7 +617,8 @@ Sketch:
 What is known (2026-12-29):
 
 - Flight time: done, `fleet/flight_time.py` computes it from the ships' speeds. Derived from 285
-  member flights, at most 2 seconds off. Not known: flights through a stargate and to another galaxy.
+  member flights; since 2026-12-30 exact (see below). Not confirmed: flights through a stargate and to
+  another galaxy.
 - `/fleet/planet-movements` has the warning time of the planet: 60 minutes without a scanner
   building. Known civil flights within one system take over two hours. Per the maintainer this
   is only the start: the fleet scanner building warns much earlier, and later ships are faster.
@@ -645,11 +646,11 @@ and type (`Pledge`), at most what iudb knows to be there and only if it arrives 
 sorts by latest departure, adds the promises up and marks those already flying (`/fleet/flights`).
 Drills make it testable without an attack.
 
-Found 2026-12-30, not built in yet: the closed formula for flights between systems, from a member's
+Done 2026-12-30: the closed formula for flights between systems, from a member's
 spreadsheet of the old game. With `s` systems and `p` positions difference the seconds are
 `15,000,000 · (p + 5 · s · max(s, 3) / ln(s + 2)) ** 0.25 / speed_gal`. Rounded up, it gives exactly
-the time of all 13 flights between systems in `tests/test_flight_time.py`; it can replace `_REACH` and
-`_CURVE` in `fleet/flight_time.py`. From the same source, without a flight to check them:
+the time of all 13 flights between systems in `tests/test_flight_time.py` and replaced the fitted curve
+in `fleet/flight_time.py`. From the same source, not built in because there is no flight to check them:
 
 - To another galaxy (`g` galaxies difference): `p + 100 · s · max(s, 3) / ln(s + 2) + 3000 · g² / ln(g + 50)`
   in the brackets.
