@@ -16,6 +16,13 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   already on the way. The start page reminds everyone and names the member's own latest departure.
   An incoming fleet can be taken over with one click. New MCP tool `defense_plans`. Combat values
   are not known yet, so iudb does not say whether the defense is enough.
+- **Attack plans:** the new page "Angriffspläne" (from "Abwehr" and "Schiffe der Mitglieder"): a member
+  plans an attack on a planet in one or more waves, each with its own arrival. The others promise ships
+  per wave, and iudb shows between which times each has to leave so that all arrive within the plan's
+  window (15 minutes by default), and marks flights that miss it. The page also shows what is known of
+  the target: owner, age of the data, who has it in sight, which telescope would help if nobody has, and
+  other planets of the owner and the alliance nearby. The start page names the member's own latest
+  departure. All members see the plans, guests never. iudb only plans and does not judge the strength.
 - **Build plans:** the new page "Ausbaupläne" (from "Planer"). A member collects several goals in an
   order, e.g. a research, then "3 × building Y on 3:42:3" or a storage of level 5. iudb adds the missing
   prerequisites, leaves out what is there or under construction, and sums costs, research points and

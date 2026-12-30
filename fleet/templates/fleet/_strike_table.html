@@ -1,0 +1,19 @@
+{% if plans %}
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Ziel</th><th>Art</th><th>Ankunft</th><th class="num">Wellen</th><th class="num">Zusagen</th><th>Angelegt von</th></tr></thead>
+  <tbody>
+  {% for p in plans %}
+    <tr>
+      <td><a href="{{ p.get_absolute_url }}">{{ p.coords }}</a>{% if p.closed_at %} <small class="muted">beendet</small>{% endif %}</td>
+      <td>{% if p.is_drill %}Übung{% else %}<strong>Angriff</strong>{% endif %}</td>
+      <td>{% if p.first %}{{ p.first|date:"d.m. H:i" }}{% if p.last != p.first %} bis {{ p.last|date:"d.m. H:i" }}{% endif %}{% else %}–{% endif %}</td>
+      <td class="num">{{ p.wave_count }}</td>
+      <td class="num">{{ p.pledge_count }}</td>
+      <td>{{ p.created_by.username|default:"–" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}<p class="muted">{{ empty }}</p>{% endif %}

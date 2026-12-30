@@ -1,0 +1,28 @@
+{% extends "core/base.html" %}
+{% block title %}{% if wave %}Welle bearbeiten{% elif plan %}{{ plan.kind }} bearbeiten{% else %}Angriff planen{% endif %} · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>{% if wave %}{{ wave.name }} auf {{ plan.coords }} bearbeiten{% elif plan %}{{ plan.kind }} auf {{ plan.coords }} bearbeiten{% else %}Angriff planen{% endif %}</h2>
+  <nav><a href="{% if plan %}{{ plan.get_absolute_url }}{% else %}{% url 'strike_list' %}{% endif %}">zurück</a></nav>
+</div>
+{% if not plan %}<p class="muted"><small>Alle Mitglieder sehen den Plan auf der Startseite und können Schiffe zusagen, Gäste nicht. Weitere Wellen lassen sich danach hinzufügen.</small></p>{% endif %}
+<form method="post">{% csrf_token %}
+  {% if form %}
+  {{ form.non_field_errors }}
+  <div class="grid">
+    <div>{{ form.target.as_field_group }}</div>
+    <div>{{ form.window_minutes.as_field_group }}</div>
+  </div>
+  {{ form.note.as_field_group }}
+  <p>{{ form.is_drill }} {{ form.is_drill.label_tag }}</p>
+  {% endif %}
+  {% if wave_form %}
+  {% if form %}<h4>Erste Welle</h4>{% endif %}
+  <div class="grid">
+    <div>{{ wave_form.name.as_field_group }}</div>
+    <div>{{ wave_form.arrival_at.as_field_group }}</div>
+  </div>
+  {% endif %}
+  <button type="submit">{% if plan %}Speichern{% else %}Anlegen{% endif %}</button>
+</form>
+{% endblock %}

@@ -39,7 +39,7 @@ When a docstring quotes game text, keep the quote in German, e.g.
 | `scans/` | planets, geo scans, rating, filters, CSV export |
 | `techtree/` | tech items, costs, requirements, revisions, owned items, graph and path planner |
 | `universe/` | solar systems, players, alliances, diplomacy, planet owners and history, reservations |
-| `fleet/` | members' ships per planet and active flights from the fleet overview |
+| `fleet/` | members' ships per planet and active flights from the fleet overview, joint defense, attack plans |
 | `planning/` | build plans of the members and team goals, evaluated against tech tree, buildings and stock |
 | `mcp/` | MCP server for AI assistants: JSON-RPC endpoint, read-only tools, OAuth authorization server (see `docs/mcp.md`) |
 | `tests/` | pytest suite; `tests/fixtures/` holds anonymized game copies |

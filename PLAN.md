@@ -660,19 +660,20 @@ in `fleet/flight_time.py`. From the same source, not built in because there is n
 
 ### Plan an attack together
 
-- **Status:** idea (target, timing and visibility possible now; strength waits for warships,
-  espionage and combat reports)
+- **Status:** steps 1 and 2 done (page "Angriffspläne", 2026-12-30); strength is blocked until there
+  are warships, espionage and combat reports
 - **Source:** alliance member, 2026-12-30, with a spreadsheet for flight times and bombers
 - **Area:** `fleet`; the counterpart of "Joint defense against a visible attack"
 
 Members agree on a target and an arrival time; iudb says who has to start what and when. It only
 plans, everyone sends their ships in the game themselves (design rule 8).
 
-1. **Target and timing (possible now):** the mirror of the page "Abwehr": target, wanted arrival,
+1. **Target and timing (done):** the mirror of the page "Abwehr": target, wanted arrival,
    members promise ships per planet, the page lists the latest departures. New: several waves with
    their own arrival (e.g. probes, warships, bombers, transporters for the loot). `Attack` and
-   `Pledge` in `fleet/defense.py` do most of this; decide whether to extend them or add a model.
-2. **Visibility (possible now, in part):** on the plan, which members have the target and its
+   `Pledge` stay as they are; a plan is a `Strike` with `Wave`s and `WavePledge`s and shares the
+   functions of `fleet/defense.py`.
+2. **Visibility (done):** on the plan, which members have the target and its
    surroundings in sight (`universe/visibility.py`), the age of the system view and geo scan, and
    the other known planets of the target's owner and alliance nearby. If nobody sees the target:
    which member planet would, with which telescope, as a goal for the build planner. What the
@@ -683,11 +684,12 @@ plans, everyone sends their ships in the game themselves (design rule 8).
 Known (maintainer, 2026-12-30): several members can attack together. In IceWars, as far as remembered,
 attacks arriving within 15 minutes of each other were fought as one; not checked in IceUniverse.
 So a wave is a time window rather than one moment: the page should show whether all promised ships
-arrive within it, with the length of the window as a setting.
+arrive within it. The window is a field of each plan, 15 minutes by default. Members aim at its end:
+whoever leaves up to one window before the latest departure still arrives with the others.
 
 Open: whether the 15 minutes hold in IceUniverse, and from which arrival they count; what the
-target's scanner shows and when; the battle rules; whether plans are visible to all members or
-only to those invited (guests never).
+target's scanner shows and when; the battle rules; whether plans should be visible only to invited
+members (now: all members, guests never); an MCP tool like `defense_plans`.
 
 ### Raids and raid statistics
 

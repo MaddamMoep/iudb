@@ -18,7 +18,7 @@ from django.db.models import Q
 from django.db.models.functions import Lower
 
 from accounts.models import User
-from techtree.models import MemberPlanet
+from techtree.models import MemberPlanet, TechItem
 
 from .models import Occupation
 
@@ -42,6 +42,7 @@ class Sight:
     position: int
     ranges: list[Range] = field(default_factory=list)
     buildings_known: bool = False  # False: only the base reach, the planet may see further
+    telescopes: dict[int, int] = field(default_factory=dict)  # tech item -> how many extend the view, idle or not
 
     def sees(self, galaxy: int, system: int) -> bool:
         return any(g == galaxy and first <= system <= last for g, first, last in self.ranges)
@@ -67,6 +68,17 @@ def _ranges(galaxy: int, system: int, buildings) -> list[Range]:
                 if other >= 1:
                     reaches[other] = max(reaches.get(other, 0), width)
     return [(g, max(1, system - width), system + width) for g, width in sorted(reaches.items())]
+
+
+def _for_colonies(building: TechItem) -> bool:
+    return "Kolonie" in (building.attributes.get("colony_types") or "Kolonie")
+
+
+def telescopes() -> list[tuple[int, TechItem]]:
+    """(reach, building) of everything that lets a colony see further, the smallest first."""
+    buildings = TechItem.objects.filter(kind=TechItem.Kind.BUILDING, is_placeholder=False)
+    found = [(_effect(building, _REACH), building) for building in buildings if _for_colonies(building)]
+    return sorted((entry for entry in found if entry[0]), key=lambda entry: (entry[0], entry[1].name))
 
 
 def sights(user: User | None = None) -> list[Sight]:
@@ -98,6 +110,7 @@ def sights(user: User | None = None) -> list[Sight]:
             *coords,
             ranges=_ranges(planet.galaxy, planet.system, list(planet.buildings.all())),
             buildings_known=planet.buildings_seen_at is not None,
+            telescopes={b.item_id: b.count for b in planet.buildings.all() if _effect(b.item, _REACH)},
         )
     for coords, occupation in occupations.items():
         if coords not in found:

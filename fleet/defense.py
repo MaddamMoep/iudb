@@ -1,4 +1,8 @@
-"""Joint defense: who sends what against an attack, and when it has to leave."""
+"""Joint defense: who sends what against an attack, and when it has to leave.
+
+``latest_departure``, ``helpers``, ``pledge`` and ``totals`` serve the waves of an own attack as well
+(``fleet.strike``).
+"""
 
 from __future__ import annotations
 
@@ -8,7 +12,7 @@ from datetime import datetime, timedelta
 from ingest.parsers.util import parse_coords
 
 from .flight_time import flight_seconds, speed_of
-from .models import OUTBOUND, Attack, Flight, Pledge
+from .models import OUTBOUND, Attack, Flight, Pledge, Wave
 from .reach import Reach, reach
 
 
@@ -23,7 +27,7 @@ class PledgeState:
         return self.pledge.origin == self.pledge.attack.coords
 
 
-def latest_departure(attack: Attack, origin: str, ship: str, item) -> datetime | None:
+def latest_departure(attack: Attack | Wave, origin: str, ship: str, item) -> datetime | None:
     speed, coords = speed_of(ship, item), parse_coords(origin)
     seconds = flight_seconds(coords, attack.target, speed) if speed and coords else None
     return None if seconds is None else attack.arrival_at - timedelta(seconds=seconds)
@@ -70,7 +74,7 @@ def totals(states: list[PledgeState]) -> list[tuple[str, int]]:
     return sorted(counts.items(), key=lambda entry: entry[0].lower())
 
 
-def helpers(attack: Attack, now: datetime) -> list[Reach]:
+def helpers(attack: Attack | Wave, now: datetime) -> list[Reach]:
     """The members' ships for the target: who must leave first on top, then those without a known
     flight time, then the ones too late. Each row knows its promised count."""
     promised = {(p.user_id, p.origin, p.ship): p.count for p in attack.pledges.all()}
@@ -81,7 +85,7 @@ def helpers(attack: Attack, now: datetime) -> list[Reach]:
     return rows
 
 
-def pledge(attack: Attack, user, origin: str, ship: str, count: int, now: datetime) -> str:
+def pledge(attack: Attack | Wave, user, origin: str, ship: str, count: int, now: datetime) -> str:
     """Promise ``count`` ships (0 takes the promise back). Returns a German error, "" if done."""
     if count == 0:
         attack.pledges.filter(user=user, origin=origin, ship=ship).delete()
@@ -94,9 +98,7 @@ def pledge(attack: Attack, user, origin: str, ship: str, count: int, now: dateti
         return f"Laut iudb stehen dort nur {row.count} × {ship}."
     if row.too_late:
         return f"{ship} käme von {origin} zu spät an."
-    Pledge.objects.update_or_create(
-        attack=attack, user=user, origin=origin, ship=ship, defaults={"count": count, "item": row.item}
-    )
+    attack.pledges.update_or_create(user=user, origin=origin, ship=ship, defaults={"count": count, "item": row.item})
     return ""
 
 

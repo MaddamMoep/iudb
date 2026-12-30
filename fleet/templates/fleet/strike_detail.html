@@ -1,0 +1,77 @@
+{% extends "core/base.html" %}{% load fleet %}
+{% block title %}{{ plan }} · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>{{ plan.kind }} auf {{ plan.coords }}</h2>
+  <nav><a href="{% url 'strike_list' %}">Alle Pläne</a><a href="{% url 'system_detail' plan.galaxy plan.system %}">System ansehen</a>{% if may_change %}<a href="{% url 'strike_edit' plan.pk %}">bearbeiten</a>{% endif %}</nav>
+</div>
+{% if plan.is_drill %}<article class="flash flash-info"><strong>Das ist eine Übung.</strong> Niemand muss im Spiel losfliegen.</article>{% endif %}
+<p>{% if plan.closed_at %}Beendet am {{ plan.closed_at|date:"d.m. H:i" }} · {% endif %}Zeitfenster je Welle: {{ plan.window_minutes }} Minuten{% if plan.created_by %} · angelegt von {{ plan.created_by.username }}{% endif %}</p>
+{% if plan.note %}<p>{{ plan.note }}</p>{% endif %}
+{% if may_change %}<form method="post" action="{% url 'strike_close' plan.pk %}" class="inline-form">{% csrf_token %}<button type="submit" class="linklike">{{ plan.kind }} beenden</button></form>{% endif %}
+
+{% include "fleet/_strike_target.html" %}
+
+{% for w in waves %}
+<h4 id="welle-{{ w.wave.pk }}">{{ w.wave.name }}: Ankunft {{ w.wave.arrival_at|date:"d.m. H:i" }} Uhr</h4>
+<div class="muted"><small>{% if w.wave.is_open %}in {{ w.wave.arrival_at|timeuntil }}, frühestens {{ w.wave.earliest_at|date:"d.m. H:i" }}{% else %}nicht mehr offen{% endif %}</small>{% if may_change %} <a href="{% url 'wave_edit' w.wave.pk %}">bearbeiten</a> <form method="post" action="{% url 'wave_delete' w.wave.pk %}" class="inline-form" onsubmit="return confirm('Welle mit allen Zusagen löschen?')">{% csrf_token %}<button type="submit" class="linklike">löschen</button></form>{% endif %}</div>
+{% if w.states %}
+<p>{% for ship, count in w.totals %}{{ count }} × {{ ship }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Los zwischen</th><th>Mitglied</th><th>Von</th><th class="num">Anzahl</th><th>Schiff</th><th></th></tr></thead>
+  <tbody>
+  {% for s in w.states %}
+    <tr>
+      <td>{% if s.flight %}{% if s.off %}⚠ {% endif %}unterwegs, an {{ s.flight.arrival_at|date:"d.m. H:i" }}{% if s.off %} <strong>{{ s.off }}</strong>{% endif %}{% elif s.at_target %}schon dort{% elif not s.departure %}<span class="muted">Flugzeit unbekannt</span>{% elif s.departure < now and w.wave.is_open %}⚠ {{ s.departure|date:"d.m. H:i" }} <small>Startzeit vorbei</small>{% else %}{{ s.first_departure|date:"d.m. H:i" }} und <strong>{{ s.departure|date:"d.m. H:i" }}</strong>{% endif %}</td>
+      <td>{{ s.pledge.user.username }}</td>
+      <td>{{ s.pledge.origin }}</td>
+      <td class="num">{{ s.pledge.count }}</td>
+      <td>{{ s.pledge.ship }}</td>
+      <td>{% if w.wave.is_open %}{% if s.pledge.user_id == user.pk or user.can_manage_members %}<form method="post" action="{% url 'wave_pledge_delete' s.pledge.pk %}" class="inline-form">{% csrf_token %}<button type="submit" class="linklike">zurücknehmen</button></form>{% endif %}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}<p class="muted">Noch keine Zusagen.</p>{% endif %}
+{% if w.flights %}<p><small>Flüge der Mitglieder zum Ziel: {% for f in w.flights %}{{ f.user.username }} von {{ f.origin }}: {{ f.ships_text }} ({{ f.mission }}), an {{ f.arrival_at|date:"d.m. H:i" }}{% if not forloop.last %}; {% endif %}{% endfor %}</small></p>{% endif %}
+{% empty %}<h4>Wellen</h4><p class="muted">Noch keine Welle geplant.</p>
+{% endfor %}
+{% if waves %}<p class="muted"><small>Eine gemischte Flotte fliegt so schnell wie ihr langsamstes Schiff; dann gelten dessen Startzeiten für alle. „Unterwegs“ erkennt iudb, sobald das Mitglied im Spiel seine Flottenseite mit dem Userscript öffnet. Ob die Schiffe für den Sieg reichen, kann iudb noch nicht sagen: Kampfwerte und Verteidigung des Ziels sind nicht bekannt.</small></p>{% endif %}
+
+{% if may_change %}
+<details{% if not waves %} open{% endif %}><summary>Welle hinzufügen</summary>
+<form method="post" action="{% url 'wave_add' plan.pk %}">{% csrf_token %}
+  <div class="grid"><div>{{ wave_form.name.as_field_group }}</div><div>{{ wave_form.arrival_at.as_field_group }}</div></div>
+  <button type="submit">Hinzufügen</button>
+</form></details>
+{% endif %}
+
+{% if chosen %}
+<h4 id="zusagen">Schiffe zusagen für {{ chosen.name }} ({{ chosen.arrival_at|date:"d.m. H:i" }})</h4>
+{% if open_waves|length > 1 %}<p>Andere Welle: {% for w in open_waves %}{% if w.pk != chosen.pk %}<a href="?welle={{ w.pk }}#zusagen">{{ w.name }}</a> {% endif %}{% endfor %}</p>{% endif %}
+{% if helpers %}
+<p class="muted"><small>Alle bekannten Schiffe der Mitglieder. Bei deinen eigenen kannst du eine Anzahl zusagen, 0 nimmt die Zusage zurück.</small></p>
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Spätestens los</th><th>Mitglied</th><th>Von</th><th>Schiff</th><th class="num">Vorhanden</th><th class="num">Zugesagt</th><th class="num">Flugzeit</th><th>Bestand vom</th></tr></thead>
+  <tbody>
+  {% for row in helpers %}
+    <tr{% if row.too_late %} class="muted"{% endif %}>
+      <td>{% if not row.arrival %}{{ row.reason }}{% elif row.too_late %}zu spät{% elif not row.flight %}schon dort{% else %}<strong>{{ row.departure|date:"d.m. H:i" }}</strong>{% endif %}</td>
+      <td>{{ row.snapshot.user.username }}</td>
+      <td>{{ row.snapshot.coords }}{% if row.snapshot.planet_name %} <small class="muted">{{ row.snapshot.planet_name }}</small>{% endif %}</td>
+      <td>{{ row.ship }}</td>
+      <td class="num">{{ row.count }}</td>
+      <td class="num">{% if row.snapshot.user_id == user.pk and not row.too_late %}<form method="post" action="{% url 'wave_pledge_save' chosen.pk %}" class="pledge">{% csrf_token %}<input type="hidden" name="origin" value="{{ row.snapshot.coords }}"><input type="hidden" name="ship" value="{{ row.ship }}"><input type="number" name="count" min="0" max="{{ row.count }}" value="{{ row.pledged }}" aria-label="Anzahl {{ row.ship }}"><button type="submit">zusagen</button></form>{% else %}{{ row.pledged|default:"" }}{% endif %}</td>
+      <td class="num">{% if row.flight %}{{ row.flight|flight_time }}{% else %}–{% endif %}</td>
+      <td><small class="muted">{{ row.snapshot.observed_at|date:"d.m. H:i" }}</small></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}<p class="muted">Noch keine Schiffe der Mitglieder bekannt.</p>{% endif %}
+{% endif %}
+{% endblock %}

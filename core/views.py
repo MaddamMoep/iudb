@@ -11,6 +11,7 @@ from django.views.decorators.cache import never_cache
 
 from accounts.models import AuditEvent
 from accounts.permissions import admin_required
+from fleet import strike
 from fleet.defense import alerts
 from fleet.incoming import incoming
 from ingest.models import Paste
@@ -52,6 +53,7 @@ def home(request):
         "acted_for_me": _acted_for(request),
         "threats": [f for f in incoming(timezone.now()) if f.suspicious] if request.user.can_see_economy else [],
         "attacks": alerts(request.user) if request.user.can_see_economy else [],
+        "strikes": strike.alerts(request.user, timezone.now()) if can_submit else [],
         "team_goals": open_goals_of(request.user, timezone.now()) if can_submit else [],
         "planet_count": Planet.objects.count(),
         "geoscan_count": GeoScan.objects.surveyed().count(),
