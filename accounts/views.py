@@ -197,6 +197,8 @@ def acting_stop(request):
 def password_reset_create(request, pk):
     """A one-time link for a member who forgot the password; shown once to the admin."""
     member = get_object_or_404(User, pk=pk, is_active=True)
+    if not request.user.can_reset_password_of(member):
+        raise PermissionDenied("Links für Superuser kann nur ein Superuser erstellen.")
     link, token = PasswordResetLink.create(user=member, created_by=request.user)
     url = request.build_absolute_uri(reverse("password_reset", args=[token]))
     AuditEvent.log(request, "password_reset.created", f"Link zum Zurücksetzen des Passworts für {member.username}")
@@ -247,7 +249,7 @@ def member_edit(request, pk):
     return render(
         request,
         "accounts/member_edit.html",
-        {"form": form, "member": member, "can_reset_password": request.user.is_alliance_admin and member.is_active},
+        {"form": form, "member": member, "can_reset_password": request.user.can_reset_password_of(member)},
     )
 
 

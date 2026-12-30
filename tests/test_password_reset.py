@@ -82,6 +82,20 @@ def test_only_admins_create_links(client, make_user, member):
     assert not PasswordResetLink.objects.exists()
 
 
+def test_only_superusers_create_links_for_superusers(client, make_user):
+    admin, owner = make_user("Verwalter", role="admin"), make_user("Betreiber", role="admin")
+    owner.is_superuser = True
+    owner.save()
+    create, edit = reverse("password_reset_create", args=[owner.pk]), reverse("member_edit", args=[owner.pk])
+    client.force_login(admin)
+    assert client.post(create).status_code == 403
+    assert "Link zum Zurücksetzen" not in client.get(edit).content.decode()
+    assert not PasswordResetLink.objects.exists()
+    client.force_login(owner)
+    assert "Link zum Zurücksetzen" in client.get(edit).content.decode()
+    assert client.post(create).status_code == 200
+
+
 def test_reset_lifts_a_login_lockout(admin_client, client, member):
     for _ in range(5):
         client.post(reverse("login"), {"username": member.username, "password": "falsch"})

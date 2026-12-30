@@ -14,7 +14,7 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   edit page and sends it to the member. The link is shown once, works once and for 24 hours; a new
   link replaces an older one. Setting the new password ends the member's other sessions and lifts a
   login lockout. Both steps are logged. HP and HC cannot create such links, and neither can an
-  admin acting for a member. Needs a migration.
+  admin acting for a member; links for superusers need a superuser. Needs a migration.
 
 - **Joint defense:** the new page "Abwehr" (from "Anflüge" and "Schiffe der Mitglieder"): a member
   enters an expected attack, or a drill to try it out, with planet, arrival, attacker and note. The

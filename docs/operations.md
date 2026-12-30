@@ -26,6 +26,17 @@ iudb keeps two separate things per user:
   their own. An HP can manage HCs and members, an HC only members. Nobody but an admin can edit
   admins. Guests never get management rights, whatever their rank.
 
+#### Forgotten passwords
+
+iudb sends no e-mails. An admin opens **Mitglieder → bearbeiten**, creates a link with "Link zum
+Zurücksetzen des Passworts erstellen" and sends it to the member, e.g. in an in-game message.
+
+- The link is shown only once, is valid for 24 hours and works once; a new link replaces an older one.
+- Only admins create such links, not HP or HC, and only a superuser creates one for a superuser.
+- The new password ends the member's other sessions and lifts a login lockout. Access tokens and
+  connected assistants keep working: after a stolen password, revoke them as well.
+- The audit log shows who created a link and when it was used.
+
 #### Acting for a member
 
 Admins can use iudb as another member, e.g. for someone who is away: "als … handeln" in the member
@@ -342,8 +353,9 @@ If an admin acts for the member, `by=<admin>` follows after `user`.
 `action` is the same as in the audit log, plus `account.login_failed` and `account.locked_out`.
 These two are only logged, not stored in the audit table, so password guessing cannot fill the
 database. Values with spaces or quotes are quoted and escaped; a user name cannot add fields or
-lines. Note that invite links contain a secret token in the path (`/konto/einladung/<token>/`):
-remove it from access logs before shipping them to a central log store.
+lines. Note that invite links and password reset links contain a secret token in the path
+(`/konto/einladung/<token>/`, `/konto/passwort-neu/<token>/`): remove it from access logs before
+shipping them to a central log store.
 
 ## Security
 

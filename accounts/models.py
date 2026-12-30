@@ -109,6 +109,11 @@ class User(AbstractUser):
             return False
         return other.role != self.Role.ADMIN and not other.is_superuser and other.rank_level < self.rank_level
 
+    def can_reset_password_of(self, other: "User") -> bool:
+        """Admins create password links for active accounts, but only superusers for superusers:
+        whoever has the link can take over the account and its rights in the Django admin."""
+        return self.is_alliance_admin and other.is_active and (self.is_superuser or not other.is_superuser)
+
     def set_game_rank(self, rank: str, when=None) -> bool:
         """Set the in-game rank and remember when; returns True if it changed."""
         self.game_rank_updated_at = when or timezone.now()
