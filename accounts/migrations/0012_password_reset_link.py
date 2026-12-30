@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("accounts", "0010_acting_admin"),
+        ("accounts", "0011_apitoken_script_version"),
     ]
 
     operations = [

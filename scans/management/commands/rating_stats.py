@@ -8,7 +8,7 @@ from scans.models import GeoScan, Planet
 from scans.rating import is_ice_source, score_info, tier_for_points
 
 BAR_WIDTH = 40
-TIER_LABELS = {"very-good": "sehr gut", "medium": "mittel", "weak": "schwach"}
+TIER_LABELS = {"outstanding": "herausragend", "very-good": "sehr gut", "medium": "mittel", "weak": "schwach"}
 
 
 def percentile(sorted_values: list[float], share: float) -> float:
@@ -28,7 +28,7 @@ def fmt(value: float) -> str:
 class Command(BaseCommand):
     help = (
         "Verteilung der Geoscan-Punkte anzeigen, um die Schwellen für die Bewertung "
-        "(„sehr gut“, „mittel“) unter Einstellungen festzulegen."
+        "(„herausragend“, „sehr gut“, „mittel“) unter Einstellungen festzulegen."
     )
 
     def add_arguments(self, parser):
@@ -98,14 +98,14 @@ class Command(BaseCommand):
 
         out("")
         out(
-            f"Bewertung mit den aktuellen Schwellen (sehr gut ab {site.rating_very_good_points}, "
-            f"mittel ab {site.rating_medium_points}):"
+            f"Bewertung mit den aktuellen Schwellen (herausragend ab {site.rating_outstanding_points}, "
+            f"sehr gut ab {site.rating_very_good_points}, mittel ab {site.rating_medium_points}):"
         )
         tiers = {key: 0 for key in TIER_LABELS}
         for value in values:
             tiers[tier_for_points(value, site)[0]] += 1
         for key, label in TIER_LABELS.items():
-            out(f"  {label:<9} {tiers[key]:>5}  ({tiers[key] / len(values):.0%})")
+            out(f"  {label:<12} {tiers[key]:>5}  ({tiers[key] / len(values):.0%})")
 
         out("")
         out(

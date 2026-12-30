@@ -113,7 +113,8 @@ What to copy (in-game menu names are German):
   and the API host (`api.<game host>`). The game sets no Content Security Policy (checked
   2026-12-21), so the page hook can be injected; the client loads everything with `fetch`.
   Change `SCRIPT_VERSION` in `ingest/capture.py` whenever the script changes, so userscript
-  managers offer the update.
+  managers offer the update. The script sends its version with every page (since 1.7.0); the
+  member list shows it per member and highlights versions other than the current one.
 
 - **Geo scan:** Nachrichten → Flottenberichte → open the report → Ctrl+A, Ctrl+C. The page
   navigation may be included. With the userscript, opening the list of fleet reports is enough.

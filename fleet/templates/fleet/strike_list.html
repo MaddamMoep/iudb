@@ -1,0 +1,14 @@
+{% extends "core/base.html" %}
+{% block title %}Angriffspläne · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Angriffspläne</h2>
+  <nav><a href="{% url 'attack_list' %}">Abwehr</a><a href="{% url 'who_can_reach' %}">Flugzeiten</a><a href="{% url 'member_ships' %}">Schiffe der Mitglieder</a><a href="{% url 'strike_create' %}" role="button">Angriff planen</a></nav>
+</div>
+<p class="muted"><small>Gemeinsam angreifen: Ein Mitglied legt Ziel und Ankunft fest, bei Bedarf in mehreren Wellen. Die anderen sagen Schiffe zu, und iudb rechnet aus, wer wann losmuss. iudb plant nur, losfliegen müsst ihr im Spiel selbst. Alle Mitglieder sehen die Pläne, Gäste nicht.</small></p>
+<h4>Offen</h4>
+{% include "fleet/_strike_table.html" with plans=current empty="Zurzeit ist kein Angriff geplant." %}
+{% if past %}
+<details><summary>Vergangene und beendete</summary>{% include "fleet/_strike_table.html" with plans=past %}</details>
+{% endif %}
+{% endblock %}

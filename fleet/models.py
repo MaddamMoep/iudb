@@ -376,6 +376,118 @@ class Pledge(models.Model):
         return f"{self.user}: {self.count} × {self.ship}"
 
 
+class StrikeQuerySet(models.QuerySet):
+    def open(self):
+        """Not called off, and with a wave still to come or none yet."""
+        coming = models.Exists(Wave.objects.filter(strike=models.OuterRef("pk"), arrival_at__gt=timezone.now()))
+        planned = models.Exists(Wave.objects.filter(strike=models.OuterRef("pk")))
+        return self.filter(coming | ~planned, closed_at__isnull=True)
+
+
+class Strike(models.Model):
+    """An attack of the alliance on a foreign planet, planned together in one or more waves.
+
+    iudb only plans: everyone sends their ships in the game themselves. ``Attack`` is the other
+    direction, an attack on a planet of the alliance."""
+
+    galaxy = models.PositiveSmallIntegerField("Galaxie")
+    system = models.PositiveSmallIntegerField("System")
+    position = models.PositiveSmallIntegerField("Position")
+    note = models.CharField("Notiz", max_length=500, blank=True)
+    window_minutes = models.PositiveSmallIntegerField(
+        "Zeitfenster (Minuten)",
+        default=15,
+        help_text="So weit dürfen die Ankünfte einer Welle auseinanderliegen. In IceWars kämpften Flotten "
+        "gemeinsam, die innerhalb von 15 Minuten ankamen; in IceUniverse ist das noch nicht geprüft.",
+    )
+    is_drill = models.BooleanField("Übung", default=False)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    created_at = models.DateTimeField("Erstellt", auto_now_add=True)
+    closed_at = models.DateTimeField("Beendet", null=True, blank=True)
+
+    objects = StrikeQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "Angriffsplan"
+        verbose_name_plural = "Angriffspläne"
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return f"{self.kind} {self.coords}"
+
+    def get_absolute_url(self):
+        return reverse("strike_detail", args=[self.pk])
+
+    @property
+    def kind(self):
+        return "Übungsangriff" if self.is_drill else "Angriffsplan"
+
+    @property
+    def coords(self):
+        return f"{self.galaxy}:{self.system}:{self.position}"
+
+    @property
+    def target(self) -> tuple[int, int, int]:
+        return self.galaxy, self.system, self.position
+
+    @property
+    def window(self) -> timedelta:
+        return timedelta(minutes=self.window_minutes)
+
+
+class Wave(models.Model):
+    """Ships that arrive together: at ``arrival_at`` or up to the plan's window before it.
+
+    Has the same attributes as ``Attack`` where ``fleet.defense`` needs them."""
+
+    strike = models.ForeignKey(Strike, on_delete=models.CASCADE, related_name="waves")
+    name = models.CharField("Name", max_length=60, help_text="z. B. Kriegsschiffe, Bomber, Transporter")
+    arrival_at = models.DateTimeField("Ankunft", db_index=True)
+
+    class Meta:
+        verbose_name = "Welle"
+        verbose_name_plural = "Wellen"
+        ordering = ["arrival_at", "pk"]
+
+    def __str__(self):
+        return f"{self.strike}: {self.name}"
+
+    @property
+    def target(self) -> tuple[int, int, int]:
+        return self.strike.target
+
+    @property
+    def earliest_at(self):
+        return self.arrival_at - self.strike.window
+
+    @property
+    def is_open(self) -> bool:
+        return self.strike.closed_at is None and self.arrival_at > timezone.now()
+
+
+class WavePledge(models.Model):
+    """Ships a member promises for a wave, from one planet and of one type."""
+
+    wave = models.ForeignKey(Wave, on_delete=models.CASCADE, related_name="pledges")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    origin = models.CharField("Von", max_length=20)
+    ship = models.CharField("Schiff", max_length=150)
+    item = models.ForeignKey("techtree.TechItem", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    count = models.PositiveIntegerField("Anzahl")
+    updated_at = models.DateTimeField("Stand", auto_now=True)
+
+    class Meta:
+        verbose_name = "Schiffszusage für einen Angriff"
+        verbose_name_plural = "Schiffszusagen für Angriffe"
+        ordering = ["user__username", "origin", "ship"]
+        constraints = [models.UniqueConstraint(fields=["wave", "user", "origin", "ship"], name="wavepledge_unique")]
+
+    def __str__(self):
+        return f"{self.user}: {self.count} × {self.ship}"
+
+
 def surveys_by_coords(coords) -> dict[tuple[int, int, int], list[Flight]]:
     """Active geo surveys to the given (galaxy, system, position) targets."""
     wanted = set(coords)

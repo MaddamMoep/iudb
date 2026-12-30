@@ -10,6 +10,9 @@ from .models import (
     ShipOrder,
     ShipStock,
     ShipyardSnapshot,
+    Strike,
+    Wave,
+    WavePledge,
     Yard,
     YardSnapshot,
 )
@@ -90,3 +93,22 @@ class AttackAdmin(admin.ModelAdmin):
     list_filter = ["is_drill"]
     raw_id_fields = ["created_by"]
     inlines = [PledgeInline]
+
+
+class WaveInline(admin.TabularInline):
+    model = Wave
+    extra = 0
+
+
+@admin.register(Strike)
+class StrikeAdmin(admin.ModelAdmin):
+    list_display = ["coords", "is_drill", "created_by", "created_at", "closed_at"]
+    list_filter = ["is_drill"]
+    raw_id_fields = ["created_by"]
+    inlines = [WaveInline]
+
+
+@admin.register(WavePledge)
+class WavePledgeAdmin(admin.ModelAdmin):
+    list_display = ["wave", "user", "origin", "ship", "count"]
+    raw_id_fields = ["wave", "user", "item"]

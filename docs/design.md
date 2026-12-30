@@ -19,7 +19,7 @@ light border (`--line`).
 | `--kind-*` | tech tree kinds (research, building, ship, defense, other) |
 | `--dip-*`, `--reserved` | diplomacy status and reservations |
 
-Rating badges (`.rating-very-good`, `-medium`, `-weak`, `-ice`) are translucent with a coloured
+Rating badges (`.rating-outstanding`, `-very-good`, `-medium`, `-weak`, `-ice`) are translucent with a coloured
 border; keep that style for new status badges.
 
 ## Components

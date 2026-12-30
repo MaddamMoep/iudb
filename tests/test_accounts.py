@@ -85,6 +85,7 @@ SETTINGS_POST = {
     "alliance_name": "Eiskalt",
     "alliance_tag": "EK",
     "game_url": "https://iceuniverse.de",
+    "rating_outstanding_points": 450,
     "rating_very_good_points": 300,
     "rating_medium_points": 200,
     "rating_moon_points": 20,
@@ -104,6 +105,12 @@ def test_settings_page(admin_client):
     assert "EK" in admin_client.get(reverse("home")).content.decode()
     assert SiteSettings.load().special_points() == [("Gold", 40), ("Wenig Rohstoffe", -10)]
     assert SiteSettings.load().transfer_weight_list() == [("Stahl", 2.0), ("Energie", 0.5)]
+
+
+def test_settings_reject_outstanding_not_above_very_good(admin_client):
+    response = admin_client.post(reverse("site_settings"), {**SETTINGS_POST, "rating_outstanding_points": 300})
+    assert response.status_code == 200
+    assert "rating_very_good_points" in response.context["form"].errors
 
 
 def test_settings_reject_invalid_special_points(admin_client):

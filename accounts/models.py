@@ -298,6 +298,12 @@ class ApiToken(models.Model):
         blank=True,
         help_text="Letzte angenommene Spielseite des Userscripts (auch schon bekannte); für das Monitoring.",
     )
+    script_version = models.CharField(
+        "Userscript-Version",
+        max_length=20,
+        blank=True,
+        help_text="Version des Userscripts bei der letzten Spielseite; leer: 1.6.1 oder älter.",
+    )
     revoked = models.BooleanField("Widerrufen", default=False)
 
     class Meta:
@@ -336,12 +342,18 @@ class ApiToken(models.Model):
             self.last_used_at = now
             self.save(update_fields=["last_used_at"])
 
-    def touch_capture(self):
-        """Note a game page the userscript delivered, at most every five minutes like ``touch``."""
+    def touch_capture(self, version: str = ""):
+        """Note a game page the userscript delivered and the script's version, at most every five
+        minutes like ``touch``; another version is noted at once."""
         now = timezone.now()
-        if self.last_capture_at is None or now - self.last_capture_at > timedelta(minutes=5):
+        if (
+            self.last_capture_at is None
+            or now - self.last_capture_at > timedelta(minutes=5)
+            or self.script_version != version
+        ):
             self.last_capture_at = now
-            self.save(update_fields=["last_capture_at"])
+            self.script_version = version
+            self.save(update_fields=["last_capture_at", "script_version"])
 
 
 class AuditEvent(models.Model):

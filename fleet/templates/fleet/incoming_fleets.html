@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head">
   <h2>Anflüge fremder Flotten</h2>
-  <nav><a href="{% url 'attack_list' %}">Abwehr</a><a href="{% url 'member_ships' %}">Schiffe der Mitglieder</a><a href="{% url 'who_can_reach' %}">Flugzeiten</a></nav>
+  <nav><a href="{% url 'attack_list' %}">Abwehr</a>{% if user.can_submit %}<a href="{% url 'strike_list' %}">Angriffspläne</a>{% endif %}<a href="{% url 'member_ships' %}">Schiffe der Mitglieder</a><a href="{% url 'who_can_reach' %}">Flugzeiten</a></nav>
 </div>
 <p class="muted"><small>Flotten anderer Spieler auf dem Weg zu Planeten der Mitglieder. iudb erfährt davon nur, wenn das angeflogene Mitglied mit dem Userscript im Spiel die Flottenseite öffnet, und erst ab der Vorwarnzeit des Planeten. Das Spiel nennt weder Spieler noch Schiffe; den Besitzer liest iudb am Startplaneten ab. Hervorgehoben sind Flotten, die nicht aus der eigenen oder einer verbündeten Allianz kommen.</small></p>
 {% if fleets %}

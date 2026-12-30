@@ -1,0 +1,26 @@
+{% extends "core/base.html" %}{% load iudb %}
+{% block title %}{{ title }} · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>{{ title }}</h2>
+  <nav><a href="{% url 'team_goals' %}">zurück zu den Teamzielen</a></nav>
+</div>
+<form method="post">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% if target_groups %}
+  <label>Ziel
+    <select name="item" required>{% include "planning/_targets.html" %}</select>
+  </label>
+  {{ form.item.errors }}
+  {% endif %}
+  <div class="grid">
+    <div>{{ form.amount.as_field_group }}</div>
+    <div>{{ form.wanted.as_field_group }}</div>
+    <div>{{ form.due.as_field_group }}</div>
+  </div>
+  {{ form.note.as_field_group }}
+  <p class="muted"><small>Bei Gebäuden mit Stufen (z. B. Lager) ist die Anzahl die Stufe, bei Forschungen zählt sie nicht.</small></p>
+  <button type="submit">{% if goal %}Speichern{% else %}Anlegen{% endif %}</button>
+</form>
+{% endblock %}

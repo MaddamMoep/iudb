@@ -1,0 +1,36 @@
+{% extends "core/base.html" %}
+{% block title %}Ausbaupläne · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Ausbaupläne</h2>
+  <nav><a href="{% url 'planner' %}">Pfadplaner</a><a href="{% url 'plan_list' %}" aria-current="page">Ausbaupläne</a><a href="{% url 'team_goals' %}">Teamziele</a></nav>
+</div>
+<p class="muted">Sammle mehrere Ziele in einer Reihenfolge, z. B. „Forschung X“ und danach „3 × Gebäude Y auf 3:42:3“. iudb ergänzt fehlende Voraussetzungen, rechnet Kosten und Forschungspunkte zusammen und hakt ab, was deine eingefügten Seiten als fertig zeigen.</p>
+{% if target %}<article class="flash flash-info">{% if own %}Wähle den Plan, in den „{{ target.name }}“ soll, oder lege einen neuen an.{% else %}Lege zuerst einen Plan an, dann kannst du „{{ target.name }}“ hinzufügen.{% endif %}</article>{% endif %}
+{% if own %}
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Dein Plan</th><th class="num">Ziele</th><th>Geändert</th></tr></thead>
+  <tbody>{% for p in own %}<tr><td><a href="{{ p.get_absolute_url }}{{ query }}">{{ p.name }}</a>{% if p.from_scratch %} <small class="muted">Neustart</small>{% endif %}</td><td class="num">{{ p.goal_count }}</td><td>{{ p.updated_at|date:"d.m.Y H:i" }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% endif %}
+<h4>Neuer Plan</h4>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Anlegen</button>
+</form>
+<p class="muted"><small>Deine Pläne sehen außer dir nur HC, HP und Admins.</small></p>
+{% if user.can_manage_members %}
+<h4>Pläne der Mitglieder</h4>
+{% if others %}
+<div class="overflow-auto">
+<table class="compact striped">
+  <thead><tr><th>Mitglied</th><th>Plan</th><th class="num">Ziele</th><th>Geändert</th></tr></thead>
+  <tbody>{% for p in others %}<tr><td>{{ p.user.username }}</td><td><a href="{{ p.get_absolute_url }}">{{ p.name }}</a>{% if p.from_scratch %} <small class="muted">Neustart</small>{% endif %}</td><td class="num">{{ p.goal_count }}</td><td>{{ p.updated_at|date:"d.m.Y H:i" }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% else %}<p class="muted">Noch keine.</p>{% endif %}
+{% endif %}
+{% endblock %}

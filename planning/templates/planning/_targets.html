@@ -1,0 +1,7 @@
+{% load iudb %}
+      <option value="">Ziel wählen …</option>
+      {% for group in target_groups %}
+      <optgroup label="{{ group.kind|kind_icon }} {{ group.label }}">
+        {% for category in group.categories %}{% for t in category.items %}<option value="{{ t.slug }}"{% if selected == t.slug %} selected{% endif %}>{{ t.name }}{% if t.category %} ({{ t.category }}){% endif %}</option>{% endfor %}{% endfor %}
+      </optgroup>
+      {% endfor %}

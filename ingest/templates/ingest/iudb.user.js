@@ -19,8 +19,9 @@
 // Passive capture for iudb (design rule 8): forwards only what this tab loads anyway.
 // - No request to the game of its own, no clicks, no navigation.
 // - Only GET responses of the listed API paths; private messages, notepad and account stay in the game.
-// - Game cookies and passwords never leave the browser; iudb gets the response body, its URL and the
-//   game id of the logged-in player, so iudb stores personal pages only for the member they belong to.
+// - Game cookies and passwords never leave the browser; iudb gets the response body, its URL, the
+//   version of this script and the game id of the logged-in player, so iudb stores personal pages only
+//   for the member they belong to.
 (function () {
   "use strict";
 
@@ -115,6 +116,7 @@
 
   function enqueue(item) {
     item.player = state.player;
+    item.version = CONFIG.version;
     queue.push(item);
     next();
   }

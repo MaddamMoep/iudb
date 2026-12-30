@@ -1,13 +1,14 @@
 """Flight times, computed from the speeds of the ships.
 
-The game does not show its formula. This one was derived on 2026-12-29 from 285 flights of the
-members (exact departure and arrival in ``/fleet/flights``), with seven ship types:
+The game does not show its formula. The part within a system was derived on 2026-12-29 from 285
+flights of the members (exact departure and arrival in ``/fleet/flights``), the part between systems
+comes from a member's spreadsheet of the old game (IceWars). ``positions`` and ``systems`` are the
+differences of the numbers; the result is rounded up to full seconds.
 
-- Within a system: ``1,500,000 · ln(positions + 6) / speed_sol`` seconds, exact for all flights.
-- Between systems of a galaxy: ``15,000,000 · (positions + reach(systems)) ** 0.25 / speed_gal``,
-  where ``positions`` is the difference of the two position numbers. ``reach`` has no known closed
-  form: measured for 1 and 2 systems, a fitted curve from 3 on. It is at most 2 seconds off
-  for the known distances (up to 23, 47 and 49 systems) and a guess within minutes beyond.
+- Within a system: ``1,500,000 · ln(positions + 6) / speed_sol`` seconds.
+- Between systems of a galaxy: ``15,000,000 · (positions + reach) ** 0.25 / speed_gal`` seconds with
+  ``reach = 5 · systems · max(systems, 3) / ln(systems + 2)``. Exact for the flights in
+  ``tests/test_flight_time.py`` (1 to 49 systems).
 - A lower speed setting takes longer in proportion. A fleet is as fast as its slowest ship.
 - Routes through a stargate (``inStargatePassage``) take a different time and are not covered,
   nor are flights to another galaxy: no sample yet.
@@ -21,9 +22,6 @@ from math import ceil, log
 from techtree.models import TechItem
 
 Coords = tuple[int, int, int]
-
-_REACH = {1: 13.6538, 2: 21.6410}
-_CURVE = ((0.75, -5.78119573), (1.0, 7.69946338), (1.75, 2.21340375), (2.0, 0.32262262))
 
 
 @dataclass(frozen=True)
@@ -51,7 +49,7 @@ def slowest(speeds: list[Speed]) -> Speed:
 
 
 def _reach(systems: int) -> float:
-    return _REACH.get(systems) or sum(factor * systems**power for power, factor in _CURVE)
+    return 5 * systems * max(systems, 3) / log(systems + 2)
 
 
 def flight_seconds(origin: Coords, target: Coords, speed: Speed, percent: int = 100) -> int | None:

@@ -270,15 +270,22 @@ def test_scan_list_sort_and_filter_by_score(member_client, real_scans):
 
 def test_rating_filter_follows_rate(member_client, scans, real_scans):
     site = SiteSettings.load()
-    site.rating_very_good_points = 260  # so that every tier occurs
+    site.rating_outstanding_points = 290  # so that every tier occurs
+    site.rating_very_good_points = 260
     site.rating_medium_points = 200
     site.save()
-    for key in ("very-good", "medium", "weak", "ice"):
+    matches = {
+        "outstanding": {"outstanding"},
+        "very-good": {"outstanding", "very-good"},
+        "medium": {"outstanding", "very-good", "medium"},
+        "weak": {"weak"},
+        "ice": {"ice"},
+    }
+    assert {rate(p.latest_geoscan, site)[0] for p in Planet.objects.all()} == set(matches)
+    for key, tiers in matches.items():
         body = member_client.get(reverse("scan_list"), {"rating": key}).content.decode()
         for planet in Planet.objects.all():
-            expected = rate(planet.latest_geoscan, site)[0] == key or (
-                key == "medium" and rate(planet.latest_geoscan, site)[0] == "very-good"
-            )
+            expected = rate(planet.latest_geoscan, site)[0] in tiers
             assert (f">{planet.coords}<" in body) == expected, (key, planet.coords)
 
 
@@ -295,9 +302,10 @@ def test_rating_stats_command(real_scans, scans):
     assert "6 mit Punkten, 1 Eisquellen, 0 ohne Messwerte" in text
     # 110.25, 192.45, 210.5, 258.5, 262.5, 292.25
     assert "Minimum 110 · Median 234 · Mittelwert 221 · Maximum 292" in text
-    assert "sehr gut      0  (0%)" in text
-    assert "mittel        3  (50%)" in text
-    assert "schwach       3  (50%)" in text
+    assert "herausragend     0  (0%)" in text
+    assert "sehr gut         0  (0%)" in text
+    assert "mittel           3  (50%)" in text
+    assert "schwach          3  (50%)" in text
     out = StringIO()
     call_command("rating_stats", "--galaxy", "3", "--step", "50", stdout=out)
     text = out.getvalue()

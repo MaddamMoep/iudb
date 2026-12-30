@@ -7,7 +7,7 @@
 </div>
 <div class="overflow-auto">
 <table class="compact">
-  <thead><tr><th>Spielname</th><th>Rang</th><th>Zugang</th><th>Spielstil</th><th>Heimatplanet</th>{% if show_absences %}<th>Abwesend</th>{% endif %}<th>Zuletzt da</th><th></th></tr></thead>
+  <thead><tr><th>Spielname</th><th>Rang</th><th>Zugang</th><th>Spielstil</th><th>Heimatplanet</th>{% if show_absences %}<th>Abwesend</th>{% endif %}<th>Zuletzt da</th>{% if show_scripts %}<th title="Userscript: Version bei der letzten gesendeten Spielseite">Script</th>{% endif %}<th></th></tr></thead>
   <tbody>
   {% for member in members %}
     <tr {% if not member.is_active %}class="muted"{% endif %}>
@@ -18,6 +18,7 @@
       <td>{{ member.home_planet|default:"–" }}</td>
       {% if show_absences %}<td>{% if member.absent_now %}<span class="badge" title="{{ member.absence.note }}">bis {{ member.absence.end|date:"d.m." }}</span>{% elif member.absence %}<small class="muted" title="{{ member.absence.note }}">ab {{ member.absence.start|date:"d.m." }}</small>{% else %}–{% endif %}</td>{% endif %}
       <td>{{ member.last_login|date:"d.m.Y H:i"|default:"nie" }}</td>
+      {% if show_scripts %}<td>{% if member.script %}<span class="badge script-{% if member.script.script_version == script_version %}current{% else %}old{% endif %}" title="Zuletzt gesendet: {{ member.script.last_capture_at|date:"d.m.Y H:i" }}{% if member.script.script_version != script_version %} · aktuell ist {{ script_version }}{% endif %}">{{ member.script.script_version|default:"≤ 1.6.1" }}</span>{% else %}–{% endif %}</td>{% endif %}
       <td>{% if member.editable %}<a href="{% url 'member_edit' member.pk %}">bearbeiten</a>{% endif %}{% if member.can_act_for %}
         <form method="post" action="{% url 'acting_start' member.pk %}" class="inline-form">{% csrf_token %}<button class="outline secondary" title="iudb eine Stunde lang als {{ member.username }} benutzen">als {{ member.username }} handeln</button></form>{% endif %}</td>
     </tr>

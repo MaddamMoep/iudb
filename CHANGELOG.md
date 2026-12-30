@@ -22,6 +22,30 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
   already on the way. The start page reminds everyone and names the member's own latest departure.
   An incoming fleet can be taken over with one click. New MCP tool `defense_plans`. Combat values
   are not known yet, so iudb does not say whether the defense is enough.
+- **Attack plans:** the new page "Angriffspläne" (from "Abwehr" and "Schiffe der Mitglieder"): a member
+  plans an attack on a planet in one or more waves, each with its own arrival. The others promise ships
+  per wave, and iudb shows between which times each has to leave so that all arrive within the plan's
+  window (15 minutes by default), and marks flights that miss it. The page also shows what is known of
+  the target: owner, age of the data, who has it in sight, which telescope would help if nobody has, and
+  other planets of the owner and the alliance nearby. The start page names the member's own latest
+  departure. All members see the plans, guests never. iudb only plans and does not judge the strength.
+- **Build plans:** the new page "Ausbaupläne" (from "Planer"). A member collects several goals in an
+  order, e.g. a research, then "3 × building Y on 3:42:3" or a storage of level 5. iudb adds the missing
+  prerequisites, leaves out what is there or under construction, and sums costs, research points and
+  build time, next to stock and production of all planets. Goals are ticked off by the pasted pages or by
+  hand. A plan marked "Neustart" starts from nothing. Only the member, HC, HP and admins see a plan.
+- **Team goals:** the new page "Teamziele" (from "Planer"). Admins, HP and HC set a goal for all members or
+  for a number of them ("2 members with a shipyard"), with a date. Members take one on or are assigned;
+  everyone sees who is how far, and the start page lists the member's own open goals. The page shows
+  which resources are missing, for admins, HP and HC for all members together.
+- **Order what is missing:** a build plan and the team goals open a new order with the missing
+  resources filled in.
+- **Userscript in the member list:** the new column "Script" shows who uses the userscript and in
+  which version; outdated versions are highlighted, the tooltip names the last delivery. The script
+  reports its version from 1.7.0 on, older ones appear as "≤ 1.6.1". Members should update it.
+- **Rating "herausragend"** above "sehr gut", for the much better planets expected in the chaos
+  galaxies: from 500 points, adjustable in the settings. The filter "sehr gut" is now "sehr gut+"
+  and includes it. If you raised the threshold for "sehr gut" to 500 or more, raise the new one too.
 
 ### Fixed
 

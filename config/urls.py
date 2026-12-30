@@ -13,6 +13,7 @@ urlpatterns = [
     path("bestellungen/", include("logistics.urls")),
     path("wirtschaft/", include("economy.urls")),
     path("flotte/", include("fleet.urls")),
+    path("ausbauplan/", include("planning.urls")),
     # without a trailing slash: clients POST to the URL as entered, and a redirect would turn the POST into a GET
     path("mcp", mcp_views.endpoint, name="mcp"),
     path("mcp/", mcp_views.endpoint),

@@ -1,0 +1,1 @@
+{% load iudb %}{{ goal.item.kind|kind_icon }} {% if goal.item.kind != "research" and not levels %}{{ goal.amount|de_number }} × {% endif %}<a href="{{ goal.item.get_absolute_url }}">{{ goal.item.name }}</a>{% if levels %} Stufe {{ goal.amount }}{% endif %}
