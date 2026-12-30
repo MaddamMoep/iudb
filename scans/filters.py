@@ -80,7 +80,8 @@ class ScanFilterForm(forms.Form):
         required=False,
         choices=[
             ("", "alle"),
-            ("very-good", "sehr gut"),
+            ("outstanding", "herausragend"),
+            ("very-good", "sehr gut+"),
             ("medium", "mittel+"),
             ("weak", "schwach"),
             ("ice", "Eisquelle"),
@@ -226,6 +227,8 @@ class ScanFilterForm(forms.Form):
         if rating == "ice":
             return queryset.filter(ice)
         queryset = queryset.exclude(ice)
+        if rating == "outstanding":
+            return queryset.filter(score__gte=site.rating_outstanding_points)
         if rating == "very-good":
             return queryset.filter(score__gte=site.rating_very_good_points)
         if rating == "medium":

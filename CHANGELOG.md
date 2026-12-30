@@ -19,6 +19,9 @@ How to update: [docs/hosting.md, "Updates"](docs/hosting.md#updates).
 - **Userscript in the member list:** the new column "Script" shows who uses the userscript and in
   which version; outdated versions are highlighted, the tooltip names the last delivery. The script
   reports its version from 1.7.0 on, older ones appear as "≤ 1.6.1". Members should update it.
+- **Rating "herausragend"** above "sehr gut", for the much better planets expected in the chaos
+  galaxies: from 500 points, adjustable in the settings. The filter "sehr gut" is now "sehr gut+"
+  and includes it. If you raised the threshold for "sehr gut" to 500 or more, raise the new one too.
 
 ### Fixed
 

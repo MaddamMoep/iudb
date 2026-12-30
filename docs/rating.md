@@ -94,12 +94,14 @@ defaults only if they were still the old defaults (`Gold = 30`, `Natürliche Que
 | Tier | Rule |
 |---|---|
 | Eisquelle | planet type starts with "Eis" and the life conditions are empty or 0, whatever the score |
+| herausragend | score ≥ "Bewertung „herausragend“ ab Punkten" (default 500) |
 | sehr gut | score ≥ "Bewertung „sehr gut“ ab Punkten" (default 325) |
 | mittel | score ≥ "Bewertung „mittel“ ab Punkten" (default 225) |
 | schwach | below that |
 | – | no scan, or a scan without measurements |
 
-The "Bewertung" filter uses the same rules ("mittel+" includes "sehr gut"). Life conditions
+The "Bewertung" filter uses the same rules ("mittel+" and "sehr gut+"
+include the better tiers). Life conditions
 still have their own column and filter ("Lebensbed. ab %").
 
 ## Choosing the thresholds
@@ -107,6 +109,11 @@ still have their own column and filter ("Lebensbed. ab %").
 The defaults 325 / 225 come from the production data of 2026-12-23 (368 scans, median 277): they
 make about a quarter "sehr gut", half "mittel" and a quarter "schwach". The first defaults
 (250 / 150) made 63 % "sehr gut" once there were enough real scans.
+
+"herausragend" (2026-12-30) is meant for the chaos galaxies, where much better planets are
+expected. None had been scanned yet, so 500 is a provisional value above the normal galaxies: of
+666 scanned planets one reached it (a gas planet with 517), the best rock planet had 437. Check
+it with `rating_stats --galaxy <n>` once there are scans from a chaos galaxy.
 
 `rating_stats` shows how the scores of the stored scans are distributed (minimum, median,
 percentiles, a histogram) and how many scans each tier gets with the current thresholds:

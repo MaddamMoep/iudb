@@ -162,6 +162,7 @@ form.filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem
   background: var(--pico-card-background-color); }
 .tools-row details[open] > summary { margin-bottom: .6rem; }
 .badge { display: inline-block; padding: .05rem .5rem; border-radius: .6rem; font-size: .8rem; white-space: nowrap; border: 1px solid transparent; }
+.rating-outstanding { background: rgba(170, 120, 240, .22); color: #cfb0ff; border-color: rgba(170, 120, 240, .5); font-weight: 600; }
 .rating-very-good { background: rgba(46, 170, 100, .18); color: #72dd9f; border-color: rgba(76, 194, 127, .4); font-weight: 600; }
 .rating-medium { background: rgba(224, 180, 76, .15); color: #f0c766; border-color: rgba(224, 180, 76, .38); font-weight: 600; }
 .rating-weak { background: rgba(217, 83, 79, .15); color: #f2908c; border-color: rgba(217, 83, 79, .38); font-weight: 600; }

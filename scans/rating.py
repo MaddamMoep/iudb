@@ -10,7 +10,8 @@
   Moon, special and genetics points are site settings; their defaults follow the effects the
   game describes (``/game-help/geology`` and the "Genetik" tab, see docs/rating.md). The iwdb divisor for cost/duration
   modifiers is left out: game reports have none.
-- **Tier** (``rate``): "sehr gut", "mittel" or "schwach" by score thresholds (site settings).
+- **Tier** (``rate``): "herausragend", "sehr gut", "mittel" or "schwach" by score thresholds
+  (site settings).
   An ice planet without life conditions is marked "Eisquelle" instead, whatever its score.
 
 ``score_expression`` computes the same score in the database (for sorting and filtering on
@@ -85,6 +86,8 @@ def rate(scan, settings_obj: SiteSettings | None = None, points: float | None = 
 
 
 def tier_for_points(points: float, settings_obj: SiteSettings):
+    if points >= settings_obj.rating_outstanding_points:
+        return ("outstanding", "herausragend")
     if points >= settings_obj.rating_very_good_points:
         return ("very-good", "sehr gut")
     if points >= settings_obj.rating_medium_points:

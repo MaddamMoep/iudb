@@ -63,6 +63,11 @@ class SiteSettings(models.Model):
     alliance_tag = models.CharField("Allianztag", max_length=20, blank=True)
     game_url = models.URLField("Spiel-URL", default="https://iceuniverse.de")
 
+    rating_outstanding_points = models.PositiveSmallIntegerField(
+        "Bewertung „herausragend“ ab Punkten",
+        default=500,
+        help_text="Für Planeten weit über dem Üblichen, z. B. in Chaosgalaxien.",
+    )
     rating_very_good_points = models.PositiveSmallIntegerField(
         "Bewertung „sehr gut“ ab Punkten",
         default=325,

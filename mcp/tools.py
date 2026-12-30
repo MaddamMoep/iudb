@@ -199,8 +199,8 @@ SCAN_FILTERS = {
     "min_life": {"type": "integer", "description": "Lebensbedingungen ab (%)"},
     "rating": {
         "type": "string",
-        "enum": ["very-good", "medium", "weak", "ice"],
-        "description": "Bewertung: sehr gut, mittel oder besser, schwach, Eisquelle",
+        "enum": ["outstanding", "very-good", "medium", "weak", "ice"],
+        "description": "Bewertung: herausragend, sehr gut oder besser, mittel oder besser, schwach, Eisquelle",
     },
     "min_score": {"type": "integer", "description": "Punkte der Bewertung ab"},
     "min_iron": {"type": "integer", "description": "Eisendichte ab (%)"},

@@ -126,6 +126,8 @@ Still open:
   defaults. `rating_stats` on 368 production scans (median 277, 25 % at 224, 75 % at 320) gave
   63 % "sehr gut" with the old values; now 22 % / 52 % / 25 %. Check again when the game or
   the rating changes.
+- Done 2026-12-30: new tier "herausragend" from 500 points for the chaos galaxies (maintainer).
+  Provisional: check the threshold with `rating_stats --galaxy <n>` once chaos planets are scanned.
 - Does one score fit all uses, or are separate ratings needed (settlement vs. resources)?
 
 Reference: rating of the old iwdb (`rating()` in `includes/function.php`, identical in the
