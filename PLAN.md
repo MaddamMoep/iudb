@@ -645,6 +645,49 @@ and type (`Pledge`), at most what iudb knows to be there and only if it arrives 
 sorts by latest departure, adds the promises up and marks those already flying (`/fleet/flights`).
 Drills make it testable without an attack.
 
+Found 2026-12-30, not built in yet: the closed formula for flights between systems, from a member's
+spreadsheet of the old game. With `s` systems and `p` positions difference the seconds are
+`15,000,000 · (p + 5 · s · max(s, 3) / ln(s + 2)) ** 0.25 / speed_gal`. Rounded up, it gives exactly
+the time of all 13 flights between systems in `tests/test_flight_time.py`; it can replace `_REACH` and
+`_CURVE` in `fleet/flight_time.py`. From the same source, without a flight to check them:
+
+- To another galaxy (`g` galaxies difference): `p + 100 · s · max(s, 3) / ln(s + 2) + 3000 · g² / ln(g + 50)`
+  in the brackets.
+- Through a stargate: the flight to the gate, 10 minutes, and the flight from the exit gate.
+- "Lionheart": sol 350, gal 4000. The speeds of Scout, Systrans, Lurch, Crux and KIS-01 in the
+  spreadsheet equal those of the game.
+
+### Plan an attack together
+
+- **Status:** idea (target, timing and visibility possible now; strength waits for warships,
+  espionage and combat reports)
+- **Source:** alliance member, 2026-12-30, with a spreadsheet for flight times and bombers
+- **Area:** `fleet`; the counterpart of "Joint defense against a visible attack"
+
+Members agree on a target and an arrival time; iudb says who has to start what and when. It only
+plans, everyone sends their ships in the game themselves (design rule 8).
+
+1. **Target and timing (possible now):** the mirror of the page "Abwehr": target, wanted arrival,
+   members promise ships per planet, the page lists the latest departures. New: several waves with
+   their own arrival (e.g. probes, warships, bombers, transporters for the loot). `Attack` and
+   `Pledge` in `fleet/defense.py` do most of this; decide whether to extend them or add a model.
+2. **Visibility (possible now, in part):** on the plan, which members have the target and its
+   surroundings in sight (`universe/visibility.py`), the age of the system view and geo scan, and
+   the other known planets of the target's owner and alliance nearby. If nobody sees the target:
+   which member planet would, with which telescope, as a goal for the build planner. What the
+   target itself sees is only a lower limit (±5 systems per planet), since its buildings are unknown.
+3. **Strength (blocked):** ships needed against the target's fleet and defense, bombers per
+   building. The spreadsheet divides fixed damage values by the damage per bomber (old game).
+
+Known (maintainer, 2026-12-30): several members can attack together. In IceWars, as far as remembered,
+attacks arriving within 15 minutes of each other were fought as one; not checked in IceUniverse.
+So a wave is a time window rather than one moment: the page should show whether all promised ships
+arrive within it, with the length of the window as a setting.
+
+Open: whether the 15 minutes hold in IceUniverse, and from which arrival they count; what the
+target's scanner shows and when; the battle rules; whether plans are visible to all members or
+only to those invited (guests never).
+
 ### Raids and raid statistics
 
 - **Status:** blocked (needs raid or combat reports from the game)
@@ -879,6 +922,57 @@ Open:
   for the civil ships so far.
 - Maybe: fuel (`verbrauch_chemische_elemente`) and flight time for a distance (the formula is known
   since 2026-12-29, see "Joint defense against a visible attack"); the members' own ships from the fleet page next to the count needed.
+
+### Build planner for members and the alliance
+
+- **Status:** idea (steps 1 and 2 possible with the stored data; step 3 needs more game formulas)
+- **Source:** alliance member, 2026-12-30, with a spreadsheet planner of the old game
+- **Area:** new app, on top of `techtree` (path planner), `economy`, `logistics`
+
+The path planner answers "what do I need for this one item". Wanted is a plan: several goals over
+several planets in an order, for one member or the whole team, with research and buildings
+depending on each other.
+
+The spreadsheet: one sheet per player with an ordered list of buildings; each row adds the build
+time and carries stock, production, population and FP/h forward. A research list per player turns
+FP into finish times. The overview sums the stock of all players per day, with roles
+(Fleeter, Eisen- and Chemie-Buddler, Wandler, Monarch) and an activity factor for build time and
+research. Weak points: prerequisites are not checked, research and buildings are not linked, one
+planet per player, a shortage only shows as a negative stock.
+
+Steps, each useful on its own:
+
+1. **Personal plan:** a stored list of goals ("Forschung X", "3 × Gebäude Y auf 3:42:3") that can be
+   sorted. iudb adds the missing prerequisites (`techtree/graph.py`), merges those shared by
+   several goals, ticks off what later pastes show as done, and sums costs and FP with the
+   member's factors. Next to it: stock and production, so what is missing and roughly when it is
+   there; building slots per planet (`MemberPlanet.slots`) and the running queue.
+2. **Team plan:** goals of the alliance ("jeder hat Z bis …", "zwei Mitglieder mit Werft"), assigned
+   to members; matrix of members and goals with progress; resources missing over all plans, with a
+   button that creates an order from a shortage. Roles come from the play styles in the profile.
+3. **Forecast over time:** simulate the plan step by step like the spreadsheet, but with several
+   planets and waiting for resources, slots and research. Shows the finish date per goal and the
+   bottleneck, and compares two orders of the same goals.
+
+Known: base costs, build times, production, operating costs, maximum counts and requirements come
+from the game API; the spreadsheet values compared (mines, steel works, houses, labs, solar)
+match the game except one (iron of "kleiner Eisenminenkomplex": 200 there, 370 in the game).
+So nothing is imported from the spreadsheet.
+
+Missing for step 3: effect of densities, nebula, genetics and government on production; steel works
+as a conversion of iron; falling yield of further labs (thresholds are in the API); costs rising
+with the count of a building; population growth and satisfaction. Production is stored as display
+text (`TechItem.effects`), so the numbers need fields of their own. `min_level` of requirements is
+ignored today because owned marks carry no level; `PlanetBuilding.level` could supply it.
+
+The "Zielplaner" of the Frighty91 fork was not taken over because its formulas are costly to keep
+right during the alpha. That holds for step 3 only; steps 1 and 2 use what the game reports.
+
+Decided (maintainer, 2026-12-30): a new start without any planet data must be plannable, as in the
+spreadsheet. Personal plans are visible to their owner and from HC upwards (HC, HP; admins as in
+`manager_required`), not to other members.
+
+Open: who may set team goals (proposal: the same group).
 
 ### Sitter orders without logins
 
