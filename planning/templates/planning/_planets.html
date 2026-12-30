@@ -1,0 +1,1 @@
+<datalist id="eigene-planeten">{% for p in planets %}{% if p.coords %}<option value="{{ p.coords }}">{{ p.name }}</option>{% endif %}{% endfor %}</datalist>

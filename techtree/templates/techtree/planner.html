@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head">
   <h2>Pfadplaner</h2>
-  <nav><a href="{% url 'tech_list' %}">Liste</a><a href="{% url 'tech_graph' %}">Karte</a></nav>
+  <nav><a href="{% url 'tech_list' %}">Liste</a><a href="{% url 'tech_graph' %}">Karte</a>{% if user.can_submit %}<a href="{% url 'plan_list' %}">Ausbaupläne</a>{% endif %}</nav>
 </div>
 <form method="get">
   <fieldset role="group">
@@ -32,7 +32,7 @@
       <span class="sub">Weg zu</span>
       <h2><a href="{{ plan.target.get_absolute_url }}">{{ plan.target.name }}</a></h2>
     </div>
-    <div class="actions"><a href="{% url 'tech_graph' %}?focus={{ plan.target.slug }}" role="button" class="secondary outline">Im Graph zeigen</a></div>
+    <div class="actions"><a href="{% url 'tech_graph' %}?focus={{ plan.target.slug }}" role="button" class="secondary outline">Im Graph zeigen</a>{% if user.can_submit %} <a href="{% url 'plan_list' %}?ziel={{ plan.target.slug }}" role="button" class="secondary outline">In einen Ausbauplan</a>{% endif %}</div>
   </header>
   {% if plan.cycle %}<article class="flash flash-warning">Im Techtree gibt es einen Kreis. Die Reihenfolge ist deshalb nicht ganz sicher; vermutlich ist eine Seite falsch geparst.</article>{% endif %}
   {% if not plan.steps %}<article class="flash flash-success">Alles schon vorhanden.</article>{% else %}

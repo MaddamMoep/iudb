@@ -53,6 +53,12 @@ def buildable_ids(owned_ids: set[int]) -> set[int]:
     return {pk for pk in candidates if all(_fulfilled(pk, r, owned_ids, alternatives) for r in requires[pk] if r != pk)}
 
 
+def requirement_maps() -> tuple[dict, dict]:
+    """The tech tree's requirements and their alternatives (``_edges``, ``_alternatives``), for
+    callers that walk the tree with rules of their own (``planning.requirements``)."""
+    return _edges(), _alternatives()
+
+
 def ancestors(item: TechItem, skip: set[int] | None = None) -> set[int]:
     """All (also indirect) requirements. ``skip``: items already owned; do not search past them,
     nor past a requirement one of whose alternatives is owned."""

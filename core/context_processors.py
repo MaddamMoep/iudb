@@ -8,6 +8,7 @@ NAV_SECTIONS = [
     ("/einfuegen/", "paste"),
     ("/sondierungen/", "scans"),
     ("/techtree/planer/", "planner"),
+    ("/ausbauplan/", "planner"),
     ("/techtree/mitglieder/", "members"),
     ("/techtree/", "tech"),
     ("/universum/mitgliederplaneten/", "members"),

@@ -926,9 +926,10 @@ Open:
 
 ### Build planner for members and the alliance
 
-- **Status:** idea (steps 1 and 2 possible with the stored data; step 3 needs more game formulas)
+- **Status:** in progress (step 1 done 2026-12-30; step 2 possible with the stored data; step 3 needs
+  more game formulas)
 - **Source:** alliance member, 2026-12-30, with a spreadsheet planner of the old game
-- **Area:** new app, on top of `techtree` (path planner), `economy`, `logistics`
+- **Area:** `planning`, on top of `techtree` (path planner), `economy`, `logistics`
 
 The path planner answers "what do I need for this one item". Wanted is a plan: several goals over
 several planets in an order, for one member or the whole team, with research and buildings
@@ -954,6 +955,18 @@ Steps, each useful on its own:
 3. **Forecast over time:** simulate the plan step by step like the spreadsheet, but with several
    planets and waiting for resources, slots and research. Shows the finish date per goal and the
    bottleneck, and compares two orders of the same goals.
+
+Done 2026-12-30, step 1: app `planning`, pages under `/ausbauplan/`. Only the goals are stored;
+`planning/evaluate.py` computes the rest on every view from the newest data (`planning/holdings.py`).
+The amount is the wanted total; for a building with levels it is the level, since the game keeps one
+entry per level. Goals can be moved, changed and ticked off by hand; a plan can start from scratch
+(neutral costs, no stock). Buildings under construction count as paid. Not included: costs that rise
+with the number built (the API gives them only for the next unit: 100 → 200 Eisen for the 11th
+Solarplatten), planet features, the running research, and whether resources are on the right planet.
+A required building has to stand on the same planet (maintainer, 2026-12-30; `planning/requirements.py`),
+except for research and for buildings allowed once per player. A goal without a planet is worked out
+for the planet where the least is missing; without buildings per planet (userscript) a building
+counts wherever it is. The path planner still counts buildings on any planet.
 
 Known: base costs, build times, production, operating costs, maximum counts and requirements come
 from the game API; the spreadsheet values compared (mines, steel works, houses, labs, solar)

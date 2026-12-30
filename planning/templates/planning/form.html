@@ -1,0 +1,14 @@
+{% extends "core/base.html" %}
+{% block title %}{{ title }} · {% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>{{ title }}</h2>
+  <nav><a href="{{ plan.get_absolute_url }}">zurück zum Plan</a></nav>
+</div>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  {% include "planning/_planets.html" %}
+  <button type="submit">Speichern</button>
+</form>
+{% endblock %}
